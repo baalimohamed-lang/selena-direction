@@ -6,8 +6,18 @@
 <meta name="theme-color" content="#5b2a5e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Selena">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" id="manif">
+<script>
+/* Lien personnel (…/?pour=mohammed ou …/?pour=coffre) : l'appli installée depuis ce lien
+   ne connaît qu'une personne et ne montre jamais le choix des autres comptes. */
+(function () {
+  var p = new URLSearchParams(location.search).get("pour");
+  if (p === "mohammed" || p === "coffre") {
+    document.getElementById("manif").href = "manifest-" + p + ".webmanifest";
+    document.write('<meta name="apple-mobile-web-app-title" content="' + (p === "mohammed" ? "Selena Mohammed" : "Selena Coffre") + '">');
+  }
+})();
+</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{color-scheme:light;--bg:#f6f1ea;--card:#fffdf9;--ink:#241a28;--soft:#6f6274;--line:#e6dccf;--plum:#5b2a5e;--cu:#b4582b;--ok:#2f6b4a;--red:#a3261c}
@@ -123,10 +133,17 @@ function dire(e) { $("#erreur").innerHTML = `<div class="err">${esc(e && e.messa
 
 /* ------------------------------------------------------------ verrou / connexion */
 let modeActiv = false;
+/* Personne fixe : donnée par le lien personnel, puis retenue sur ce téléphone. */
+const POUR = { mohammed: "mohammed", coffre: "epouse" }[new URLSearchParams(location.search).get("pour")] || null;
+try { if (POUR) localStorage.setItem("selena.fixe", POUR); else if (new URLSearchParams(location.search).get("pour") === "tous") localStorage.removeItem("selena.fixe"); } catch (_) {}
+const FIXE = POUR || (() => { try { return localStorage.getItem("selena.fixe"); } catch (_) { return null; } })();
 async function preparerVerrou() {
   try { PERSONNES = await rpc("app_personnes", { o: ORG }) || []; } catch (e) { $("#v-texte").textContent = "Pas de connexion Internet."; return; }
   const dernier = localStorage.getItem("selena.qui");
-  $("#v-qui").innerHTML = PERSONNES.map((p) => `<option value="${esc(p.id)}"${p.id === dernier ? " selected" : ""}>${esc(p.nom)}</option>`).join("");
+  const liste = FIXE ? PERSONNES.filter((p) => p.id === FIXE) : PERSONNES;
+  $("#v-qui").innerHTML = liste.map((p) => `<option value="${esc(p.id)}"${p.id === dernier ? " selected" : ""}>${esc(p.nom)}</option>`).join("");
+  $("#v-qui").classList.toggle("cache", !!FIXE);
+  if (FIXE && liste[0]) $("#verrou h1").textContent = "Selena · " + (FIXE === "epouse" ? "Coffre" : liste[0].nom);
   majVerrou();
 }
 function majVerrou() {
@@ -561,7 +578,8 @@ ACTIONS.inviter = async (b) => {
     $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Code d'activation</h2>
       <div class="grand" style="letter-spacing:4px;text-align:center;margin:14px 0">${esc(r.activation)}</div>
       <p>À donner de vive voix à la personne. Il marche une seule fois, jusqu'au ${esc(new Date(r.expire).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))}.</p>
-      <p class="s">Elle ouvre l'appli sur son téléphone, choisit son nom, touche « Première fois ? », tape ce code puis choisit son propre code à 6 chiffres.</p>
+      <p>Son lien personnel (elle ne verra que son compte) :<br><b>direction.maison-selena.com/?pour=${b.dataset.id === "mohammed" ? "mohammed" : "coffre"}</b></p>
+      <p class="s">Elle ouvre ce lien, touche « Première fois ? », tape ce code puis choisit son propre code à 6 chiffres.</p>
       <div class="duo"><button id="m-x" class="p">J'ai noté</button></div></div></div>`;
     $("#m-x").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); };
   } catch (e) { dire(e); }
