@@ -93,7 +93,7 @@ const APPLI_COMPLETE = "https://claude.ai/artifact/PbdvvcqsRq7yjuMofqGNvE";
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const da = (n) => Math.round(Number(n) || 0).toLocaleString("fr-FR") + " DA";
-const nb = (b) => ({ rouiba: "Rouiba", lyre: "Alger", atelier: "Atelier", selena: "Selena", perso: "Personnel" }[b] || b);
+const nb = (b) => ({ rouiba: "Rouiba", lyre: "Alger", atelier: "Atelier", selena: "Selena", perso: "Maison" }[b] || b);
 const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const jourFr = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 const nomMois = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
@@ -222,6 +222,7 @@ function fenetre(titre, html, onOk, bouton = "Enregistrer") {
   $("#modal").innerHTML = `<div class="modal"><form class="boite" id="m-f"><h2>${esc(titre)}</h2>${html}
     <div id="m-err"></div><div class="duo"><button type="button" id="m-x">Fermer</button><button class="p" id="m-ok">${esc(bouton)}</button></div></form></div>`;
   $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
+  lierPortee();
   $("#m-f").onsubmit = async (e) => {
     e.preventDefault(); $("#m-ok").disabled = true;
     try { await onOk(); $("#modal").innerHTML = ""; await rafraichir(); }
@@ -245,17 +246,26 @@ async function voirPhoto(id) {
   $("#modal").innerHTML = `<div class="modal"><div class="boite"><img class="photo" alt="Reçu" src="data:${esc(p.mime)};base64,${p.data}"><div class="duo"><button id="m-x">Fermer</button></div></div></div>`;
   $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
 }
-const PORTEES = `<option value="rouiba">Rouiba</option><option value="lyre">Alger</option><option value="atelier">Atelier</option><option value="selena">Selena (général)</option>`;
-const CATS_DEP = ["transport", "fournitures", "emballage", "entretien", "électricité / eau", "internet / téléphone", "loyer", "salaires", "impôts / CASNOS", "atelier", "marchandise", "repas", "maison", "scolarité", "santé", "divers"];
+/* Deux familles de depenses : Selena (boutiques, atelier) et Maison (la famille, le personnel). */
+const PORTEES = `<optgroup label="Selena"><option value="rouiba">Rouiba</option><option value="lyre">Alger</option><option value="atelier">Atelier</option><option value="selena">Selena (général)</option></optgroup><optgroup label="Personnel"><option value="perso">Maison (famille, personnel)</option></optgroup>`;
+const CATS_SELENA = ["transport", "fournitures", "emballage", "entretien", "électricité / eau", "internet / téléphone", "loyer", "salaires", "impôts / CASNOS", "atelier", "marchandise", "repas", "divers"];
+const CATS_MAISON = ["marché / courses", "enfants", "école", "santé", "factures maison", "voiture", "vêtements", "sorties / loisirs", "cadeaux / fêtes", "divers maison"];
+const CATS_DEP = CATS_SELENA;
 const optCats = (l) => l.map((c) => `<option>${esc(c)}</option>`).join("");
+/* La liste des categories suit le choix « Pour » : Maison -> categories de la maison. */
+function lierPortee() {
+  const p = $("#m-por"), c = $("#m-cat"); if (!p || !c) return;
+  const maj = () => { c.innerHTML = optCats(p.value === "perso" ? CATS_MAISON : CATS_SELENA); };
+  p.addEventListener("change", maj); maj();
+}
 
 function fenetreDepense(direction) {
   fenetre(direction ? "Nouvelle dépense" : "Nouvelle dépense (avance)", `
     <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
-    <label>Quoi ?</label><input id="m-lib" placeholder="Ex. taxi Rouiba–Alger, rouleau de sacs" required>
-    <label>Catégorie</label><select id="m-cat">${optCats(CATS_DEP)}</select>
-    <label>Pour</label><select id="m-por">${PORTEES}${direction ? '<option value="perso">Personnel</option>' : ""}</select>
-    ${direction ? `<label>Payé avec</label><select id="m-via"><option value="coffre">Argent du coffre</option><option value="banque">Banque</option><option value="carte">Carte</option><option value="autre">Autre</option></select>` : ""}
+    <label>Quoi ?</label><input id="m-lib" placeholder="Ex. taxi Rouiba–Alger, marché, cantine" required>
+    <label>Pour</label><select id="m-por">${PORTEES}</select>
+    <label>Catégorie</label><select id="m-cat">${optCats(CATS_SELENA)}</select>
+    ${direction ? `<label>Payé avec</label><select id="m-via"><option value="poche">De ma poche</option><option value="coffre">Argent du coffre</option><option value="banque">Banque</option><option value="carte">Carte</option><option value="autre">Autre</option></select>` : ""}
     <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">
     ${champPhoto(!direction)}`, async () => {
     const photo = await lirePhoto($("#m-photo"));
@@ -266,16 +276,18 @@ function fenetreDepense(direction) {
   });
 }
 function fenetreCoffre(sens) {
-  const cats = sens === "entree" ? ["caisse Rouiba", "caisse Alger", "retrait banque", "remise de Jack", "reste d'avance rendu", "autre entrée"]
-    : ["remise à Jack", "dépense maison", "salaires", "loyer", "dépôt banque", "achat marchandise", "autre sortie"];
+  const cats = sens === "entree" ? optCats(["caisse Rouiba", "caisse Alger", "retrait banque", "remise de Jack", "reste d'avance rendu", "autre entrée"])
+    : `<optgroup label="Pour la maison (classé en dépense Maison)">${CATS_MAISON.map((c) => `<option value="maison|${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>
+       <optgroup label="Autres sorties">${["remise à Jack", "salaires", "loyer", "dépôt banque", "achat marchandise", "autre sortie"].map((c) => `<option value="|${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>`;
   fenetre(sens === "entree" ? "Entrée dans le coffre" : "Sortie du coffre", `
     <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
-    <label>Catégorie</label><select id="m-cat">${optCats(cats)}</select>
+    <label>${sens === "entree" ? "D'où vient l'argent ?" : "Pour quoi ?"}</label><select id="m-cat">${cats}</select>
     <label>Détail (facultatif)</label><input id="m-mot" placeholder="Ex. enveloppe du 09/12">
     <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">
     ${champPhoto(false)}`, async () => {
     const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
-    await app("tresor_ecrire", { quoi: "coffre", donnees: { sens, montant: m, categorie: $("#m-cat").value, motif: $("#m-mot").value,
+    const [groupe, categorie] = sens === "entree" ? ["", $("#m-cat").value] : $("#m-cat").value.split("|");
+    await app("tresor_ecrire", { quoi: "coffre", donnees: { sens, montant: m, categorie, groupe, motif: $("#m-mot").value,
       date: $("#m-date").value, photo: await lirePhoto($("#m-photo")) } });
   });
 }
@@ -322,21 +334,21 @@ const ACTIONS = {
   avance: () => fenetre("Avance à Mohammed", `
       <label>Montant remis (DA)</label><input id="m-mt" inputmode="decimal" required>
       <label>Note (facultatif)</label><input id="m-mot" placeholder="Ex. achats de la semaine">
-      <label><input type="checkbox" id="m-coffre" checked style="width:auto;min-height:0"> Pris dans le coffre</label>`, async () => {
+      <label>D'où vient l'argent ?</label><select id="m-src"><option value="poche">De ma poche</option><option value="coffre">Du coffre</option><option value="banque">De la banque</option></select>`, async () => {
       const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
-      await app("tresor_ecrire", { quoi: "avance", donnees: { sens: "remise", montant: m, note: $("#m-mot").value, du_coffre: $("#m-coffre").checked } });
+      await app("tresor_ecrire", { quoi: "avance", donnees: { sens: "remise", montant: m, note: $("#m-mot").value, source: $("#m-src").value } });
     }),
   retour: () => fenetre("Mohammed rend de l'argent", `
       <label>Montant rendu (DA)</label><input id="m-mt" inputmode="decimal" required>
-      <label><input type="checkbox" id="m-coffre" checked style="width:auto;min-height:0"> Remis dans le coffre</label>`, async () => {
+      <label>Où va cet argent ?</label><select id="m-src"><option value="poche">Il me l'a rendu (dans ma poche)</option><option value="coffre">Dans le coffre</option><option value="banque">À la banque</option></select>`, async () => {
       const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
-      await app("tresor_ecrire", { quoi: "avance", donnees: { sens: "retour", montant: m, du_coffre: $("#m-coffre").checked } });
+      await app("tresor_ecrire", { quoi: "avance", donnees: { sens: "retour", montant: m, source: $("#m-src").value } });
     }),
   charge: () => fenetre("Charge qui revient", `
       <label>Libellé</label><input id="m-lib" placeholder="Ex. loyer Rouiba, salaire Kamélia, CASNOS" required>
       <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
       <label>Catégorie</label><select id="m-cat">${optCats(CATS_DEP)}</select>
-      <label>Pour</label><select id="m-por">${PORTEES}<option value="perso">Personnel</option></select>
+      <label>Pour</label><select id="m-por">${PORTEES}</select>
       <label>Tous les</label><select id="m-freq"><option value="mensuelle">mois</option><option value="trimestrielle">trimestres</option><option value="annuelle">ans</option></select>
       <label>Jour d'échéance</label><input id="m-jour" inputmode="numeric" placeholder="Ex. 5">
       <label>Mois (pour trimestrielle / annuelle)</label><input id="m-mois" inputmode="numeric" placeholder="1 à 12">`, async () => {
@@ -367,6 +379,7 @@ async function vTresor() {
   const pctAn = T.objectif_annuel ? Math.min(100, Number(T.ca_an) / Number(T.objectif_annuel) * 100) : null;
   const attendu = T.objectif_annuel ? Number(T.objectif_annuel) * Number(T.jour_annee) / Number(T.jours_annee) : null;
   const maxCat = Math.max(1, ...(T.depenses_categories || []).map((c) => Number(c.montant)));
+  const barresCat = (g) => (T.depenses_categories || []).filter((c) => (c.groupe || "selena") === g).map((c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(c.categorie)}</span><b>${da(c.montant)}</b></div><div class="barre"><i style="width:${(Number(c.montant) / maxCat * 100).toFixed(1)}%"></i></div></div>`).join("");
   $("#v-tresor").innerHTML = `
     ${T.coffre_depart == null ? `<div class="carte"><div class="tag">Pour commencer</div><p class="s">Indiquez le montant du coffre aujourd'hui (Réglages de la trésorerie, en bas). Tout le reste se calcule ensuite tout seul.</p></div>` : ""}
     <div class="carte"><div class="tag">Coffre</div><div class="grand">${da(T.coffre)}</div>
@@ -388,7 +401,10 @@ async function vTresor() {
       ${(M.charges || []).length ? `<details style="margin-top:8px"><summary class="s">Toutes les charges (${M.charges.length})</summary><table>${M.charges.map((c) => `<tr><td>${esc(c.libelle)}<div class="s">${esc(c.frequence)}${c.jour ? " · le " + esc(c.jour) : ""} · ${esc(nb(c.portee))}</div></td><td class="r">${da(c.montant)}<div><button type="button" data-action="supprcharge" data-id="${c.id}" style="min-height:30px;font-size:13px">Retirer</button></div></td></tr>`).join("")}</table></details>` : ""}
       <div class="duo"><button type="button" data-action="charge">+ Charge qui revient</button></div></div>
     <div class="carte"><div class="tag">Dépenses du mois · ${da(T.depenses_mois)}</div>
-      ${(T.depenses_categories || []).map((c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(c.categorie)}</span><b>${da(c.montant)}</b></div><div class="barre"><i style="width:${(Number(c.montant) / maxCat * 100).toFixed(1)}%"></i></div></div>`).join("") || `<p class="s">Aucune dépense ce mois.</p>`}
+      <div class="s">Selena <b>${da(T.depenses_selena_mois)}</b> · Maison <b>${da(T.depenses_maison_mois)}</b> · sorti de ta poche <b>${da(T.poche_mois)}</b></div>
+      ${Number(T.depenses_selena_mois) ? `<div class="tag" style="margin-top:10px">Selena</div>${barresCat("selena")}` : ""}
+      ${Number(T.depenses_maison_mois) ? `<div class="tag" style="margin-top:10px">Maison</div>${barresCat("maison")}` : ""}
+      ${(T.depenses_categories || []).length ? "" : `<p class="s">Aucune dépense ce mois.</p>`}
       <div class="duo"><button type="button" class="p" data-action="depense">+ Dépense</button></div></div>
     <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
     <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
@@ -396,8 +412,8 @@ async function vTresor() {
 function tableMouvements(M, direction) {
   const l = [
     ...(M.coffre || []).filter((c) => !c.lien).map((c) => ({ d: c.date, id: c.id, t: "coffre", txt: `Coffre · ${c.sens === "entree" ? "entrée" : "sortie"} · ${c.categorie}${c.motif ? " · " + c.motif : ""}`, m: c.sens === "entree" ? c.montant : -c.montant, par: c.par, ph: c.justificatif, an: c.annule, mot: c.annule_motif })),
-    ...(M.depenses || []).map((d) => ({ d: d.date, id: d.id, t: "depense", txt: `Dépense · ${d.libelle} · ${d.categorie} · ${nb(d.portee)}${d.statut === "a_valider" ? " · à valider" : d.statut === "refuse" ? " · refusée" : ""}`, m: -d.montant, par: d.par, ph: d.justificatif, an: d.annule, mot: d.annule_motif })),
-    ...(M.avances || []).map((a) => ({ d: a.date, id: a.id, t: "avance", txt: a.sens === "remise" ? "Avance remise à Mohammed" : "Reste d'avance rendu", m: a.sens === "remise" ? -a.montant : a.montant, par: a.par, an: a.annule })),
+    ...(M.depenses || []).map((d) => ({ d: d.date, id: d.id, t: "depense", txt: `Dépense · ${d.libelle} · ${d.categorie} · ${nb(d.portee)}${d.paye_via === "poche" ? " · de ma poche" : d.paye_via === "coffre" ? " · coffre" : ""}${d.statut === "a_valider" ? " · à valider" : d.statut === "refuse" ? " · refusée" : ""}`, m: -d.montant, par: d.par, ph: d.justificatif, an: d.annule, mot: d.annule_motif })),
+    ...(M.avances || []).map((a) => ({ d: a.date, id: a.id, t: "avance", txt: (a.sens === "remise" ? "Avance remise à Mohammed" : "Reste d'avance rendu") + ({ poche: " · de ma poche", coffre: " · coffre", banque: " · banque" }[a.source] || ""), m: a.sens === "remise" ? -a.montant : a.montant, par: a.par, an: a.annule })),
   ].sort((x, y) => (x.d < y.d ? 1 : x.d > y.d ? -1 : 0)).slice(0, 40);
   const noms = { direction: "Jack", epouse: "Coffre maison", mohammed: "Mohammed" };
   return l.length ? `<table>${l.map((x) => `<tr style="${x.an ? "opacity:.45;text-decoration:line-through" : ""}"><td>${esc(jourFr(x.d))}</td>
