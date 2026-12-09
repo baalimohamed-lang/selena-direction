@@ -71,7 +71,7 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <select id="v-qui"></select>
   <input id="v-code" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" aria-label="Code à 6 chiffres">
   <div id="v-activ" class="cache">
-    <input id="v-act" placeholder="CODE D'ACTIVATION" style="letter-spacing:3px;font-size:20px" autocapitalize="characters">
+    <input id="v-act" type="text" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="CODE D'ACTIVATION (lettres et chiffres)" style="letter-spacing:3px;font-size:20px" autocapitalize="characters">
     <input id="v-new1" type="password" inputmode="numeric" maxlength="6" placeholder="Nouveau code" style="font-size:20px;letter-spacing:6px">
     <input id="v-new2" type="password" inputmode="numeric" maxlength="6" placeholder="Retapez-le" style="font-size:20px;letter-spacing:6px">
   </div>
@@ -144,6 +144,7 @@ async function preparerVerrou() {
   $("#v-qui").innerHTML = liste.map((p) => `<option value="${esc(p.id)}"${p.id === dernier ? " selected" : ""}>${esc(p.nom)}</option>`).join("");
   $("#v-qui").classList.toggle("cache", !!FIXE);
   if (FIXE && liste[0]) $("#verrou h1").textContent = "Selena · " + (FIXE === "epouse" ? "Coffre" : liste[0].nom);
+  pasActive();
   majVerrou();
 }
 function majVerrou() {
@@ -156,7 +157,13 @@ function majVerrou() {
   $("#v-ok").textContent = modeActiv ? "Activer" : "Ouvrir";
   $("#v-lien").textContent = modeActiv ? "J'ai déjà mon code" : "Première fois ? J'ai un code d'activation";
 }
-$("#v-qui").onchange = majVerrou;
+/* Compte pas encore activé : on ouvre directement la saisie du code d'activation
+   (lettres et chiffres), au lieu du code à 6 chiffres. */
+function pasActive() {
+  const p = (PERSONNES || []).find((x) => x.id === $("#v-qui").value);
+  modeActiv = !!(p && p.id !== "direction" && p.code === false);
+}
+$("#v-qui").onchange = () => { pasActive(); majVerrou(); };
 $("#v-lien").onclick = (e) => { e.preventDefault(); modeActiv = !modeActiv; majVerrou(); };
 $("#f-code").onsubmit = async (e) => {
   e.preventDefault();
