@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Selena Direction</title>
+<meta name="theme-color" content="#5b2a5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Selena">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light;--bg:#f6f1ea;--card:#fffdf9;--ink:#241a28;--soft:#6f6274;--line:#e6dccf;--plum:#5b2a5e;--cu:#b4582b;--ok:#2f6b4a;--red:#a3261c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2{font-family:Georgia,serif;font-weight:600;margin:0;line-height:1.1}
+h2{font-size:22px;color:var(--plum);margin:6px 0 12px}
+.s{color:var(--soft);font-size:13.5px}.r{text-align:right;white-space:nowrap}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button.p{background:var(--plum);color:#fff;border-color:transparent;font-weight:600}
+button.ok{background:var(--ok);color:#fff;border-color:transparent}
+button.non{color:var(--red);border-color:var(--red);background:transparent}
+button:disabled{opacity:.5}
+input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;color:var(--ink)}
+textarea{padding:10px 12px;min-height:70px}
+label{display:block;font-size:13.5px;color:var(--soft);margin:10px 0 4px}
+.tete{background:var(--plum);color:#fbf3fb;padding:calc(14px + env(safe-area-inset-top)) 18px 18px}
+.tete .s{color:#fbf3fb;opacity:.8}
+.tete h1{font-size:30px;margin-top:4px}
+main{padding:14px 16px;max-width:720px;margin:0 auto}
+.carte{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px}
+.tag{font-size:12.5px;font-weight:600;color:var(--plum);margin-bottom:6px}
+.grand{font-family:Georgia,serif;font-size:28px;font-weight:600}
+.duo{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.duo>*{flex:1 1 140px}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.barre{height:8px;border-radius:4px;background:var(--line);margin-top:6px}.barre i{display:block;height:100%;border-radius:4px;background:var(--cu)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;border:0;background:none;min-height:52px;font-size:13px;color:var(--soft);padding:0 4px}
+nav button.on{color:var(--plum);font-weight:700}
+.vue{display:none}.vue.on{display:block}
+.err{background:#fde8e4;color:var(--red);border-radius:12px;padding:10px 12px;margin:8px 0}
+.badge{display:inline-block;background:var(--red);color:#fff;border-radius:10px;font-size:12px;padding:0 7px;margin-left:4px}
+.ecran{position:fixed;inset:0;z-index:20;background:var(--plum);color:#fbf3fb;display:flex;align-items:center;justify-content:center;padding:24px}
+.ecran .boite{width:min(360px,100%);text-align:center}
+.ecran h1{font-size:30px;margin-bottom:8px}
+.ecran input{font-size:28px;letter-spacing:12px;text-align:center;min-height:58px;border:0;margin:8px 0}
+.ecran select{margin:8px 0}
+.ecran button.p{width:100%;background:var(--cu);margin-top:6px}
+.ecran a{color:#fbf3fb}
+.cache{display:none!important}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(20,10,24,.45);display:flex;align-items:flex-end;justify-content:center}
+.modal .boite{background:var(--card);width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.vert{color:var(--ok)}.rouge{color:var(--red)}
+img.photo{width:100%;border-radius:12px;margin-top:8px}
+</style></head><body>
+
+<div class="ecran" id="verrou"><form class="boite" id="f-code" autocomplete="off">
+  <h1>Selena</h1>
+  <p id="v-texte">Chargement…</p>
+  <select id="v-qui"></select>
+  <input id="v-code" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" aria-label="Code à 6 chiffres">
+  <div id="v-activ" class="cache">
+    <input id="v-act" placeholder="CODE D'ACTIVATION" style="letter-spacing:3px;font-size:20px" autocapitalize="characters">
+    <input id="v-new1" type="password" inputmode="numeric" maxlength="6" placeholder="Nouveau code" style="font-size:20px;letter-spacing:6px">
+    <input id="v-new2" type="password" inputmode="numeric" maxlength="6" placeholder="Retapez-le" style="font-size:20px;letter-spacing:6px">
+  </div>
+  <button class="p" id="v-ok">Ouvrir</button>
+  <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
+  <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
+</form></div>
+
+<header class="tete"><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
+<main>
+  <div id="erreur"></div>
+  <section class="vue" id="v-accueil"></section>
+  <section class="vue" id="v-tresor"></section>
+  <section class="vue" id="v-ventes"></section>
+  <section class="vue" id="v-coffre"></section>
+  <section class="vue" id="v-avance"></section>
+  <section class="vue" id="v-reglages"></section>
+</main>
+<nav id="nav"></nav>
+<div id="modal"></div>
+
+<script>
+"use strict";
+const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
+const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
+const ORG = "379811cb-5c3a-4e5e-9736-5f2f7c4612e7";
+const APPLI_COMPLETE = "https://claude.ai/artifact/PbdvvcqsRq7yjuMofqGNvE";
+
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const da = (n) => Math.round(Number(n) || 0).toLocaleString("fr-FR") + " DA";
+const nb = (b) => ({ rouiba: "Rouiba", lyre: "Alger", atelier: "Atelier", selena: "Selena", perso: "Personnel" }[b] || b);
+const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const jourFr = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+const nomMois = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+const nombre = (v) => parseFloat(String(v || "").replace(/\s/g, "").replace(",", "."));
+
+let JETON = null, MOI = null, cacheDepuis = 0, PERSONNES = [];
+
+/* ------------------------------------------------------------ appels a la base */
+async function rpc(nom, corps) {
+  const r = await fetch(`${URL_BASE}/rest/v1/rpc/${nom}`, {
+    method: "POST", headers: { apikey: CLE, Authorization: "Bearer " + CLE, "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+  const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch (_) { d = t; }
+  if (!r.ok) {
+    const m = (d && d.message) || t || "Erreur";
+    if (/session|acces retire/i.test(m)) { verrouiller("Session terminée : entrez votre code."); }
+    throw new Error(m);
+  }
+  return typeof d === "string" ? JSON.parse(d) : d;
+}
+const app = (fn, a = {}) => rpc("app", { j: JETON, fn, a });
+async function empreinte(texte) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texte));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+const hCode = (qui, code) => empreinte(qui === "direction" ? `selena-direction:${ORG}:${code}` : `selena-app:${ORG}:${qui}:${code}`);
+function dire(e) { $("#erreur").innerHTML = `<div class="err">${esc(e && e.message || e)}</div>`; setTimeout(() => { $("#erreur").innerHTML = ""; }, 6000); }
+
+/* ------------------------------------------------------------ verrou / connexion */
+let modeActiv = false;
+async function preparerVerrou() {
+  try { PERSONNES = await rpc("app_personnes", { o: ORG }) || []; } catch (e) { $("#v-texte").textContent = "Pas de connexion Internet."; return; }
+  const dernier = localStorage.getItem("selena.qui");
+  $("#v-qui").innerHTML = PERSONNES.map((p) => `<option value="${esc(p.id)}"${p.id === dernier ? " selected" : ""}>${esc(p.nom)}</option>`).join("");
+  majVerrou();
+}
+function majVerrou() {
+  const qui = $("#v-qui").value;
+  $("#v-lien").parentElement.classList.toggle("cache", qui === "direction");
+  if (qui === "direction") modeActiv = false;
+  $("#v-activ").classList.toggle("cache", !modeActiv);
+  $("#v-code").classList.toggle("cache", modeActiv);
+  $("#v-texte").textContent = modeActiv ? "Entrez le code d'activation reçu, puis choisissez votre code à 6 chiffres." : "Entrez votre code à 6 chiffres.";
+  $("#v-ok").textContent = modeActiv ? "Activer" : "Ouvrir";
+  $("#v-lien").textContent = modeActiv ? "J'ai déjà mon code" : "Première fois ? J'ai un code d'activation";
+}
+$("#v-qui").onchange = majVerrou;
+$("#v-lien").onclick = (e) => { e.preventDefault(); modeActiv = !modeActiv; majVerrou(); };
+$("#f-code").onsubmit = async (e) => {
+  e.preventDefault();
+  const qui = $("#v-qui").value, msg = (t) => { $("#v-msg").textContent = t; };
+  $("#v-ok").disabled = true; msg("");
+  try {
+    let r;
+    if (modeActiv) {
+      const c1 = $("#v-new1").value.trim(), c2 = $("#v-new2").value.trim(), act = $("#v-act").value.trim().toUpperCase();
+      if (!/^\d{6}$/.test(c1)) throw new Error("Le code fait 6 chiffres.");
+      if (c1 !== c2) throw new Error("Les deux codes sont différents.");
+      if (/^(\d)\1{5}$|^123456$|^654321$/.test(c1)) throw new Error("Code trop simple : choisissez-en un autre.");
+      r = await rpc("app_activer", { o: ORG, personne: qui, activation: act, h: await hCode(qui, c1) });
+    } else {
+      const c = $("#v-code").value.trim();
+      if (!/^\d{6}$/.test(c)) throw new Error("Le code fait 6 chiffres.");
+      r = await rpc("app_connexion", { o: ORG, personne: qui, h: await hCode(qui, c) });
+    }
+    if (!r || !r.jeton) {
+      if (r && r.bloque_jusqua) throw new Error("Trop d'essais : réessayez après " + new Date(r.bloque_jusqua).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".");
+      if (r && r.raison === "pas encore active") throw new Error("Pas encore activé : utilisez le code d'activation donné par la direction.");
+      throw new Error((r && r.raison) || "Code incorrect.");
+    }
+    JETON = r.jeton; MOI = { personne: r.personne, nom: r.nom };
+    localStorage.setItem("selena.qui", qui);
+    ["#v-code", "#v-act", "#v-new1", "#v-new2"].forEach((x) => { $(x).value = ""; });
+    modeActiv = false; majVerrou();
+    $("#verrou").classList.add("cache");
+    demarrer();
+  } catch (er) { msg(er.message); $("#v-code").value = ""; }
+  $("#v-ok").disabled = false;
+};
+function verrouiller(texte) {
+  if (JETON) rpc("app_deconnexion", { j: JETON }).catch(() => {});
+  JETON = null; MOI = null;
+  document.querySelectorAll(".vue").forEach((v) => { v.innerHTML = ""; });
+  $("#modal").innerHTML = ""; $("#nav").innerHTML = "";
+  $("#verrou").classList.remove("cache");
+  preparerVerrou().then(() => { if (texte) $("#v-msg").textContent = texte; });
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) cacheDepuis = Date.now();
+  else if (JETON && cacheDepuis && Date.now() - cacheDepuis > 3 * 60e3) verrouiller();
+  else if (JETON && !document.hidden) rafraichir();
+});
+
+/* ------------------------------------------------------------ navigation par role */
+const ONGLETS = {
+  direction: [["accueil", "Accueil"], ["tresor", "Trésorerie"], ["ventes", "Ventes"], ["reglages", "Réglages"]],
+  epouse: [["coffre", "Coffre"], ["reglages", "Réglages"]],
+  mohammed: [["avance", "Mes dépenses"], ["reglages", "Réglages"]],
+};
+let vueActive = null;
+function demarrer() {
+  const o = ONGLETS[MOI.personne] || [];
+  $("#nav").innerHTML = o.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join("");
+  montrer(o[0][0]);
+}
+$("#nav").onclick = (e) => { const b = e.target.closest("button"); if (b) montrer(b.dataset.v); };
+function montrer(v) {
+  vueActive = v;
+  document.querySelectorAll(".vue").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
+  document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  window.scrollTo(0, 0);
+  rafraichir();
+}
+let occupe = false;
+async function rafraichir() {
+  if (!JETON || occupe || !vueActive) return;
+  occupe = true;
+  $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, coffre: vCoffre, avance: vAvance, reglages: vReglages }[vueActive])(); }
+  catch (e) { dire(e); }
+  occupe = false;
+}
+setInterval(() => { if (!document.hidden) rafraichir(); }, 90000);
+
+/* ------------------------------------------------------------ fenetres de saisie */
+function fenetre(titre, html, onOk, bouton = "Enregistrer") {
+  $("#modal").innerHTML = `<div class="modal"><form class="boite" id="m-f"><h2>${esc(titre)}</h2>${html}
+    <div id="m-err"></div><div class="duo"><button type="button" id="m-x">Fermer</button><button class="p" id="m-ok">${esc(bouton)}</button></div></form></div>`;
+  $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
+  $("#m-f").onsubmit = async (e) => {
+    e.preventDefault(); $("#m-ok").disabled = true;
+    try { await onOk(); $("#modal").innerHTML = ""; await rafraichir(); }
+    catch (er) { $("#m-err").innerHTML = `<div class="err">${esc(er.message)}</div>`; $("#m-ok").disabled = false; }
+  };
+}
+/* Photo du recu : reduite sur le telephone avant l'envoi. */
+async function lirePhoto(input) {
+  const f = input.files && input.files[0]; if (!f) return null;
+  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(f); });
+  const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const url = c.toDataURL("image/jpeg", 0.7);
+  return { mime: "image/jpeg", data: url.split(",")[1] };
+}
+const champPhoto = (oblig) => `<label>Photo du reçu${oblig ? " (obligatoire)" : " (facultatif)"}</label><input type="file" id="m-photo" accept="image/*" capture="environment">`;
+async function voirPhoto(id) {
+  const p = await app("photo", { id });
+  if (!p) return dire("Photo introuvable.");
+  $("#modal").innerHTML = `<div class="modal"><div class="boite"><img class="photo" alt="Reçu" src="data:${esc(p.mime)};base64,${p.data}"><div class="duo"><button id="m-x">Fermer</button></div></div></div>`;
+  $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
+}
+const PORTEES = `<option value="rouiba">Rouiba</option><option value="lyre">Alger</option><option value="atelier">Atelier</option><option value="selena">Selena (général)</option>`;
+const CATS_DEP = ["transport", "fournitures", "emballage", "entretien", "électricité / eau", "internet / téléphone", "loyer", "salaires", "impôts / CASNOS", "atelier", "marchandise", "repas", "maison", "scolarité", "santé", "divers"];
+const optCats = (l) => l.map((c) => `<option>${esc(c)}</option>`).join("");
+
+function fenetreDepense(direction) {
+  fenetre(direction ? "Nouvelle dépense" : "Nouvelle dépense (avance)", `
+    <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
+    <label>Quoi ?</label><input id="m-lib" placeholder="Ex. taxi Rouiba–Alger, rouleau de sacs" required>
+    <label>Catégorie</label><select id="m-cat">${optCats(CATS_DEP)}</select>
+    <label>Pour</label><select id="m-por">${PORTEES}${direction ? '<option value="perso">Personnel</option>' : ""}</select>
+    ${direction ? `<label>Payé avec</label><select id="m-via"><option value="coffre">Argent du coffre</option><option value="banque">Banque</option><option value="carte">Carte</option><option value="autre">Autre</option></select>` : ""}
+    <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">
+    ${champPhoto(!direction)}`, async () => {
+    const photo = await lirePhoto($("#m-photo"));
+    if (!direction && !photo) throw new Error("Prenez la photo du reçu.");
+    const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
+    await app("tresor_ecrire", { quoi: "depense", donnees: { montant: m, libelle: $("#m-lib").value, categorie: $("#m-cat").value,
+      portee: $("#m-por").value, paye_via: direction ? $("#m-via").value : "avance", date: $("#m-date").value, photo } });
+  });
+}
+function fenetreCoffre(sens) {
+  const cats = sens === "entree" ? ["caisse Rouiba", "caisse Alger", "retrait banque", "remise de Jack", "reste d'avance rendu", "autre entrée"]
+    : ["remise à Jack", "dépense maison", "salaires", "loyer", "dépôt banque", "achat marchandise", "autre sortie"];
+  fenetre(sens === "entree" ? "Entrée dans le coffre" : "Sortie du coffre", `
+    <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
+    <label>Catégorie</label><select id="m-cat">${optCats(cats)}</select>
+    <label>Détail (facultatif)</label><input id="m-mot" placeholder="Ex. enveloppe du 09/12">
+    <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">
+    ${champPhoto(false)}`, async () => {
+    const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
+    await app("tresor_ecrire", { quoi: "coffre", donnees: { sens, montant: m, categorie: $("#m-cat").value, motif: $("#m-mot").value,
+      date: $("#m-date").value, photo: await lirePhoto($("#m-photo")) } });
+  });
+}
+function fenetreAnnuler(table, id) {
+  fenetre("Annuler cette ligne", `<label>Pourquoi ?</label><input id="m-mot" required placeholder="Ex. erreur de montant">`, async () => {
+    await app("tresor_ecrire", { quoi: "annuler", donnees: { table, id, motif: $("#m-mot").value } });
+  }, "Annuler la ligne");
+}
+document.body.addEventListener("click", (e) => {
+  const ph = e.target.closest("[data-photo]"); if (ph) return voirPhoto(Number(ph.dataset.photo));
+  const an = e.target.closest("[data-annuler]"); if (an) { const [t, i] = an.dataset.annuler.split("|"); return fenetreAnnuler(t, Number(i)); }
+  const va = e.target.closest("[data-valider]");
+  if (va) { const [i, ok] = va.dataset.valider.split("|"); va.disabled = true;
+    return app("tresor_ecrire", { quoi: "valider", donnees: { id: Number(i), ok: ok === "1" } }).then(rafraichir).catch(dire); }
+  const ac = e.target.closest("[data-action]"); if (ac) return ACTIONS[ac.dataset.action] && ACTIONS[ac.dataset.action](ac);
+});
+const lignePhoto = (id) => id ? ` <button type="button" data-photo="${esc(id)}" style="min-height:30px;font-size:13px;padding:0 8px">Reçu</button>` : "";
+
+/* ------------------------------------------------------------ direction : accueil */
+async function vAccueil() {
+  const T = await app("tableau_direction", {});
+  const bs = T.boutiques || [];
+  const jour = bs.reduce((s, b) => s + Number(b.jour), 0), mois = bs.reduce((s, b) => s + Number(b.mois), 0);
+  $("#t-titre").textContent = da(jour) + " aujourd'hui"; $("#t-sous").textContent = "Mois : " + da(mois);
+  const al = (T.alertes || []).filter((a) => a.type !== "doublon");
+  $("#v-accueil").innerHTML = bs.map((b) => `<div class="carte"><div class="tag">${esc(nb(b.code))}</div>
+      <div class="grand">${da(b.jour)}</div>
+      <div class="s">${esc(b.tickets)} ticket(s)${Number(b.nb_versements_jour) ? ` + ${esc(b.nb_versements_jour)} versement(s) (${da(b.versements_jour)})` : ""} · mois ${da(b.mois)}</div>
+      <div class="s">Dernier envoi du PC : ${b.synchro ? esc(new Date(b.synchro).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })) : "jamais"}</div></div>`).join("")
+    + `<div class="carte"><div class="tag">À traiter${al.length ? `<span class="badge">${al.length}</span>` : ""}</div>
+      ${al.length ? `<table>${al.slice(0, 15).map((a) => `<tr><td>${esc(a.detail)}</td></tr>`).join("")}</table>` : `<p class="s">Rien à signaler.</p>`}</div>
+    <div class="carte"><div class="tag">Vendeuses aujourd'hui</div>
+      ${(T.vendeuses_jour || []).length ? `<table>${T.vendeuses_jour.map((v) => `<tr><td>${esc(v.vendeur || "?")} <span class="s">${esc(nb(v.boutique))}</span></td><td class="r">${da(v.total)}</td></tr>`).join("")}</table>` : `<p class="s">Pas encore de vente.</p>`}</div>
+    <div class="carte"><div class="tag">Écarts, stock, équipe, fournisseurs…</div>
+      <p class="s">Ces écrans arrivent ici dans les prochains jours. En attendant, ils sont dans l'appli complète.</p>
+      <div class="duo"><button type="button" onclick="window.open('${APPLI_COMPLETE}','_blank')">Ouvrir l'appli complète</button></div></div>`;
+}
+
+/* ------------------------------------------------------------ direction : tresorerie */
+const ACTIONS = {
+  depense: () => fenetreDepense(true),
+  entree: () => fenetreCoffre("entree"),
+  sortie: () => fenetreCoffre("sortie"),
+  avance: () => fenetre("Avance à Mohammed", `
+      <label>Montant remis (DA)</label><input id="m-mt" inputmode="decimal" required>
+      <label>Note (facultatif)</label><input id="m-mot" placeholder="Ex. achats de la semaine">
+      <label><input type="checkbox" id="m-coffre" checked style="width:auto;min-height:0"> Pris dans le coffre</label>`, async () => {
+      const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
+      await app("tresor_ecrire", { quoi: "avance", donnees: { sens: "remise", montant: m, note: $("#m-mot").value, du_coffre: $("#m-coffre").checked } });
+    }),
+  retour: () => fenetre("Mohammed rend de l'argent", `
+      <label>Montant rendu (DA)</label><input id="m-mt" inputmode="decimal" required>
+      <label><input type="checkbox" id="m-coffre" checked style="width:auto;min-height:0"> Remis dans le coffre</label>`, async () => {
+      const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
+      await app("tresor_ecrire", { quoi: "avance", donnees: { sens: "retour", montant: m, du_coffre: $("#m-coffre").checked } });
+    }),
+  charge: () => fenetre("Charge qui revient", `
+      <label>Libellé</label><input id="m-lib" placeholder="Ex. loyer Rouiba, salaire Kamélia, CASNOS" required>
+      <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
+      <label>Catégorie</label><select id="m-cat">${optCats(CATS_DEP)}</select>
+      <label>Pour</label><select id="m-por">${PORTEES}<option value="perso">Personnel</option></select>
+      <label>Tous les</label><select id="m-freq"><option value="mensuelle">mois</option><option value="trimestrielle">trimestres</option><option value="annuelle">ans</option></select>
+      <label>Jour d'échéance</label><input id="m-jour" inputmode="numeric" placeholder="Ex. 5">
+      <label>Mois (pour trimestrielle / annuelle)</label><input id="m-mois" inputmode="numeric" placeholder="1 à 12">`, async () => {
+      const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
+      await app("tresor_ecrire", { quoi: "charge", donnees: { libelle: $("#m-lib").value, montant: m, categorie: $("#m-cat").value, portee: $("#m-por").value,
+        frequence: $("#m-freq").value, jour: $("#m-jour").value, mois: $("#m-mois").value } });
+    }),
+  supprcharge: (b) => app("tresor_ecrire", { quoi: "charge", donnees: { id: Number(b.dataset.id) } }).then(rafraichir).catch(dire),
+  reglages: () => fenetre("Réglages de la trésorerie", `
+      <label>Objectif de chiffre d'affaires de l'année (DA)</label><input id="m-obj" inputmode="decimal" value="${esc(TT && TT.objectif_annuel || "")}">
+      <label>Marge moyenne sur les ventes (%)</label><input id="m-marge" inputmode="decimal" value="${esc(TT && TT.marge_pct || 40)}">
+      <label>Jours d'ouverture par mois</label><input id="m-jo" inputmode="numeric" value="${esc(TT && TT.jours_ouvres_mois || 26)}">
+      <label>Montant du coffre au départ (DA)</label><input id="m-cd" inputmode="decimal" value="${esc(TT && TT.coffre_depart || "")}">
+      <label>Date de ce montant</label><input id="m-cdd" type="date" value="${esc(TT && TT.coffre_depart_date || aujourdhui())}">`, async () => {
+      const d = { objectif_annuel: nombre($("#m-obj").value) || null, marge_pct: nombre($("#m-marge").value) || null,
+        jours_ouvres_mois: parseInt($("#m-jo").value, 10) || null, coffre_depart: $("#m-cd").value === "" ? null : nombre($("#m-cd").value),
+        coffre_depart_date: $("#m-cdd").value || null, annee: new Date().getFullYear() };
+      await app("tresor_ecrire", { quoi: "reglages", donnees: d });
+    }),
+};
+let TT = null;
+async function vTresor() {
+  const [T, M] = await Promise.all([app("tresor_tableau", {}), app("tresor_mouvements", { lim: 40 })]);
+  TT = T;
+  $("#t-titre").textContent = "Coffre : " + da(T.coffre); $("#t-sous").textContent = "Dépenses du mois : " + da(T.depenses_mois);
+  const av = T.avance_mohammed || {};
+  const aValider = (M.depenses || []).filter((d) => d.statut === "a_valider" && !d.annule);
+  const pctAn = T.objectif_annuel ? Math.min(100, Number(T.ca_an) / Number(T.objectif_annuel) * 100) : null;
+  const attendu = T.objectif_annuel ? Number(T.objectif_annuel) * Number(T.jour_annee) / Number(T.jours_annee) : null;
+  const maxCat = Math.max(1, ...(T.depenses_categories || []).map((c) => Number(c.montant)));
+  $("#v-tresor").innerHTML = `
+    ${T.coffre_depart == null ? `<div class="carte"><div class="tag">Pour commencer</div><p class="s">Indiquez le montant du coffre aujourd'hui (Réglages de la trésorerie, en bas). Tout le reste se calcule ensuite tout seul.</p></div>` : ""}
+    <div class="carte"><div class="tag">Coffre</div><div class="grand">${da(T.coffre)}</div>
+      <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div></div>
+    <div class="carte"><div class="tag">Avance de Mohammed${aValider.length ? `<span class="badge">${aValider.length} à valider</span>` : ""}</div>
+      <div class="grand">${da(av.en_main)}</div><div class="s">encore entre ses mains · remis ${da(av.remis)} · justifié ${da(av.justifie)} · rendu ${da(av.rendu)}</div>
+      ${aValider.length ? `<table>${aValider.map((d) => `<tr><td>${esc(jourFr(d.date))} · <b>${da(d.montant)}</b><div class="s">${esc(d.libelle)} · ${esc(d.categorie)} · ${esc(nb(d.portee))}${lignePhoto(d.justificatif)}</div>
+        <div class="duo"><button type="button" class="ok" data-valider="${d.id}|1">Valider</button><button type="button" class="non" data-valider="${d.id}|0">Refuser</button></div></td></tr>`).join("")}</table>` : ""}
+      <div class="duo"><button type="button" data-action="avance">Remettre une avance</button><button type="button" data-action="retour">Il rend de l'argent</button></div></div>
+    <div class="carte"><div class="tag">Objectif de l'année</div>
+      ${T.objectif_annuel ? `<div class="grand">${da(T.ca_an)} <span class="s">sur ${da(T.objectif_annuel)}</span></div>
+        <div class="barre"><i style="width:${pctAn.toFixed(1)}%"></i></div>
+        <div class="s">${pctAn.toFixed(0)} % atteint · à ce jour il faudrait ${da(attendu)} : <b class="${Number(T.ca_an) >= attendu ? "vert" : "rouge"}">${Number(T.ca_an) >= attendu ? "en avance" : "en retard"} de ${da(Math.abs(Number(T.ca_an) - attendu))}</b></div>`
+        : `<p class="s">Pas encore d'objectif : ajoutez-le dans les réglages ci-dessous.</p>`}</div>
+    <div class="carte"><div class="tag">Charges</div>
+      <div class="s">Total sur l'année : <b>${da(T.charges_an)}</b> · par mois en moyenne : ${da(Number(T.charges_an) / 12)}</div>
+      <div style="margin-top:8px">Pour les couvrir, il faut vendre au moins <b>${da(T.minimum_jour)}</b> par jour d'ouverture <span class="s">(marge ${esc(T.marge_pct)} %, ${esc(T.jours_ouvres_mois)} jours par mois)</span>.</div>
+      ${(T.echeances || []).length ? `<div class="tag" style="margin-top:10px">Prochaines échéances</div><table>${T.echeances.slice(0, 8).map((e) => `<tr><td>${esc(jourFr(e.date))}</td><td>${esc(e.libelle)} <span class="s">${esc(nb(e.portee))}</span></td><td class="r">${da(e.montant)}</td></tr>`).join("")}</table>` : ""}
+      ${(M.charges || []).length ? `<details style="margin-top:8px"><summary class="s">Toutes les charges (${M.charges.length})</summary><table>${M.charges.map((c) => `<tr><td>${esc(c.libelle)}<div class="s">${esc(c.frequence)}${c.jour ? " · le " + esc(c.jour) : ""} · ${esc(nb(c.portee))}</div></td><td class="r">${da(c.montant)}<div><button type="button" data-action="supprcharge" data-id="${c.id}" style="min-height:30px;font-size:13px">Retirer</button></div></td></tr>`).join("")}</table></details>` : ""}
+      <div class="duo"><button type="button" data-action="charge">+ Charge qui revient</button></div></div>
+    <div class="carte"><div class="tag">Dépenses du mois · ${da(T.depenses_mois)}</div>
+      ${(T.depenses_categories || []).map((c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(c.categorie)}</span><b>${da(c.montant)}</b></div><div class="barre"><i style="width:${(Number(c.montant) / maxCat * 100).toFixed(1)}%"></i></div></div>`).join("") || `<p class="s">Aucune dépense ce mois.</p>`}
+      <div class="duo"><button type="button" class="p" data-action="depense">+ Dépense</button></div></div>
+    <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
+    <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
+}
+function tableMouvements(M, direction) {
+  const l = [
+    ...(M.coffre || []).filter((c) => !c.lien).map((c) => ({ d: c.date, id: c.id, t: "coffre", txt: `Coffre · ${c.sens === "entree" ? "entrée" : "sortie"} · ${c.categorie}${c.motif ? " · " + c.motif : ""}`, m: c.sens === "entree" ? c.montant : -c.montant, par: c.par, ph: c.justificatif, an: c.annule, mot: c.annule_motif })),
+    ...(M.depenses || []).map((d) => ({ d: d.date, id: d.id, t: "depense", txt: `Dépense · ${d.libelle} · ${d.categorie} · ${nb(d.portee)}${d.statut === "a_valider" ? " · à valider" : d.statut === "refuse" ? " · refusée" : ""}`, m: -d.montant, par: d.par, ph: d.justificatif, an: d.annule, mot: d.annule_motif })),
+    ...(M.avances || []).map((a) => ({ d: a.date, id: a.id, t: "avance", txt: a.sens === "remise" ? "Avance remise à Mohammed" : "Reste d'avance rendu", m: a.sens === "remise" ? -a.montant : a.montant, par: a.par, an: a.annule })),
+  ].sort((x, y) => (x.d < y.d ? 1 : x.d > y.d ? -1 : 0)).slice(0, 40);
+  const noms = { direction: "Jack", epouse: "Coffre maison", mohammed: "Mohammed" };
+  return l.length ? `<table>${l.map((x) => `<tr style="${x.an ? "opacity:.45;text-decoration:line-through" : ""}"><td>${esc(jourFr(x.d))}</td>
+      <td>${esc(x.txt)}<div class="s">${esc(noms[x.par] || x.par)}${lignePhoto(x.ph)}${x.an && x.mot ? " · annulé : " + esc(x.mot) : ""}</div></td>
+      <td class="r ${x.m >= 0 ? "vert" : ""}">${x.m >= 0 ? "+" : "−"}${da(Math.abs(x.m))}${!x.an && (direction || x.t !== "avance") ? `<div><button type="button" data-annuler="${x.t}|${x.id}" style="min-height:30px;font-size:12.5px;padding:0 8px">Annuler</button></div>` : ""}</td></tr>`).join("")}</table>`
+    : `<p class="s">Rien d'enregistré pour l'instant.</p>`;
+}
+
+/* ------------------------------------------------------------ direction : ventes */
+async function vVentes() {
+  const L = await app("ventes_mois_liste", {}) || [];
+  const tot = (r) => Number(r.ventes) + Number(r.acomptes), max = Math.max(1, ...L.map(tot));
+  $("#t-titre").textContent = L[0] ? da(tot(L[0])) : "—"; $("#t-sous").textContent = L[0] ? "en " + nomMois(L[0].mois) : "";
+  $("#v-ventes").innerHTML = `<div class="carte"><div class="tag">Mois par mois</div>${L.map((r) => {
+      const p = L.find((x) => x.mois < r.mois); const e = p ? Math.round((tot(r) - tot(p)) / tot(p) * 100) : null;
+      return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nomMois(r.mois))}</b><b>${da(tot(r))}</b></div>
+        <div class="barre"><i style="width:${(tot(r) / max * 100).toFixed(1)}%"></i></div>
+        <div class="s" style="display:flex;justify-content:space-between;gap:8px"><span>Rouiba ${da(r.rouiba)} · Alger ${da(r.lyre)}</span>${e != null && r.mois !== aujourdhui().slice(0, 7) ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</div></div>`; }).join("")}
+    <p class="s">Ventes + acomptes encaissés. Comparaisons détaillées et classement : appli complète, en attendant qu'ils arrivent ici.</p></div>`;
+}
+
+/* ------------------------------------------------------------ epouse : coffre */
+async function vCoffre() {
+  const M = await app("tresor_mouvements", { lim: 60 });
+  $("#t-titre").textContent = "Coffre : " + da(M.coffre_solde); $("#t-sous").textContent = "";
+  $("#v-coffre").innerHTML = `<div class="carte"><div class="tag">Dans le coffre</div><div class="grand">${da(M.coffre_solde)}</div>
+      <div class="duo"><button type="button" class="p" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
+      <p class="s">Notez chaque enveloppe reçue des boutiques et chaque argent sorti, avec une photo si possible.</p></div>
+    <div class="carte"><div class="tag">Mouvements</div>${tableMouvements(M, false)}</div>`;
+}
+
+/* ------------------------------------------------------------ mohammed : depenses */
+async function vAvance() {
+  const M = await app("tresor_mouvements", { lim: 60 });
+  const av = M.avance || {};
+  $("#t-titre").textContent = da(av.en_main) + " en main"; $("#t-sous").textContent = "à justifier avec les reçus";
+  $("#v-avance").innerHTML = `<div class="carte"><div class="tag">Mon avance</div><div class="grand">${da(av.en_main)}</div>
+      <div class="s">reçu ${da(av.remis)} · justifié ${da(av.justifie)} · rendu ${da(av.rendu)}</div>
+      <div class="duo"><button type="button" class="p" data-action="depmoh">+ Nouvelle dépense</button></div>
+      <p class="s">Chaque dépense demande la photo du reçu. La direction la valide ensuite.</p></div>
+    <div class="carte"><div class="tag">Mes dépenses</div>${(M.depenses || []).length ? `<table>${M.depenses.map((d) => `<tr style="${d.annule ? "opacity:.45;text-decoration:line-through" : ""}"><td>${esc(jourFr(d.date))}</td>
+        <td>${esc(d.libelle)}<div class="s">${esc(d.categorie)} · ${esc(nb(d.portee))}${lignePhoto(d.justificatif)}</div>
+          <div class="s ${d.statut === "valide" ? "vert" : d.statut === "refuse" ? "rouge" : ""}">${d.statut === "valide" ? "validée" : d.statut === "refuse" ? "refusée" + (d.note_direction ? " : " + esc(d.note_direction) : "") : "en attente de validation"}</div></td>
+        <td class="r">${da(d.montant)}${!d.annule && d.statut === "a_valider" ? `<div><button type="button" data-annuler="depense|${d.id}" style="min-height:30px;font-size:12.5px;padding:0 8px">Annuler</button></div>` : ""}</td></tr>`).join("")}</table>` : `<p class="s">Aucune dépense pour l'instant.</p>`}</div>`;
+}
+ACTIONS.depmoh = () => fenetreDepense(false);
+
+/* ------------------------------------------------------------ reglages : notifications, acces */
+const TYPES_NOTIF = { direction: [["vente", "Chaque vente"], ["versement", "Versements sur commandes"], ["cloture", "Clôtures de caisse"], ["demande", "Demandes des vendeuses"], ["coffre", "Mouvements du coffre (maison)"], ["depense", "Dépenses de Mohammed"]],
+  epouse: [], mohammed: [["depense", "Avances reçues"]] };
+async function vReglages() {
+  $("#t-titre").textContent = MOI.nom; $("#t-sous").textContent = "Réglages";
+  const installee = window.navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  const possible = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  let abo = null; try { const reg = await navigator.serviceWorker.getRegistration(); abo = reg && await reg.pushManager.getSubscription(); } catch (_) {}
+  const prefs = JSON.parse(localStorage.getItem("selena.prefs") || "{}");
+  let acces = "";
+  if (MOI.personne === "direction") {
+    const L = await app("acces_liste", {}) || [];
+    acces = `<div class="carte"><div class="tag">Accès de Mohammed et du coffre (maison)</div><table>${L.map((p) => `<tr><td><b>${esc(p.nom)}</b><div class="s">${!p.actif ? "accès retiré" : p.active ? "activé" + (p.sessions ? " · connecté" : "") : p.activation_en_cours ? "code d'activation envoyé, pas encore utilisé" : "pas encore activé"}</div></td>
+      <td class="r"><button type="button" data-action="inviter" data-id="${esc(p.id)}" data-reinit="${p.active ? 1 : 0}" style="min-height:36px">${p.active ? "Nouveau code" : "Code d'activation"}</button>
+      ${p.actif ? `<div><button type="button" class="non" data-action="retirer" data-id="${esc(p.id)}" style="min-height:32px;font-size:13px;margin-top:4px">Retirer l'accès</button></div>` : ""}</td></tr>`).join("")}</table>
+      <p class="s">Le code d'activation sert une seule fois, pendant 48 h. La personne choisit ensuite son propre code : vous ne le connaissez pas.</p></div>`;
+  }
+  $("#v-reglages").innerHTML = `<div class="carte"><div class="tag">Notifications sur ce téléphone</div>
+      ${!installee ? `<p>Pour recevoir les notifications, ajoutez d'abord l'appli à l'écran d'accueil : dans Safari, bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Ouvrez ensuite l'appli depuis son icône.</p>`
+        : !possible ? `<p>Ce téléphone ne permet pas les notifications (mettez l'iPhone à jour : iOS 16.4 minimum).</p>`
+        : abo ? `<p class="vert">Notifications activées.</p>
+          ${(TYPES_NOTIF[MOI.personne] || []).map(([k, t]) => `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px"><input type="checkbox" data-pref="${k}" ${prefs[k] === false ? "" : "checked"} style="width:22px;min-height:22px"> ${t}</label>`).join("")}
+          <div class="duo"><button type="button" data-action="essai">Envoyer une notification d'essai</button></div>`
+        : `<div class="duo"><button type="button" class="p" data-action="activer">Activer les notifications</button></div>`}</div>
+    ${acces}
+    <div class="carte"><div class="duo"><button type="button" data-action="sortir">Fermer la session</button></div>
+      <p class="s">L'appli se verrouille seule après 3 minutes en arrière-plan.</p></div>`;
+}
+ACTIONS.activer = async (b) => {
+  b.disabled = true;
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") throw new Error("Notifications refusées. Autorisez-les dans Réglages iPhone → Notifications → Selena.");
+    const reg = await navigator.serviceWorker.ready;
+    const { cle } = await (await fetch(`${URL_BASE}/functions/v1/notifier`)).json();
+    const k = Uint8Array.from(atob(cle.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((cle.length + 3) % 4)), (c) => c.charCodeAt(0));
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+    const j = sub.toJSON();
+    await app("push_abonner", { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+    await app("push_essai", {});
+    await rafraichir();
+  } catch (e) { dire(e); b.disabled = false; }
+};
+ACTIONS.essai = (b) => { b.disabled = true; app("push_essai", {}).then(() => { b.textContent = "Envoyée : elle arrive dans quelques secondes"; }).catch(dire); };
+ACTIONS.sortir = () => verrouiller();
+ACTIONS.inviter = async (b) => {
+  if (b.dataset.reinit === "1" && !confirm("Donner un nouveau code d'activation ? L'ancien code de cette personne ne marchera plus.")) return;
+  try {
+    const r = await app("acces_inviter", { id: b.dataset.id, reinitialiser: b.dataset.reinit === "1" });
+    $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Code d'activation</h2>
+      <div class="grand" style="letter-spacing:4px;text-align:center;margin:14px 0">${esc(r.activation)}</div>
+      <p>À donner de vive voix à la personne. Il marche une seule fois, jusqu'au ${esc(new Date(r.expire).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))}.</p>
+      <p class="s">Elle ouvre l'appli sur son téléphone, choisit son nom, touche « Première fois ? », tape ce code puis choisit son propre code à 6 chiffres.</p>
+      <div class="duo"><button id="m-x" class="p">J'ai noté</button></div></div></div>`;
+    $("#m-x").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); };
+  } catch (e) { dire(e); }
+};
+ACTIONS.retirer = (b) => { if (confirm("Retirer l'accès ? La personne est déconnectée tout de suite.")) app("acces_retirer", { id: b.dataset.id }).then(rafraichir).catch(dire); };
+document.body.addEventListener("change", async (e) => {
+  const p = e.target.closest("[data-pref]"); if (!p) return;
+  const prefs = JSON.parse(localStorage.getItem("selena.prefs") || "{}"); prefs[p.dataset.pref] = p.checked;
+  localStorage.setItem("selena.prefs", JSON.stringify(prefs));
+  try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    if (sub) await app("push_prefs", { endpoint: sub.endpoint, prefs: { [p.dataset.pref]: p.checked } }); } catch (er) { dire(er); }
+});
+
+/* ------------------------------------------------------------ demarrage */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+preparerVerrou();
+</script>
+</body></html>
