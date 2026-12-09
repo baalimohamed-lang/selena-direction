@@ -222,7 +222,7 @@ function fenetre(titre, html, onOk, bouton = "Enregistrer") {
   $("#modal").innerHTML = `<div class="modal"><form class="boite" id="m-f"><h2>${esc(titre)}</h2>${html}
     <div id="m-err"></div><div class="duo"><button type="button" id="m-x">Fermer</button><button class="p" id="m-ok">${esc(bouton)}</button></div></form></div>`;
   $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
-  lierPortee();
+  lierPortee(); lierAutre();
   $("#m-f").onsubmit = async (e) => {
     e.preventDefault(); $("#m-ok").disabled = true;
     try { await onOk(); $("#modal").innerHTML = ""; await rafraichir(); }
@@ -249,9 +249,21 @@ async function voirPhoto(id) {
 /* Deux familles de depenses : Selena (boutiques, atelier) et Maison (la famille, le personnel). */
 const PORTEES = `<optgroup label="Selena"><option value="rouiba">Rouiba</option><option value="lyre">Alger</option><option value="atelier">Atelier</option><option value="selena">Selena (général)</option></optgroup><optgroup label="Personnel"><option value="perso">Maison (famille, personnel)</option></optgroup>`;
 const CATS_SELENA = ["transport", "fournitures", "emballage", "entretien", "électricité / eau", "internet / téléphone", "loyer", "salaires", "impôts / CASNOS", "atelier", "marchandise", "repas", "divers"];
-const CATS_MAISON = ["marché / courses", "enfants", "école", "santé", "factures maison", "voiture", "vêtements", "sorties / loisirs", "cadeaux / fêtes", "divers maison"];
+const CATS_MAISON = ["marché / courses", "enfants", "école", "santé", "électricité / eau / gaz", "internet / téléphone", "voiture", "vêtements", "sorties / loisirs", "cadeaux / fêtes", "divers maison"];
 const CATS_DEP = CATS_SELENA;
-const optCats = (l) => l.map((c) => `<option>${esc(c)}</option>`).join("");
+const optCats = (l) => l.map((c) => `<option>${esc(c)}</option>`).join("") + `<option value="+">+ Autre catégorie (écrire)</option>`;
+/* « + Autre catégorie » : un champ apparaît pour l'écrire. */
+function categorieChoisie() {
+  const c = $("#m-cat"); if (!c) return "";
+  if (c.value !== "+") return c.value;
+  const t = ($("#m-autre") && $("#m-autre").value || "").trim(); if (!t) throw new Error("Écrivez la catégorie.");
+  return t.toLowerCase();
+}
+function lierAutre() {
+  const c = $("#m-cat"); if (!c || $("#m-autre")) return;
+  const i = document.createElement("input"); i.id = "m-autre"; i.placeholder = "Nom de la catégorie"; i.style.display = "none"; c.after(i);
+  const maj = () => { i.style.display = c.value === "+" ? "" : "none"; }; c.addEventListener("change", maj); maj();
+}
 /* La liste des categories suit le choix « Pour » : Maison -> categories de la maison. */
 function lierPortee() {
   const p = $("#m-por"), c = $("#m-cat"); if (!p || !c) return;
@@ -271,25 +283,40 @@ function fenetreDepense(direction) {
     const photo = await lirePhoto($("#m-photo"));
     if (!direction && !photo) throw new Error("Prenez la photo du reçu.");
     const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
-    await app("tresor_ecrire", { quoi: "depense", donnees: { montant: m, libelle: $("#m-lib").value, categorie: $("#m-cat").value,
+    await app("tresor_ecrire", { quoi: "depense", donnees: { montant: m, libelle: $("#m-lib").value, categorie: categorieChoisie(),
       portee: $("#m-por").value, paye_via: direction ? $("#m-via").value : "avance", date: $("#m-date").value, photo } });
   });
 }
+/* Sortie du coffre : « Pour qui ? » classe tout de suite l'argent (maison, atelier, boutique,
+   avance de Mohammed) ; les catégories suivent ce choix. */
+const POUR_SORTIE = `<option value="maison|perso">La maison (marché, enfants, école, factures…)</option>
+  <option value="selena|atelier">L'atelier (maman, sœur)</option><option value="selena|rouiba">Boutique de Rouiba</option>
+  <option value="selena|lyre">Boutique d'Alger</option><option value="selena|selena">Selena en général</option>
+  <option value="mohammed|">Donner à Mohammed (avance à justifier)</option><option value="|">Autre sortie (remise à Jack, banque…)</option>`;
 function fenetreCoffre(sens) {
-  const cats = sens === "entree" ? optCats(["caisse Rouiba", "caisse Alger", "retrait banque", "remise de Jack", "reste d'avance rendu", "autre entrée"])
-    : `<optgroup label="Pour la maison (classé en dépense Maison)">${CATS_MAISON.map((c) => `<option value="maison|${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>
-       <optgroup label="Autres sorties">${["remise à Jack", "salaires", "loyer", "dépôt banque", "achat marchandise", "autre sortie"].map((c) => `<option value="|${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>`;
-  fenetre(sens === "entree" ? "Entrée dans le coffre" : "Sortie du coffre", `
+  const entree = sens === "entree";
+  fenetre(entree ? "Entrée dans le coffre" : "Sortie du coffre", `
     <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
-    <label>${sens === "entree" ? "D'où vient l'argent ?" : "Pour quoi ?"}</label><select id="m-cat">${cats}</select>
-    <label>Détail (facultatif)</label><input id="m-mot" placeholder="Ex. enveloppe du 09/12">
+    ${entree ? `<label>D'où vient l'argent ?</label><select id="m-cat">${optCats(["caisse Rouiba", "caisse Alger", "retrait banque", "remise de Jack", "reste d'avance rendu", "autre entrée"])}</select>`
+      : `<label>Pour qui ?</label><select id="m-pourc">${POUR_SORTIE}</select><div id="m-catz"><label>Catégorie</label><select id="m-cat"></select></div>`}
+    <label>Détail (facultatif)</label><input id="m-mot" placeholder="${entree ? "Ex. enveloppe du 09/12" : "Ex. cantine de décembre, pour maman"}">
     <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">
     ${champPhoto(false)}`, async () => {
     const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
-    const [groupe, categorie] = sens === "entree" ? ["", $("#m-cat").value] : $("#m-cat").value.split("|");
-    await app("tresor_ecrire", { quoi: "coffre", donnees: { sens, montant: m, categorie, groupe, motif: $("#m-mot").value,
+    let groupe = "", portee = "", categorie = "";
+    if (entree) categorie = categorieChoisie();
+    else { [groupe, portee] = $("#m-pourc").value.split("|"); categorie = groupe === "mohammed" ? "avance Mohammed" : categorieChoisie(); }
+    await app("tresor_ecrire", { quoi: "coffre", donnees: { sens, montant: m, categorie, groupe, portee, motif: $("#m-mot").value,
       date: $("#m-date").value, photo: await lirePhoto($("#m-photo")) } });
   });
+  if (!entree) {
+    const p = $("#m-pourc"), c = $("#m-cat");
+    const maj = () => { const g = p.value.split("|")[0];
+      $("#m-catz").style.display = g === "mohammed" ? "none" : "";
+      c.innerHTML = optCats(g === "maison" ? CATS_MAISON : g === "selena" ? CATS_SELENA : ["remise à Jack", "dépôt banque", "autre sortie"]);
+      c.dispatchEvent(new Event("change")); };
+    p.addEventListener("change", maj); maj();
+  }
 }
 function fenetreAnnuler(table, id) {
   fenetre("Annuler cette ligne", `<label>Pourquoi ?</label><input id="m-mot" required placeholder="Ex. erreur de montant">`, async () => {
@@ -353,7 +380,7 @@ const ACTIONS = {
       <label>Jour d'échéance</label><input id="m-jour" inputmode="numeric" placeholder="Ex. 5">
       <label>Mois (pour trimestrielle / annuelle)</label><input id="m-mois" inputmode="numeric" placeholder="1 à 12">`, async () => {
       const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
-      await app("tresor_ecrire", { quoi: "charge", donnees: { libelle: $("#m-lib").value, montant: m, categorie: $("#m-cat").value, portee: $("#m-por").value,
+      await app("tresor_ecrire", { quoi: "charge", donnees: { libelle: $("#m-lib").value, montant: m, categorie: categorieChoisie(), portee: $("#m-por").value,
         frequence: $("#m-freq").value, jour: $("#m-jour").value, mois: $("#m-mois").value } });
     }),
   supprcharge: (b) => app("tresor_ecrire", { quoi: "charge", donnees: { id: Number(b.dataset.id) } }).then(rafraichir).catch(dire),
@@ -406,8 +433,10 @@ async function vTresor() {
       ${Number(T.depenses_maison_mois) ? `<div class="tag" style="margin-top:10px">Maison</div>${barresCat("maison")}` : ""}
       ${(T.depenses_categories || []).length ? "" : `<p class="s">Aucune dépense ce mois.</p>`}
       <div class="duo"><button type="button" class="p" data-action="depense">+ Dépense</button></div></div>
+    <div class="carte" id="bilan"><div class="tag">Bilan des dépenses</div><p class="s">Chargement…</p></div>
     <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
     <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
+  chargerBilan();
 }
 function tableMouvements(M, direction) {
   const l = [
@@ -446,6 +475,25 @@ async function vCoffre() {
 }
 
 /* ------------------------------------------------------------ mohammed : depenses */
+/* Bilan : un mois au choix et le cumul de l'année, Selena et Maison, catégorie par catégorie. */
+let moisBilan = null;
+async function chargerBilan() {
+  const el = $("#bilan"); if (!el) return;
+  try {
+    const B = await app("depenses_bilan", { mois: (moisBilan || aujourdhui().slice(0, 7)) + "-01" });
+    const liste = [...new Set([aujourdhui().slice(0, 7), ...(B.mois_dispo || [])])].sort().reverse();
+    const an = B.mois.slice(0, 4);
+    const lignes = (g) => (B.categories || []).filter((c) => c.g === g).map((c) => `<tr><td>${esc(c.categorie)}</td><td class="r">${c.m ? da(c.m) : "—"}</td><td class="r s">${da(c.an)}</td></tr>`).join("");
+    const bloc = (g, titre, m, a) => `<tr><td colspan="3" style="padding-top:12px"><b>${titre}</b> · ${da(m)} <span class="s">(${an} : ${da(a)})</span></td></tr>${lignes(g) || `<tr><td colspan="3" class="s">Rien.</td></tr>`}`;
+    el.innerHTML = `<div class="tag">Bilan des dépenses</div>
+      <select id="bilan-mois" style="margin:6px 0">${liste.map((m) => `<option value="${m}" ${m === B.mois ? "selected" : ""}>${esc(nomMois(m))}</option>`).join("")}</select>
+      <div class="s">Total du mois : <b>${da(Number(B.mois_selena) + Number(B.mois_maison))}</b> · depuis janvier ${an} : <b>${da(Number(B.an_selena) + Number(B.an_maison))}</b></div>
+      <table><tr><td class="s">Catégorie</td><td class="r s">${esc(nomMois(B.mois))}</td><td class="r s">Année</td></tr>
+        ${bloc("selena", "Selena", B.mois_selena, B.an_selena)}${bloc("maison", "Maison", B.mois_maison, B.an_maison)}</table>
+      ${(B.lieux || []).length ? `<div class="s" style="margin-top:8px">Par lieu ce mois : ${B.lieux.map((l) => `${esc(nb(l.portee))} ${da(l.m)}`).join(" · ")}</div>` : ""}`;
+    $("#bilan-mois").onchange = (e) => { moisBilan = e.target.value; chargerBilan(); };
+  } catch (er) { el.innerHTML = `<div class="tag">Bilan des dépenses</div><p class="s">Indisponible : ${esc(er.message)}</p>`; }
+}
 async function vAvance() {
   const M = await app("tresor_mouvements", { lim: 60 });
   const av = M.avance || {};
