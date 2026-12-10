@@ -111,6 +111,13 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
 .aval{border-top:1px solid var(--line);padding:12px 0}.aval-t{display:flex;gap:10px;align-items:center}.aval-m{font-size:18px}
 .ava{width:38px;height:38px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
 .aval-c{margin:8px 0 0 48px}.aval-b{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:10px}.aval-b button{padding:0 8px}
+#impression{display:none}
+@media print{body>*:not(#impression){display:none!important}#impression{display:block}body{background:#fff;padding:0}
+  .bon{border:1.5px solid #000;padding:14px 18px;font:14px/1.45 system-ui,sans-serif;color:#000;page-break-inside:avoid}.bon p{margin:4px 0}
+  .bon-h{display:flex;gap:14px;align-items:center;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:6px}.bon-h img{width:58px;height:58px;object-fit:contain}
+  .bon-h div{display:flex;flex-direction:column}.bon-h b{font:700 22px Georgia,serif;letter-spacing:2px}
+  .bon-ex{font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}.bon-sig{display:grid;grid-template-columns:1.2fr 0.8fr 1.4fr;gap:10px;border-top:1px solid #000;margin-top:8px;padding-top:6px}
+  .bon-n{font-weight:700;margin-top:8px!important}.bon-coupe{text-align:center;margin:14px 0;color:#555;font-size:12px;letter-spacing:1px}}
 </style></head><body>
 
 <div class="ecran" id="verrou"><form class="boite" id="f-code" autocomplete="off">
@@ -126,7 +133,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 19h45</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 20h40</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -421,7 +428,7 @@ function formDepense(direction, g) {
       ${!FOURN.length && !direction ? `<p class="s">Aucun fournisseur enregistré : demandez à la direction de l'ajouter.</p>` : ""}
       ${commun}<label>Pour quoi ? (facultatif)</label><input id="m-lib" placeholder="Ex. solde facture novembre, avance commande">
       <p class="s">Le paiement s'inscrit au compte du fournisseur${direction ? "" : " une fois validé par la direction"}. C'est de la marchandise : il ne compte pas dans les frais.</p>${fin}
-      ${direction ? `<label class="bascule"><input type="checkbox" id="m-sig" checked> <span><b>✍️ Faire signer un reçu</b><br><span class="s">L'appli prépare le reçu, la personne signe sur le téléphone.</span></span></label>` : ""}`;
+      ${direction ? `<label>Preuve du paiement</label><select id="m-preuve"><option value="bon">🖨️ Bon imprimé à faire signer (avec mon logo)</option><option value="sig">✍️ Reçu signé sur le téléphone</option><option value="">Rien</option></select>` : ""}`;
   fenetre({ maison: "🏠 Dépense maison", selena: "🏪 Dépense Selena", four: "📦 Payer un fournisseur" }[g], corps, async () => {
     const photo = await lirePhoto($("#m-photo"));
     if (!direction && !photo) throw new Error("Prenez la photo du reçu.");
@@ -434,7 +441,14 @@ function formDepense(direction, g) {
       lib = lib ? `Paiement ${nom} · ${lib}` : `Paiement ${nom}`; cat = "marchandise"; por = "selena";
     } else { cat = categorieChoisie(); por = g === "maison" ? "perso" : $("#m-por").value; if (!lib) lib = cat; }
     const donnees = { montant: m, libelle: lib, categorie: cat, portee: por, paye_via: direction ? $("#m-via").value : "avance", date: $("#m-date").value, photo, fournisseur_id: fid };
-    if (g === "four" && $("#m-sig") && $("#m-sig").checked) {
+    const preuve = g === "four" && $("#m-preuve") ? $("#m-preuve").value : "";
+    if (preuve === "bon") {
+      const nomF = lib.replace(/^Paiement /, "").split(" · ")[0];
+      const r = await app("tresor_ecrire", { quoi: "depense", donnees });
+      setTimeout(() => imprimerBon({ id: "D" + ((r && r.id) || ""), fournisseur: nomF, a_payer: m, note: lib.includes(" · ") ? lib.split(" · ").slice(1).join(" · ") : "", par: "Jack" }), 300);
+      return;
+    }
+    if (preuve === "sig") {
       const nomF = lib.replace(/^Paiement /, "").split(" · ")[0];
       setTimeout(() => recuSigne({ fournisseur: nomF, montant: m, note: lib.includes(" · ") ? lib.split(" · ").slice(1).join(" · ") : "", par: "Jack" },
         (recu) => app("tresor_ecrire", { quoi: "depense", donnees: { ...donnees, photo: recu } })), 80);
@@ -1616,9 +1630,13 @@ async function chargerDemandesPaiement(role) {
     let btn = "";
     const enBoutique = d.ou && d.ou !== "mohammed";
     if (role === "direction" && d.statut === "demande") btn = `<div class="duo"><button type="button" class="ok" data-dp="ok|${d.id}">✓ Valider</button><button type="button" class="non" data-dp="non|${d.id}">Refuser</button></div>`;
-    if (role === "epouse" && d.statut === "valide") btn = `<div class="duo"><button type="button" class="p" data-dp="remis|${d.id}">✓ ${enBoutique ? `Enveloppe de ${da(d.a_payer)} partie pour ${esc(nb(d.ou))}` : `J'ai remis ${da(d.a_payer)} à Mohammed`}</button></div>`;
+    if (role === "epouse" && d.statut === "valide") btn = enBoutique
+      ? `<div class="duo"><button type="button" data-dp="bon|${d.id}">🖨️ Imprimer le bon</button><button type="button" class="p" data-dp="remis|${d.id}">✓ Enveloppe partie pour ${esc(nb(d.ou))}</button></div><p class="s">Mettez ${da(d.a_payer)} et le bon dans la même enveloppe.</p>`
+      : `<div class="duo"><button type="button" class="p" data-dp="remis|${d.id}">✓ J'ai remis ${da(d.a_payer)} à Mohammed</button></div>`;
+    if (role === "direction" && ["valide", "remis"].includes(d.statut) && enBoutique) btn += `<div class="duo"><button type="button" data-dp="bon|${d.id}">🖨️ Imprimer le bon</button></div>`;
+    if (role === "epouse" && d.statut === "remis" && enBoutique) btn = `<div class="duo"><button type="button" class="p" data-dp="retour|${d.id}">✓ Le bon signé est revenu avec les caisses</button></div>`;
     if (role === "mohammed" && d.statut === "remis" && !enBoutique) btn = `<div class="duo"><button type="button" class="p" data-dp="paye|${d.id}">✍️ Payer · faire signer le reçu</button></div>`;
-    if (["mohammed", "direction"].includes(role) && d.statut === "remis" && enBoutique) btn = `<div class="duo"><button type="button" class="p" data-dp="recup|${d.id}">✓ Le fournisseur a récupéré l'argent à ${esc(nb(d.ou))}</button></div>`;
+    if (role === "direction" && d.statut === "remis" && enBoutique) btn += `<div class="duo"><button type="button" data-dp="recup|${d.id}">✓ Le fournisseur a récupéré (sans attendre le bon)</button></div>`;
     if ((role === "mohammed" && d.statut === "demande") || (role === "direction" && ["demande", "valide"].includes(d.statut))) btn += `<div class="duo"><button type="button" class="non petit" data-dp="ann|${d.id}" style="min-height:34px">Annuler la demande</button></div>`;
     return `<div class="aval"><div style="display:flex;justify-content:space-between;gap:8px"><b>📦 ${esc(d.fournisseur)}</b><b>${da(d.a_payer)}</b></div>
       ${Number(d.a_payer) !== Number(d.montant) ? `<div class="s">demandé ${da(d.montant)}</div>` : ""}
@@ -1638,6 +1656,10 @@ async function chargerDemandesPaiement(role) {
           <label>Note (facultatif)</label><input id="m-not" placeholder="Ex. payer seulement la moitié cette semaine">
           <p class="s">Votre épouse est prévenue de préparer la somme.</p>`, async () => {
           await envoi({ quoi: "valider", ok: true, montant: nombre($("#m-mt").value), ou: $("#m-ou").value, note: $("#m-not").value }); }, "Valider");
+      if (k === "bon") return imprimerBon(d);
+      if (k === "retour") return fenetre("Bon signé revenu · " + d.fournisseur, `<p>Le bon de <b>${da(d.a_payer)}</b> est revenu signé par le fournisseur ?</p>
+          <label>Photo du bon signé (conseillé)</label><input type="file" id="m-photo" accept="image/*" capture="environment">
+          <p class="s">Gardez le papier avec les autres bons.</p>`, async () => { const photo = await lirePhoto($("#m-photo")); await envoi({ quoi: "paye", photo }); }, "Confirmer");
       if (k === "recup") { if (!confirm(`${d.fournisseur} a bien récupéré ${da(d.a_payer)} à la boutique de ${nb(d.ou)} ?`)) return; await envoi({ quoi: "paye" }); }
       if (k === "non") return fenetre("Refuser", `<label>Pourquoi ? (Mohammed le verra)</label><input id="m-not">`, async () => { await envoi({ quoi: "valider", ok: false, note: $("#m-not").value }); }, "Refuser");
       if (k === "remis") { if (!confirm(d.ou && d.ou !== "mohammed" ? `L'enveloppe de ${da(d.a_payer)} pour ${d.fournisseur} est bien partie pour la boutique de ${nb(d.ou)} ? La sortie du coffre sera notée.` : `Vous avez bien remis ${da(d.a_payer)} à Mohammed pour ${d.fournisseur} ? La sortie du coffre sera notée.`)) return; await envoi({ quoi: "remis" }); }
@@ -1646,6 +1668,49 @@ async function chargerDemandesPaiement(role) {
       rafraichir();
     } catch (er) { dire(er); }
   });
+}
+/* Montant en lettres (dinars). */
+function enLettres(n) {
+  n = Math.round(Number(n) || 0);
+  const U = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize"];
+  const D = ["", "dix", "vingt", "trente", "quarante", "cinquante", "soixante", "soixante", "quatre-vingt", "quatre-vingt"];
+  const moinsCent = (x) => { if (x < 17) return U[x]; if (x < 20) return "dix-" + U[x - 10];
+    const d = Math.floor(x / 10), u = x % 10;
+    if (d === 7 || d === 9) return D[d] + (d === 7 && u === 1 ? "-et-" : "-") + moinsCent(10 + u);
+    if (u === 0) return D[d] + (d === 8 ? "s" : ""); if (u === 1 && d !== 8) return D[d] + "-et-un"; return D[d] + "-" + U[u]; };
+  const moinsMille = (x) => { const c = Math.floor(x / 100), r = x % 100;
+    const cs = c === 0 ? "" : c === 1 ? "cent" : U[c] + "-cent" + (r === 0 ? "s" : "");
+    return [cs, r ? moinsCent(r) : ""].filter(Boolean).join("-"); };
+  if (n === 0) return "zéro";
+  const mi = Math.floor(n / 1e6), mil = Math.floor((n % 1e6) / 1000), r = n % 1000, out = [];
+  if (mi) out.push(mi === 1 ? "un million" : moinsMille(mi) + " millions");
+  if (mil) out.push(mil === 1 ? "mille" : moinsMille(mil).replace(/cents$/, "cent").replace(/vingts$/, "vingt") + " mille");
+  if (r) out.push(moinsMille(r));
+  return out.join(" ");
+}
+let LOGO = null;
+async function logoBon() {
+  if (LOGO) return LOGO;
+  try { const r = await app("logo", {}); if (r && r.logo) return (LOGO = r.logo); } catch (_) {}
+  return "icone-192.png";
+}
+/* Bon de paiement a imprimer : il part dans l'enveloppe, le fournisseur le signe, il revient avec les caisses. */
+async function imprimerBon(d) {
+  const logo = await logoBon();
+  const jour = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }), m = Number(d.a_payer);
+  const ex = (titre, retour) => `<div class="bon"><div class="bon-h"><img src="${esc(logo)}" alt="Selena"><div><b>SELENA</b><span>BON DE PAIEMENT N° ${esc(String(d.id).startsWith("D") ? String(d.id) : String(d.id).padStart(4, "0"))}</span></div></div>
+    <div class="bon-ex">${titre}</div>
+    <p>Fournisseur : <b>${esc(d.fournisseur)}</b></p>
+    <p>Montant : <b style="font-size:20px">${da(m)}</b> en espèces</p>
+    <p>Soit : <i>${esc(enLettres(m))} dinars</i></p>
+    ${d.note ? `<p>Pour : ${esc(d.note)}</p>` : ""}
+    <p>${d.ou ? `À récupérer à la boutique de <b>${esc(nb(d.ou))}</b>` : `Remis par <b>${esc(d.par || "Selena")}</b>`} · le ${esc(jour)}</p>
+    <p style="margin-top:14px">Je reconnais avoir reçu la somme ci-dessus.</p>
+    <div class="bon-sig"><div>Nom :<br><br></div><div>Date :<br><br></div><div>Signature :<br><br><br></div></div>
+    ${retour && d.ou ? `<p class="bon-n">⚠ Ce bon, signé, revient avec la caisse du soir.</p>` : ""}</div>`;
+  let z = $("#impression"); if (!z) { z = document.createElement("div"); z.id = "impression"; document.body.appendChild(z); }
+  z.innerHTML = ex(d.ou ? "Exemplaire Selena — à rapporter signé" : "Exemplaire Selena — à garder signé", true) + `<div class="bon-coupe">✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>` + ex("Exemplaire fournisseur", false);
+  setTimeout(() => window.print(), 50);
 }
 /* Recu prepare par l'appli : le fournisseur (ou celui qui prend l'argent) ecrit son nom et signe sur l'ecran.
    L'appli en fait une image (texte + signature) qui sert de justificatif, et qu'on peut partager. */
@@ -1741,8 +1806,21 @@ async function vReglages() {
           <div class="duo"><button type="button" data-action="essai">Envoyer une notification d'essai</button></div>`
         : `<div class="duo"><button type="button" class="p" data-action="activer">Activer les notifications</button></div>`}</div>
     ${acces}
+    ${MOI.personne === "direction" ? `<div class="carte"><div class="tag">Logo des bons de paiement</div>
+      <div style="display:flex;gap:14px;align-items:center"><img id="lg-ap" src="${esc(await logoBon())}" alt="Logo" style="width:72px;height:72px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff">
+        <p class="s" style="margin:0">Il apparaît en haut de chaque bon imprimé, chez vous et chez votre épouse. Une image nette, fond blanc ou transparent.</p></div>
+      <label>Choisir le logo</label><input type="file" id="lg-f" accept="image/*"></div>` : ""}
     <div class="carte"><div class="duo"><button type="button" data-action="sortir">Fermer la session</button></div>
       <p class="s">L'appli se verrouille seule après 3 minutes en arrière-plan.</p></div>`;
+  if ($("#lg-f")) $("#lg-f").onchange = async () => {
+    const f = $("#lg-f").files[0]; if (!f) return;
+    try {
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(f); });
+      const k = Math.min(1, 600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); const url = c.toDataURL("image/png");
+      await app("logo_ecrire", { logo: url }); LOGO = url; $("#lg-ap").src = url; dire("Logo enregistré.");
+    } catch (e) { dire(e); }
+  };
 }
 ACTIONS.activer = async (b) => {
   b.disabled = true;
