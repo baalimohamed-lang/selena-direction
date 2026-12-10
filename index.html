@@ -78,7 +78,7 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 9-12 · 19h40</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 7h45</div>
 </form></div>
 
 <header class="tete"><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -296,9 +296,14 @@ function lierPortee() {
   p.addEventListener("change", maj); maj();
 }
 
-function fenetreDepense(direction) {
+/* Paiement d'un fournisseur : on choisit le nom (jamais les soldes). Une fois la dépense
+   validée, le paiement s'inscrit sur le compte du fournisseur. */
+let FOURN = null;
+async function fenetreDepense(direction) {
+  try { FOURN = await app("fournisseurs_noms") || []; } catch (_) { FOURN = FOURN || []; }
   fenetre(direction ? "Nouvelle dépense" : "Nouvelle dépense (avance)", `
     <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
+    ${FOURN.length ? `<label>Paiement à un fournisseur ?</label><select id="m-four"><option value="">Non</option>${FOURN.map((f) => `<option value="${esc(f.id)}">${esc(f.nom)}</option>`).join("")}</select>` : ""}
     <label>Quoi ?</label><input id="m-lib" placeholder="Ex. taxi Rouiba–Alger, marché, cantine" required>
     <label>Pour</label><select id="m-por">${PORTEES}</select>
     <label>Catégorie</label><select id="m-cat">${optCats(CATS_SELENA)}</select>
@@ -309,7 +314,15 @@ function fenetreDepense(direction) {
     if (!direction && !photo) throw new Error("Prenez la photo du reçu.");
     const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
     await app("tresor_ecrire", { quoi: "depense", donnees: { montant: m, libelle: $("#m-lib").value, categorie: categorieChoisie(),
-      portee: $("#m-por").value, paye_via: direction ? $("#m-via").value : "avance", date: $("#m-date").value, photo } });
+      portee: $("#m-por").value, paye_via: direction ? $("#m-via").value : "avance", date: $("#m-date").value, photo,
+      fournisseur_id: $("#m-four") ? $("#m-four").value : "" } });
+  });
+  const f = $("#m-four");
+  if (f) f.addEventListener("change", () => {
+    if (!f.value) return;
+    $("#m-por").value = "selena"; $("#m-por").dispatchEvent(new Event("change"));
+    $("#m-cat").value = "marchandise";
+    if (!$("#m-lib").value) $("#m-lib").value = "Paiement " + f.options[f.selectedIndex].text;
   });
 }
 /* Sortie du coffre : « Pour qui ? » classe tout de suite l'argent (maison, atelier, boutique,
@@ -466,7 +479,7 @@ async function vTresor() {
 function tableMouvements(M, direction) {
   const l = [
     ...(M.coffre || []).filter((c) => !c.lien).map((c) => ({ d: c.date, id: c.id, t: "coffre", txt: `Coffre · ${c.sens === "entree" ? "entrée" : "sortie"} · ${c.categorie}${c.motif ? " · " + c.motif : ""}`, m: c.sens === "entree" ? c.montant : -c.montant, par: c.par, ph: c.justificatif, an: c.annule, mot: c.annule_motif })),
-    ...(M.depenses || []).map((d) => ({ d: d.date, id: d.id, t: "depense", txt: `Dépense · ${d.libelle} · ${d.categorie} · ${nb(d.portee)}${d.paye_via === "poche" ? " · de ma poche" : d.paye_via === "coffre" ? " · coffre" : ""}${d.statut === "a_valider" ? " · à valider" : d.statut === "refuse" ? " · refusée" : ""}`, m: -d.montant, par: d.par, ph: d.justificatif, an: d.annule, mot: d.annule_motif })),
+    ...(M.depenses || []).map((d) => ({ d: d.date, id: d.id, t: "depense", txt: `Dépense · ${d.libelle}${d.fournisseur ? " · fournisseur " + d.fournisseur : ""} · ${d.categorie} · ${nb(d.portee)}${d.paye_via === "poche" ? " · de ma poche" : d.paye_via === "coffre" ? " · coffre" : ""}${d.statut === "a_valider" ? " · à valider" : d.statut === "refuse" ? " · refusée" : ""}`, m: -d.montant, par: d.par, ph: d.justificatif, an: d.annule, mot: d.annule_motif })),
     ...(M.avances || []).map((a) => ({ d: a.date, id: a.id, t: "avance", txt: (a.sens === "remise" ? "Avance remise à Mohammed" : "Reste d'avance rendu") + ({ poche: " · de ma poche", coffre: " · coffre", banque: " · banque" }[a.source] || ""), m: a.sens === "remise" ? -a.montant : a.montant, par: a.par, an: a.annule })),
   ].sort((x, y) => (x.d < y.d ? 1 : x.d > y.d ? -1 : 0)).slice(0, 40);
   const noms = { direction: "Jack", epouse: "Coffre maison", mohammed: "Mohammed" };
