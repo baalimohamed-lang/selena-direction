@@ -78,7 +78,7 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 11h30</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 11h45</div>
 </form></div>
 
 <header class="tete"><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -550,7 +550,7 @@ ACTIONS.atcmd = async (b) => {
       ${(C.tissus || []).length ? `<table>${C.tissus.map((t) => `<tr><td>${esc(t.des)}<div class="s">${esc(t.qte)} ${esc(t.unite)} × ${da(t.achat)}${t.estime ? " (prix d'achat estimé)" : ""}</div></td><td class="r">${da(t.cout)}</td></tr>`).join("")}</table>` : `<p class="s">Aucun tissu de la boutique sur cette commande.</p>`}
       <div class="tag" style="margin-top:10px">Main d'œuvre et sous-traitance · ${da(mo)}</div>
       <table>${(D.travaux || []).map((t) => `<tr><td>${esc(t.personne)}<div class="s">${esc(t.quoi)}</div></td><td class="r">${da(t.montant)}<div><button type="button" class="non" data-annat="travail|${t.id}" style="min-height:28px;font-size:12px">Retirer</button></div></td></tr>`).join("")}</table>
-      <div class="duo"><button type="button" id="at-trav">+ Travail (couture, sder, perlage…)</button></div>
+      <div class="duo"><button type="button" id="at-trav">+ Travail à la pièce (couture, sder, perlage…)</button></div>
       <div class="tag" style="margin-top:10px">Fournitures et autres · ${da(au)}</div>
       <table>${(D.couts || []).map((t) => `<tr><td>${esc(t.libelle)}</td><td class="r">${da(t.montant)}<div><button type="button" class="non" data-annat="cout|${t.id}" style="min-height:28px;font-size:12px">Retirer</button></div></td></tr>`).join("")}</table>
       <div class="duo"><button type="button" id="at-cout">+ Fourniture (perles, fils, boutons…)</button></div>
@@ -572,19 +572,37 @@ ACTIONS.atcmd = async (b) => {
     });
   } catch (e) { dire(e); }
 };
-function fenetreTravail(cmd, apres, personneId) {
+/* Travail paye a la piece : nombre de pieces x prix ; le dernier prix utilise pour ce travail
+   (et cette personne) se propose tout seul. */
+let TARIFS = [];
+async function fenetreTravail(cmd, apres, personneId) {
   const act = ATP.filter((p) => p.actif);
   if (!act.length) { dire(new Error("Ajoutez d'abord une personne dans « Équipe et paiements ».")); return; }
-  fenetre(cmd ? "Travail sur " + cmd.titre : "Ce qu'on lui doit", `
-    <label>Qui ?</label><select id="m-pers">${act.map((p) => `<option value="${p.id}" ${String(p.id) === String(personneId) ? "selected" : ""}>${esc(p.nom)}${p.type === "sous_traitant" ? " (sous-traitance)" : ""}</option>`).join("")}</select>
-    <label>Quoi ?</label><input id="m-lib" placeholder="${cmd ? "Ex. montage, sder blouza oranaise, perlage" : "Ex. salaire de décembre"}" required>
-    <label>Montant dû (DA)</label><input id="m-mt" inputmode="decimal" required>
+  try { TARIFS = await app("atelier_tarifs", {}) || []; } catch (_) { TARIFS = TARIFS || []; }
+  const noms = [...new Set(TARIFS.map((t) => t.quoi))];
+  fenetre(cmd ? "Travail sur " + cmd.titre : "Pièces faites", `
+    <label>Qui ?</label><select id="m-pers">${act.map((p) => `<option value="${p.id}" ${String(p.id) === String(personneId) ? "selected" : ""}>${esc(p.nom)}${p.code ? " (" + esc(p.code) + ")" : ""}${p.type === "sous_traitant" ? " · sous-traitance" : ""}</option>`).join("")}</select>
+    <label>Quel travail ?</label><input id="m-lib" list="m-trav" placeholder="Ex. montage caftan, sder blouza oranaise, perlage" required autocomplete="off">
+    <datalist id="m-trav">${noms.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+      <div><label>Pièces</label><input id="m-nb" inputmode="numeric" value="1"></div>
+      <div><label>Prix de la pièce (DA)</label><input id="m-pu" inputmode="decimal" required></div></div>
+    <p class="s" id="m-totp"></p>
     <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">`, async () => {
-    const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Montant invalide.");
+    const nb = Math.max(1, Math.round(nombre($("#m-nb").value) || 1)), pu = nombre($("#m-pu").value);
+    if (!(pu >= 0)) throw new Error("Prix invalide.");
+    const lib = $("#m-lib").value.trim();
     await app("atelier_ecrire", { quoi: "travail", personne_id: $("#m-pers").value, boutique: cmd ? cmd.boutique : "", commande_id: cmd ? cmd.id : "",
-      libelle: $("#m-lib").value, montant: m, date: $("#m-date").value });
+      libelle: nb > 1 ? `${lib} × ${nb}` : lib, montant: Math.round(nb * pu), date: $("#m-date").value });
     if (apres) setTimeout(apres, 50);
   });
+  const maj = () => { const nb = Math.max(1, Math.round(nombre($("#m-nb").value) || 1)), pu = nombre($("#m-pu").value) || 0;
+    $("#m-totp").textContent = pu ? "Total dû : " + da(nb * pu) : ""; };
+  const propose = () => { const l = $("#m-lib").value.trim().toLowerCase().replace(/ × \d+$/, ""); if (!l) return;
+    const t = TARIFS.find((x) => x.quoi.toLowerCase() === l && String(x.personne_id) === $("#m-pers").value) || TARIFS.find((x) => x.quoi.toLowerCase() === l);
+    if (t && !$("#m-pu").value) { $("#m-pu").value = Math.round(t.montant); maj(); } };
+  $("#m-lib").addEventListener("change", propose); $("#m-lib").addEventListener("blur", propose);
+  $("#m-nb").addEventListener("input", maj); $("#m-pu").addEventListener("input", maj);
 }
 
 /* Equipe : qui travaille pour l'atelier, ce qu'on lui doit, ce qu'on lui a paye. */
@@ -611,7 +629,7 @@ function fenetrePersonne(p) {
     <label>Code (2 à 4 lettres)</label><input id="m-code" value="${p && p.code ? esc(p.code) : ""}" placeholder="Ex. NC, AZ" maxlength="4" autocapitalize="characters" style="text-transform:uppercase">
     <label>Type</label><select id="m-type"><option value="atelier" ${p && p.type === "sous_traitant" ? "" : "selected"}>Atelier (travaille avec nous)</option><option value="sous_traitant" ${p && p.type === "sous_traitant" ? "selected" : ""}>Sous-traitance (une partie du travail, à la pièce)</option></select>
     <label>Spécialité (facultatif)</label><input id="m-spe" value="${p && p.specialite ? esc(p.specialite) : ""}" placeholder="Ex. coupe, montage, sder blouza oranaise, perlage">
-    <label>Salaire mensuel (facultatif)</label><input id="m-sal" inputmode="decimal" value="${p && p.salaire_mensuel ? Math.round(p.salaire_mensuel) : ""}" placeholder="Vide si payé à la pièce">
+    <input id="m-sal" type="hidden" value="${p && p.salaire_mensuel ? Math.round(p.salaire_mensuel) : ""}">
     <label>Téléphone (facultatif)</label><input id="m-tel" inputmode="tel" value="${p && p.tel ? esc(p.tel) : ""}">
     ${p ? `<label><input type="checkbox" id="m-act" ${p.actif ? "checked" : ""} style="width:auto;min-height:0"> Travaille encore avec nous</label>` : ""}`, async () => {
     await app("atelier_ecrire", { quoi: "personne", id: p ? p.id : null, nom: $("#m-nom").value, code: $("#m-code").value.trim().toUpperCase(), type: $("#m-type").value, specialite: $("#m-spe").value,
@@ -630,7 +648,7 @@ ACTIONS.atpdet = async (b) => {
         ${re ? `<tr><td>Tissu pris pour elle</td><td class="r">− ${da(re)}</td></tr>` : ""}
         <tr><td><b>Reste à payer</b></td><td class="r"><b class="${du - pa - re > 0 ? "rouge" : "vert"}">${da(du - pa - re)}</b></td></tr></table></div>
       <div class="duo">${P.salaire_mensuel ? `<button type="button" id="at-sal">+ Salaire de ${esc(mois)} (${da(P.salaire_mensuel)})</button>` : ""}
-        <button type="button" id="at-du">+ Ce qu'on lui doit</button><button type="button" class="p" id="at-pay">Payer</button></div>
+        <button type="button" id="at-du">+ Pièces faites</button><button type="button" class="p" id="at-pay">Payer</button></div>
       <div class="tag" style="margin-top:10px">Ce qu'on lui doit</div>
       <table>${(D.travaux || []).map((t) => `<tr><td>${esc(new Date(t.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(t.quoi)}${t.commande_no ? `<div class="s">Commande ${esc(t.commande_no)} · ${esc(t.cliente || "")}</div>` : ""}</td><td class="r">${da(t.montant)}</td></tr>`).join("") || `<tr><td class="s">Rien.</td></tr>`}</table>
       ${(D.retenues || []).length ? `<div class="tag" style="margin-top:10px">Tissu pris pour elle (${PRIXPERSO === "vente" ? "prix de vente" : "prix d'achat"})</div>
