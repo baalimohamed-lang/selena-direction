@@ -122,7 +122,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 17h15</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 17h40</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -293,8 +293,8 @@ async function rafraichir() {
 setInterval(() => { if (!document.hidden) rafraichir(); }, 90000);
 
 /* ------------------------------------------------------------ cloche : toutes les notifications restent ici */
-const NOTIF_VUE = { vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
-const NOTIF_IC = { vente: "🛍️", versement: "💵", cloture: "🔒", depense: "🧾", coffre: "🏠", atelier: "🧵", demande: "📝", avance: "💼" };
+const NOTIF_VUE = { enveloppe: "tresor", vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
+const NOTIF_IC = { enveloppe: "✉️", vente: "🛍️", versement: "💵", cloture: "🔒", depense: "🧾", coffre: "🏠", atelier: "🧵", demande: "📝", avance: "💼" };
 let NOTIFS = { non_lues: 0, liste: [] };
 async function majCloche() {
   if (!JETON) return;
@@ -1382,15 +1382,17 @@ async function chargerDecoupe(solde) {
    rentrees au coffre (clotures depuis le comptage de depart - entrees « caisse » notees au coffre). */
 async function chargerCaisses(CL) {
   const el = $("#caisses"); if (!el) return;
-  let L; try { L = await app("caisses_etat", { depuis: CL ? CL.le : "" }) || []; } catch (_) { el.innerHTML = ""; return; }
+  let L, EV = []; try { [L, EV] = await Promise.all([app("caisses_etat", { depuis: "" }), app("enveloppes", {})]); L = L || []; EV = EV || []; } catch (_) { el.innerHTML = ""; return; }
   const quand = (x) => x ? new Date(x).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "jamais";
   let tCaisse = 0, tRoute = 0;
   const blocs = L.map((b) => {
-    const enCaisse = Number(b.fond) + Number(b.ventes_especes) + Number(b.acomptes_especes), route = b.enveloppes == null ? 0 : Math.max(0, Number(b.enveloppes) - Number(b.rentre_coffre));
+    const enCaisse = Number(b.fond) + Number(b.ventes_especes) + Number(b.acomptes_especes);
+    const ev = EV.filter((x) => x.boutique === b.boutique), route = ev.reduce((t, x) => t + Number(x.manque), 0);
     tCaisse += enCaisse; tRoute += route;
     return `<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nb(b.boutique))}</b><b>${da(enCaisse)}</b></div>
       <div class="s">dans la caisse : fond ${da(b.fond)} + espèces depuis la clôture du ${esc(quand(b.derniere_cloture))} : ventes ${da(b.ventes_especes)}${Number(b.acomptes_especes) ? `, acomptes ${da(b.acomptes_especes)}` : ""}</div>
-      ${route ? `<div class="s"><b class="rouge">Enveloppe(s) pas encore rentrée(s) au coffre : ${da(route)}</b></div>` : ""}</div>`; }).join("");
+      ${ev.map((x) => { const h = (Date.now() - new Date(x.fin)) / 36e5;
+        return `<div class="s" style="margin-top:4px">${h >= 24 ? "🔴" : "🟠"} Enveloppe du ${esc(quand(x.fin))} (${esc(x.par || "?")}) pas arrivée au coffre : <b class="${h >= 24 ? "rouge" : ""}">${da(x.manque)}</b>${Number(x.couvert) ? ` sur ${da(x.enveloppe)}` : ""}${h >= 24 ? " · depuis plus d'un jour" : ""}</div>`; }).join("")}</div>`; }).join("");
   el.innerHTML = `<div class="carte"><div class="tag">Argent des boutiques</div>${blocs}
     ${CL ? `<div class="prix-fixe" style="flex-wrap:wrap;gap:4px"><span>Tout l'argent liquide<br><span class="s">coffre + caisses${tRoute ? " + enveloppes en route" : ""}</span></span><b>${da(CL.solde + tCaisse + tRoute)}</b></div>`
       : `<p class="s">Comptez le coffre pour voir le total de tout l'argent liquide.</p>`}
@@ -1569,7 +1571,7 @@ async function vAvance() {
 ACTIONS.depmoh = () => fenetreDepense(false);
 
 /* ------------------------------------------------------------ reglages : notifications, acces */
-const TYPES_NOTIF = { direction: [["vente", "Chaque vente"], ["versement", "Versements sur commandes"], ["cloture", "Clôtures de caisse"], ["demande", "Demandes des vendeuses"], ["coffre", "Mouvements du coffre (maison)"], ["depense", "Dépenses de Mohammed"]],
+const TYPES_NOTIF = { direction: [["vente", "Chaque vente"], ["versement", "Versements sur commandes"], ["cloture", "Clôtures de caisse"], ["demande", "Demandes des vendeuses"], ["coffre", "Mouvements du coffre (maison)"], ["enveloppe", "Enveloppe pas arrivée au coffre (24 h)"], ["depense", "Dépenses de Mohammed"]],
   epouse: [], mohammed: [["depense", "Avances reçues"]] };
 TYPES_NOTIF.direction.push(["atelier", "Atelier : travaux à valider, tenues livrées"]);
 async function vReglages() {
