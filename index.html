@@ -104,6 +104,8 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
 .cpt-b{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
 .cpt-l{display:grid;grid-template-columns:1fr 90px 92px;align-items:center;gap:8px;margin:0;padding:6px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:15px}
 .cpt-l input{min-height:42px;text-align:center}.cpt-l i{font-style:normal;text-align:right;color:var(--soft);font-size:13.5px}
+.choix3{display:grid;gap:10px;margin-top:10px}.choix3 button{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;min-height:76px;padding:10px 14px;border-radius:16px}
+.choix3 span{grid-row:1/3;font-size:28px;align-self:center}.choix3 b{font-size:17px;align-self:end}.choix3 i{font-style:normal;font-size:13px;color:var(--soft);align-self:start}
 .aval{border-top:1px solid var(--line);padding:12px 0}.aval-t{display:flex;gap:10px;align-items:center}.aval-m{font-size:18px}
 .ava{width:38px;height:38px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
 .aval-c{margin:8px 0 0 48px}.aval-b{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:10px}.aval-b button{padding:0 8px}
@@ -122,7 +124,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 17h40</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 18h00</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -390,31 +392,48 @@ function lierPortee() {
 /* Paiement d'un fournisseur : on choisit le nom (jamais les soldes). Une fois la dépense
    validée, le paiement s'inscrit sur le compte du fournisseur. */
 let FOURN = null;
+/* Depense en deux temps : d'abord « pour quoi » (Maison, Selena, fournisseur), puis le formulaire qui va avec. */
 async function fenetreDepense(direction) {
   try { FOURN = await app("fournisseurs_noms") || []; } catch (_) { FOURN = FOURN || []; }
-  fenetre(direction ? "Nouvelle dépense" : "Nouvelle dépense (avance)", `
-    <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
-    ${FOURN.length ? `<label>Paiement à un fournisseur ?</label><select id="m-four"><option value="">Non</option>${FOURN.map((f) => `<option value="${esc(f.id)}">${esc(f.nom)}</option>`).join("")}</select>` : ""}
-    <label>Quoi ?</label><input id="m-lib" placeholder="Ex. taxi Rouiba–Alger, marché, cantine" required>
-    <label>Pour</label><select id="m-por">${PORTEES}</select>
-    <label>Catégorie</label><select id="m-cat">${optCats(CATS_SELENA)}</select>
-    ${direction ? `<label>Payé avec</label><select id="m-via"><option value="poche">De ma poche</option><option value="coffre">Argent du coffre</option><option value="banque">Banque</option><option value="carte">Carte</option><option value="autre">Autre</option></select>` : ""}
-    <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">
-    ${champPhoto(!direction)}`, async () => {
+  $("#modal").innerHTML = `<div class="modal"><div class="boite"><div class="pas-tete"><span></span><h2>${direction ? "Nouvelle dépense" : "Nouvelle dépense (avance)"}</h2><button type="button" class="rond" id="d-x">×</button></div>
+    <p class="s" style="text-align:center">C'est pour quoi ?</p>
+    <div class="choix3">
+      <button type="button" data-g="maison"><span>🏠</span><b>Maison</b><i>famille, marché, enfants, école, factures</i></button>
+      <button type="button" data-g="selena"><span>🏪</span><b>Selena</b><i>boutiques, atelier : transport, fournitures, loyer…</i></button>
+      <button type="button" data-g="four"><span>📦</span><b>Payer un fournisseur</b><i>marchandise, tissus</i></button></div></div></div>`;
+  $("#d-x").onclick = () => { $("#modal").innerHTML = ""; };
+  document.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => formDepense(direction, b.dataset.g));
+}
+function formDepense(direction, g) {
+  const via = direction ? `<label>Payé avec</label><select id="m-via"><option value="coffre">Argent du coffre</option><option value="poche">De ma poche</option><option value="banque">Banque</option><option value="carte">Carte</option><option value="autre">Autre</option></select>` : "";
+  const commun = `<label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>`;
+  const fin = `${via}<label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">${champPhoto(!direction)}`;
+  let corps;
+  if (g === "maison") corps = `${commun}<label>Catégorie</label><select id="m-cat">${optCats(CATS_MAISON)}</select>
+      <label>Quoi ? (facultatif)</label><input id="m-lib" placeholder="Ex. marché du vendredi, cantine">${fin}`;
+  else if (g === "selena") corps = `${commun}<label>Où ?</label><select id="m-por"><option value="rouiba">Boutique de Rouiba</option><option value="lyre">Boutique d'Alger</option><option value="atelier">Atelier</option><option value="selena">Selena en général</option></select>
+      <label>Catégorie</label><select id="m-cat">${optCats(CATS_SELENA.filter((c) => c !== "marchandise"))}</select>
+      <label>Quoi ? (facultatif)</label><input id="m-lib" placeholder="Ex. taxi Rouiba–Alger, sacs, ampoules">${fin}`;
+  else corps = `<label>Quel fournisseur ?</label><select id="m-four" required><option value="">— choisir —</option>${FOURN.map((f) => `<option value="${esc(f.id)}">${esc(f.nom)}</option>`).join("")}${direction ? `<option value="+">＋ Nouveau fournisseur</option>` : ""}</select>
+      <input id="m-fnom" class="cache" placeholder="Nom du nouveau fournisseur" style="margin-top:8px">
+      ${!FOURN.length && !direction ? `<p class="s">Aucun fournisseur enregistré : demandez à la direction de l'ajouter.</p>` : ""}
+      ${commun}<label>Pour quoi ? (facultatif)</label><input id="m-lib" placeholder="Ex. solde facture novembre, avance commande">
+      <p class="s">Le paiement s'inscrit au compte du fournisseur${direction ? "" : " une fois validé par la direction"}. C'est de la marchandise : il ne compte pas dans les frais.</p>${fin}`;
+  fenetre({ maison: "🏠 Dépense maison", selena: "🏪 Dépense Selena", four: "📦 Payer un fournisseur" }[g], corps, async () => {
     const photo = await lirePhoto($("#m-photo"));
     if (!direction && !photo) throw new Error("Prenez la photo du reçu.");
     const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
-    await app("tresor_ecrire", { quoi: "depense", donnees: { montant: m, libelle: $("#m-lib").value, categorie: categorieChoisie(),
-      portee: $("#m-por").value, paye_via: direction ? $("#m-via").value : "avance", date: $("#m-date").value, photo,
-      fournisseur_id: $("#m-four") ? $("#m-four").value : "" } });
+    let fid = "", lib = $("#m-lib").value.trim(), cat, por;
+    if (g === "four") {
+      fid = $("#m-four").value; if (!fid) throw new Error("Choisissez le fournisseur.");
+      if (fid === "+") { const r = await app("fournisseur_creer", { nom: $("#m-fnom").value }); fid = String(r.id); }
+      const nom = fid && $("#m-four").value !== "+" ? $("#m-four").selectedOptions[0].text : $("#m-fnom").value.trim();
+      lib = lib ? `Paiement ${nom} · ${lib}` : `Paiement ${nom}`; cat = "marchandise"; por = "selena";
+    } else { cat = categorieChoisie(); por = g === "maison" ? "perso" : $("#m-por").value; if (!lib) lib = cat; }
+    await app("tresor_ecrire", { quoi: "depense", donnees: { montant: m, libelle: lib, categorie: cat, portee: por,
+      paye_via: direction ? $("#m-via").value : "avance", date: $("#m-date").value, photo, fournisseur_id: fid } });
   });
-  const f = $("#m-four");
-  if (f) f.addEventListener("change", () => {
-    if (!f.value) return;
-    $("#m-por").value = "selena"; $("#m-por").dispatchEvent(new Event("change"));
-    $("#m-cat").value = "marchandise";
-    if (!$("#m-lib").value) $("#m-lib").value = "Paiement " + f.options[f.selectedIndex].text;
-  });
+  if (g === "four") $("#m-four").onchange = () => $("#m-fnom").classList.toggle("cache", $("#m-four").value !== "+");
 }
 /* Sortie du coffre : « Pour qui ? » classe tout de suite l'argent (maison, atelier, boutique,
    avance de Mohammed) ; les catégories suivent ce choix. */
