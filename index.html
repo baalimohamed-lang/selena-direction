@@ -106,6 +106,8 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
 .cpt-l input{min-height:42px;text-align:center}.cpt-l i{font-style:normal;text-align:right;color:var(--soft);font-size:13.5px}
 .choix3{display:grid;gap:10px;margin-top:10px}.choix3 button{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;min-height:76px;padding:10px 14px;border-radius:16px}
 .choix3 span{grid-row:1/3;font-size:28px;align-self:center}.choix3 b{font-size:17px;align-self:end}.choix3 i{font-style:normal;font-size:13px;color:var(--soft);align-self:start}
+.recu{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}.recu-t{font-family:Georgia,serif;font-weight:700;color:var(--plum);margin-bottom:8px}
+.recu input{min-height:40px;margin:4px 0}.sig{width:100%;height:170px;border:1.5px dashed var(--plum);border-radius:12px;touch-action:none;background:#fdfbff;margin-top:6px}
 .aval{border-top:1px solid var(--line);padding:12px 0}.aval-t{display:flex;gap:10px;align-items:center}.aval-m{font-size:18px}
 .ava{width:38px;height:38px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
 .aval-c{margin:8px 0 0 48px}.aval-b{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:10px}.aval-b button{padding:0 8px}
@@ -124,7 +126,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 18h30</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 19h10</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -1607,11 +1609,11 @@ async function chargerDemandesPaiement(role) {
     let btn = "";
     if (role === "direction" && d.statut === "demande") btn = `<div class="aval-b"><button type="button" class="ok" data-dp="ok|${d.id}">✓ Valider</button><button type="button" data-dp="mt|${d.id}">Autre montant</button><button type="button" class="non" data-dp="non|${d.id}">Refuser</button></div>`;
     if (role === "epouse" && d.statut === "valide") btn = `<div class="duo"><button type="button" class="p" data-dp="remis|${d.id}">✓ J'ai remis ${da(d.a_payer)} à Mohammed</button></div>`;
-    if (role === "mohammed" && d.statut === "remis") btn = `<div class="duo"><button type="button" class="p" data-dp="paye|${d.id}">✓ J'ai payé · envoyer le reçu</button></div>`;
+    if (role === "mohammed" && d.statut === "remis") btn = `<div class="duo"><button type="button" class="p" data-dp="paye|${d.id}">✍️ Payer · faire signer le reçu</button></div>`;
     if ((role === "mohammed" && d.statut === "demande") || (role === "direction" && ["demande", "valide"].includes(d.statut))) btn += `<div class="duo"><button type="button" class="non petit" data-dp="ann|${d.id}" style="min-height:34px">Annuler la demande</button></div>`;
     return `<div class="aval"><div style="display:flex;justify-content:space-between;gap:8px"><b>📦 ${esc(d.fournisseur)}</b><b>${da(d.a_payer)}</b></div>
       ${Number(d.a_payer) !== Number(d.montant) ? `<div class="s">demandé ${da(d.montant)}</div>` : ""}
-      <div class="s">${esc(q(d.le))}${d.note ? " · " + esc(d.note) : ""}${role !== "epouse" ? `${d.bon ? ` · <a href="#" data-photo="${d.bon}">voir le bon</a>` : ""}${d.recu ? ` · <a href="#" data-photo="${d.recu}">voir le reçu</a>` : ""}` : ""}</div>
+      <div class="s">${esc(q(d.le))}${d.note ? " · " + esc(d.note) : ""}${role !== "epouse" ? `${d.bon ? ` · <a href="#" data-photo="${d.bon}">voir le bon</a>` : ""}${d.recu ? ` · <a href="#" data-photo="${d.recu}">voir le reçu</a>` : ""}${d.photo_plus ? ` · <a href="#" data-photo="${d.photo_plus}">photo</a>` : ""}` : ""}</div>
       ${d.note_direction ? `<div class="s">« ${esc(d.note_direction)} »</div>` : ""}
       <div style="margin-top:4px"><span class="pill ${e[1]}">${e[0]}</span></div>${btn}</div>`; };
   const titre = { direction: "Paiements fournisseurs", epouse: "À préparer pour Mohammed", mohammed: "Mes demandes de paiement" }[role];
@@ -1628,13 +1630,64 @@ async function chargerDemandesPaiement(role) {
           await envoi({ quoi: "valider", ok: true, montant: nombre($("#m-mt").value), note: $("#m-not").value }); }, "Valider");
       if (k === "non") return fenetre("Refuser", `<label>Pourquoi ? (Mohammed le verra)</label><input id="m-not">`, async () => { await envoi({ quoi: "valider", ok: false, note: $("#m-not").value }); }, "Refuser");
       if (k === "remis") { if (!confirm(`Vous avez bien remis ${da(d.a_payer)} à Mohammed pour ${d.fournisseur} ? La sortie du coffre sera notée.`)) return; await envoi({ quoi: "remis" }); }
-      if (k === "paye") return fenetre("Paiement fait · " + d.fournisseur, `<p>Montant payé : <b>${da(d.a_payer)}</b></p>${champPhoto(true)}
-          <p class="s">Photo du reçu ou du bon signé par le fournisseur.</p>`, async () => {
-          const photo = await lirePhoto($("#m-photo")); if (!photo) throw new Error("Prenez la photo du reçu."); await envoi({ quoi: "paye", photo }); }, "Envoyer");
+      if (k === "paye") return recuSigne(d, envoi);
       if (k === "ann") { if (!confirm("Annuler cette demande ?")) return; await envoi({ quoi: "annuler" }); }
       rafraichir();
     } catch (er) { dire(er); }
   });
+}
+/* Recu prepare par l'appli : le fournisseur (ou celui qui prend l'argent) ecrit son nom et signe sur l'ecran.
+   L'appli en fait une image (texte + signature) qui sert de justificatif, et qu'on peut partager. */
+function recuSigne(d, envoi) {
+  const quand = new Date(), jour = quand.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }), heure = quand.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  $("#modal").innerHTML = `<div class="modal"><div class="boite pas-a-pas"><div class="pas-tete"><span></span><h2>Reçu de paiement</h2><button type="button" class="rond" id="r-x">×</button></div>
+    <div class="recu"><div class="recu-t">SELENA · REÇU DE PAIEMENT</div>
+      <p>Je soussigné(e) <input id="r-nom" placeholder="nom de la personne qui reçoit l'argent" autocomplete="off">, pour <b>${esc(d.fournisseur)}</b>,
+      reconnais avoir reçu de Selena la somme de <b>${da(d.a_payer)}</b> en espèces${d.note ? `, pour : ${esc(d.note)}` : ""}.</p>
+      <p class="s">Le ${esc(jour)} à ${esc(heure)} · remis par Mohammed</p>
+      <div class="s" style="display:flex;justify-content:space-between;align-items:end"><span>Signature :</span><button type="button" class="petit" id="r-eff" style="min-height:30px">Effacer</button></div>
+      <canvas id="r-sig" class="sig"></canvas></div>
+    <p class="s">Faites signer la personne avec le doigt dans le cadre. Vous pouvez aussi ajouter une photo (billets comptés, tampon…).</p>
+    <label>Photo en plus (facultatif)</label><input type="file" id="r-photo" accept="image/*" capture="environment">
+    <div id="r-err"></div>
+    <div class="duo"><button type="button" class="p" id="r-ok">Enregistrer le reçu signé</button></div></div></div>`;
+  $("#r-x").onclick = () => { $("#modal").innerHTML = ""; };
+  const c = $("#r-sig"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr); g.lineWidth = 2.4; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#241a28";
+  let trace = false, signe = false;
+  const pt = (e) => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  c.onpointerdown = (e) => { trace = true; signe = true; c.setPointerCapture(e.pointerId); g.beginPath(); g.moveTo(...pt(e)); e.preventDefault(); };
+  c.onpointermove = (e) => { if (!trace) return; g.lineTo(...pt(e)); g.stroke(); e.preventDefault(); };
+  c.onpointerup = c.onpointercancel = () => { trace = false; };
+  $("#r-eff").onclick = () => { g.clearRect(0, 0, c.width, c.height); signe = false; };
+  $("#r-ok").onclick = async () => {
+    const nom = $("#r-nom").value.trim();
+    if (nom.length < 2) return ($("#r-err").innerHTML = `<div class="err">Écrivez le nom de la personne qui reçoit l'argent.</div>`);
+    if (!signe) return ($("#r-err").innerHTML = `<div class="err">La personne doit signer dans le cadre.</div>`);
+    $("#r-ok").disabled = true;
+    try {
+      // Image du recu : texte + signature, pour le justificatif et le partage.
+      const W = 900, H = 640, im = document.createElement("canvas"); im.width = W; im.height = H; const x = im.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#5b2a5e"; x.fillRect(0, 0, W, 70);
+      x.fillStyle = "#fff"; x.font = "bold 30px Georgia, serif"; x.fillText("SELENA · REÇU DE PAIEMENT", 30, 46);
+      x.fillStyle = "#241a28"; x.font = "24px system-ui, sans-serif";
+      const lignes = [`Je soussigné(e) ${nom}, pour ${d.fournisseur},`, `reconnais avoir reçu de Selena la somme de`, ``, ...(d.note ? [`Pour : ${d.note}`] : []), `Le ${jour} à ${heure} · remis par Mohammed`, `Signature :`];
+      let y = 120; lignes.forEach((l, i) => { if (i === 2) { x.font = "bold 40px system-ui, sans-serif"; x.fillText(da(d.a_payer) + " en espèces", 30, y + 6); x.font = "24px system-ui, sans-serif"; y += 58; } else { x.fillText(l, 30, y); y += 40; } });
+      x.strokeStyle = "#e6dccf"; x.strokeRect(30, y - 10, W - 60, H - y - 20);
+      x.drawImage(c, 40, y, W - 80, H - y - 40);
+      const url = im.toDataURL("image/jpeg", 0.85);
+      await envoi({ quoi: "paye", photo: { mime: "image/jpeg", data: url.split(",")[1] } });
+      const extra = await lirePhoto($("#r-photo"));
+      if (extra) try { await app("paiement_demande", { quoi: "photo_plus", id: d.id, photo: extra }); } catch (_) {}
+      $("#modal").innerHTML = `<div class="modal"><div class="boite" style="text-align:center"><div class="coche">✓</div><h2>Reçu enregistré</h2>
+        <img class="photo" src="${url}" alt="Reçu signé"><p class="s">Le paiement est inscrit au compte du fournisseur. Vous pouvez envoyer ce reçu au fournisseur ou à Jack.</p>
+        <div class="duo"><button type="button" id="r-par">Partager</button><button type="button" class="p" id="r-fin">OK</button></div></div></div>`;
+      $("#r-fin").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); };
+      $("#r-par").onclick = async () => { try { const b = await (await fetch(url)).blob(); const f = new File([b], "recu-selena.jpg", { type: "image/jpeg" });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: "Reçu Selena" }); else { const a = document.createElement("a"); a.href = url; a.download = "recu-selena.jpg"; a.click(); } } catch (_) {} };
+    } catch (er) { $("#r-err").innerHTML = `<div class="err">${esc(er.message)}</div>`; $("#r-ok").disabled = false; }
+  };
 }
 ACTIONS.dpnouv = async () => {
   try { FOURN = await app("fournisseurs_noms") || []; } catch (_) { FOURN = FOURN || []; }
@@ -1642,10 +1695,10 @@ ACTIONS.dpnouv = async () => {
   fenetre("📦 Demander un paiement", `
     <label>Quel fournisseur ?</label><select id="m-four" required><option value="">— choisir —</option>${FOURN.map((f) => `<option value="${esc(f.id)}">${esc(f.nom)}</option>`).join("")}</select>
     <label>Montant à payer (DA)</label><input id="m-mt" inputmode="decimal" required>
-    <label>N° du bon ou détail (facultatif)</label><input id="m-not" placeholder="Ex. bon n° 245, tissus du 8 décembre">
-    ${champPhoto(true)}
-    <p class="s">Jack valide, puis l'argent vous est remis du coffre. Après le paiement, vous envoyez la photo du reçu.</p>`, async () => {
-    const photo = await lirePhoto($("#m-photo")); if (!photo) throw new Error("Prenez la photo du bon.");
+    <label>Pour quoi ?</label><input id="m-not" placeholder="Ex. tissus pris le 8 décembre, solde novembre">
+    <label>Photo (facultatif : bon, facture, marchandise…)</label><input type="file" id="m-photo" accept="image/*" capture="environment">
+    <p class="s">Jack valide, puis l'argent vous est remis du coffre. Au moment de payer, l'appli prépare un reçu que la personne signe sur le téléphone.</p>`, async () => {
+    const photo = await lirePhoto($("#m-photo"));
     const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide."); if (!$("#m-four").value) throw new Error("Choisissez le fournisseur.");
     await app("paiement_demande", { quoi: "demander", fournisseur_id: $("#m-four").value, montant: m, note: $("#m-not").value, photo });
   }, "Envoyer la demande");
