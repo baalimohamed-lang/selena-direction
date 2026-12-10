@@ -134,7 +134,7 @@ details.tk{border-top:1px solid var(--line);padding:8px 0}details.tk summary{dis
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 21h20</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 00h00</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -520,6 +520,8 @@ async function vAccueil() {
       ${al.length ? `<table>${al.slice(0, 15).map((a) => `<tr><td>${esc(a.detail)}</td></tr>`).join("")}</table>` : `<p class="s">Rien à signaler.</p>`}</div>
     <div class="carte"><div class="tag">Vendeuses aujourd'hui</div>
       ${(T.vendeuses_jour || []).length ? `<table>${T.vendeuses_jour.map((v) => `<tr><td>${esc(v.vendeur || "?")} <span class="s">${esc(nb(v.boutique))}</span></td><td class="r">${da(v.total)}</td></tr>`).join("")}</table>` : `<p class="s">Pas encore de vente.</p>`}</div>
+    <div class="carte" data-action="codes" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Codes d'achat</span><span class="s">ouvrir ›</span></div>
+      <p class="s">Donner un code d'achat aux tissus qui n'en ont pas.</p></div>
     <div class="carte"><div class="tag">Écarts, stock, équipe, fournisseurs…</div>
       <p class="s">Ces écrans arrivent ici dans les prochains jours. En attendant, ils sont dans l'appli complète.</p>
       <div class="duo"><button type="button" onclick="window.open('${APPLI_COMPLETE}','_blank')">Ouvrir l'appli complète</button></div></div>`;
@@ -1481,6 +1483,53 @@ ACTIONS.journee = async (b, jour) => {
 `);
   $("#jr-av").onclick = () => ACTIONS.journee(code, veille);
   if ($("#jr-ap")) $("#jr-ap").onclick = () => ACTIONS.journee(code, lendemain);
+};
+
+/* Codes d'achat : propositions automatiques a valider, puis les articles un par un.
+   Le code se calcule a partir du prix d'achat (sur le serveur, jamais affiche ici en clair). */
+ACTIONS.codes = async () => {
+  let C; try { C = await app("codes_achat", { lim: 40 }); } catch (e) { return dire(e); }
+  const P = C.propositions || [], F = C.a_faire || [];
+  panneau("Codes d'achat", `
+    <div class="solde"><div class="s">Articles sans code d'achat</div><div class="solde-n">${esc(C.reste)}</div>
+      <div class="s">${C.en_attente_pc ? `${C.en_attente_pc} validé(s), en route vers les PC · ` : ""}${C.appliques ? `${C.appliques} déjà appliqué(s)` : ""}</div></div>
+    ${P.length ? `<div class="carte decider"><div class="tag">Propositions automatiques · ${P.length}</div>
+      <p class="s">Même article (même code et même nom) déjà codé dans l'autre boutique, ou prix d'achat déjà connu. Vérifiez puis validez.</p>
+      <div class="duo"><button type="button" class="p" id="cd-tout">✓ Valider les ${P.length}</button></div>
+      <details><summary class="s" style="cursor:pointer;margin-top:8px">Voir la liste</summary>${P.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(x.des)}</b><div class="s">${esc(nb(x.boutique))} · ${esc(x.coul || "")} · stock ${esc(x.stock)}</div></div>
+        <div class="ligne-d"><b>${esc(x.code)}</b><span class="s">${da(x.achat)}</span><a href="#" data-cdrej="${x.id}" class="s" style="color:var(--red)">retirer</a></div></div>`).join("")}</details></div>` : ""}
+    <div class="carte"><div class="tag">Un par un${C.passes ? ` · ${C.passes} passé(s)` : ""}</div>
+      <p class="s">Les tissus avec le plus de stock d'abord. Tapez le prix d'achat : le code se calcule tout seul. « Passer » pour y revenir plus tard.</p>
+      <div id="cd-un"></div>
+      ${C.passes ? `<div class="duo"><button type="button" id="cd-rep">Reprendre les ${C.passes} passé(s)</button></div>` : ""}</div>`);
+  if ($("#cd-tout")) $("#cd-tout").onclick = async () => { if (!confirm(`Valider les ${P.length} codes proposés ? Ils seront envoyés aux PC des boutiques.`)) return;
+    try { await app("codes_achat_ecrire", { quoi: "valider_tout" }); ACTIONS.codes(); } catch (e) { dire(e); } };
+  document.querySelectorAll("[data-cdrej]").forEach((a) => a.onclick = async (e) => { e.preventDefault();
+    try { await app("codes_achat_ecrire", { quoi: "rejeter", id: a.dataset.cdrej }); ACTIONS.codes(); } catch (er) { dire(er); } });
+  if ($("#cd-rep")) $("#cd-rep").onclick = async () => { try { await app("codes_achat_ecrire", { quoi: "reprendre_passes" }); ACTIONS.codes(); } catch (e) { dire(e); } };
+  let i = 0;
+  const montrer1 = () => {
+    const x = F[i];
+    if (!x) { $("#cd-un").innerHTML = `<p class="vide">${F.length ? "Série terminée." : "Rien à faire ici."}</p>${F.length ? `<div class="duo"><button type="button" class="p" id="cd-suite">Série suivante</button></div>` : ""}`;
+      if ($("#cd-suite")) $("#cd-suite").onclick = () => ACTIONS.codes(); return; }
+    $("#cd-un").innerHTML = `<div class="prix-fixe" style="display:block"><div class="s">${i + 1} / ${F.length} · ${esc(nb(x.boutique))}${x.fam ? " · " + esc(x.fam) : ""}</div>
+        <b style="font-size:18px;color:var(--ink)">${esc(x.des)}</b>
+        <div class="s">${esc(x.coul || "")}${x.num != null ? " · N°" + esc(x.num) : ""} · code ${esc(x.code_article || "—")}</div>
+        <div class="s">Stock ${esc(x.stock)} ${esc(x.unite || "")} · prix de vente ${da(x.vente)}</div></div>
+      <label>Prix d'achat (DA / ${esc(x.unite || "m")})</label><input id="cd-prix" inputmode="numeric" placeholder="Ex. 380" autocomplete="off">
+      <div id="cd-err"></div>
+      <div class="duo"><button type="button" id="cd-pas">Passer</button><button type="button" class="p" id="cd-ok">Enregistrer ›</button></div>`;
+    $("#cd-prix").focus();
+    const go = async (quoi) => {
+      const p = nombre($("#cd-prix").value);
+      if (quoi === "saisir" && !(p > 0 && p === Math.round(p))) { $("#cd-err").innerHTML = `<div class="err">Prix entier en dinars.</div>`; return; }
+      try { await app("codes_achat_ecrire", { quoi, boutique: x.boutique, article_id: x.article_id, prix: p }); i++; montrer1(); }
+      catch (e) { $("#cd-err").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    };
+    $("#cd-ok").onclick = () => go("saisir"); $("#cd-pas").onclick = () => go("passer");
+    $("#cd-prix").onkeydown = (e) => { if (e.key === "Enter") go("saisir"); };
+  };
+  montrer1();
 };
 
 /* Echeances */
