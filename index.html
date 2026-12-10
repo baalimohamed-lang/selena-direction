@@ -78,7 +78,7 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 8h30</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 8h25</div>
 </form></div>
 
 <header class="tete"><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -508,6 +508,7 @@ let sousBilan = "caisses", bilanSale = false;
 const BQ = { rouiba: "Rouiba", lyre: "Alger" };
 let chB = { boutique: "rouiba", mois: (Number(aujourdhui().slice(0, 4)) - 1) + "-01" };
 let anInv = Number(aujourdhui().slice(0, 4));
+let cmpB = "total"; // comparaison : les deux boutiques, Rouiba seule ou Alger seule
 const champ = "font:inherit;font-size:16px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box";
 async function vBilan() {
   if (bilanSale) return; // une saisie est en cours : on ne recharge pas sous les doigts
@@ -546,21 +547,23 @@ async function vCaisses(onglets) {
       <div class="duo"><button type="button" class="p" data-action="cbenr">Enregistrer ${esc(nomMois(chB.mois))}</button></div>
       <div class="s" id="cb-msg"></div></div>
     <div class="carte"><div class="tag">Comparaison des années</div>
+      <div class="duo" style="margin:6px 0 8px">${[["total", "Les deux"], ["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([k, n]) => `<button type="button" data-action="cmpb" data-b="${k}" class="${cmpB === k ? "p" : ""}" style="flex:1 1 80px">${n}</button>`).join("")}</div>
       ${annees.length ? `<table><tr><td class="s">Mois</td>${annees.slice(0, 3).map((a) => `<td class="r s">${a}</td>`).join("")}<td class="r s">Évol.</td></tr>
         ${["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"].map((m) => {
           const v = annees.slice(0, 3).map((a) => parMois[a + "-" + m]);
           if (!v.some(Boolean)) return "";
-          const e = v[0] && v[1] ? pct(Number(v[0].total), Number(v[1].total)) : null;
-          return `<tr><td>${esc(new Date("2000-" + m + "-15").toLocaleDateString("fr-FR", { month: "short" }))}</td>${v.map((x) => `<td class="r">${x ? da(x.total) : "—"}${x && x.jours_saisis < x.jours ? "" : ""}</td>`).join("")}
+          const e = v[0] && v[1] ? pct(Number(v[0][cmpB] || 0), Number(v[1][cmpB] || 0)) : null;
+          return `<tr><td>${esc(new Date("2000-" + m + "-15").toLocaleDateString("fr-FR", { month: "short" }))}</td>${v.map((x) => `<td class="r">${x && x[cmpB] != null ? da(x[cmpB]) : "—"}</td>`).join("")}
             <td class="r">${e != null ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</td></tr>`; }).join("")}
-        <tr><td><b>Année</b></td>${annees.slice(0, 3).map((a) => `<td class="r"><b>${da((A || []).filter((r) => r.mois.startsWith(a)).reduce((s, r) => s + Number(r.total), 0))}</b></td>`).join("")}<td></td></tr></table>
-        <p class="s">Chaque jour compte la caisse saisie ici, sinon le chiffre de Navette. Évolution : ${esc(annees[0])} par rapport à ${esc(annees[1] || "—")}.</p>`
+        <tr><td><b>Année</b></td>${annees.slice(0, 3).map((a) => `<td class="r"><b>${da((A || []).filter((r) => r.mois.startsWith(a)).reduce((s, r) => s + Number(r[cmpB] || 0), 0))}</b></td>`).join("")}<td></td></tr></table>
+        <p class="s">${cmpB === "total" ? "Rouiba + Alger" : cmpB === "rouiba" ? "Rouiba seule" : "Alger seule"}. Chaque jour compte la caisse saisie ici, sinon le chiffre de Navette. Évolution : ${esc(annees[0])} par rapport à ${esc(annees[1] || "—")}.</p>`
         : `<p class="s">Rien encore. Commencez par saisir un mois ci-dessus.</p>`}</div>`;
   $("#cb-b").onchange = (e) => { if (bilanSale && !confirm("Des montants ne sont pas enregistrés. Changer quand même ?")) { e.target.value = chB.boutique; return; } bilanSale = false; chB.boutique = e.target.value; vBilan(); };
   $("#cb-m").onchange = (e) => { if (!e.target.value) return; if (bilanSale && !confirm("Des montants ne sont pas enregistrés. Changer quand même ?")) { e.target.value = chB.mois; return; } bilanSale = false; chB.mois = e.target.value; vBilan(); };
   const majTot = () => { $("#cb-tot").textContent = da([...document.querySelectorAll("#cb-t input")].reduce((s, i) => s + (nombre(i.value) || 0), 0)); };
   document.querySelectorAll("#cb-t input").forEach((i) => i.addEventListener("input", () => { bilanSale = true; majTot(); }));
 }
+ACTIONS.cmpb = (b) => { if (bilanSale && !confirm("Des montants ne sont pas enregistrés. Changer quand même ?")) return; bilanSale = false; cmpB = b.dataset.b; vBilan(); };
 ACTIONS.cbmois = (b) => {
   if (bilanSale && !confirm("Des montants ne sont pas enregistrés. Changer quand même ?")) return;
   const d = new Date(chB.mois + "-15T12:00:00"); d.setMonth(d.getMonth() + Number(b.dataset.d));
