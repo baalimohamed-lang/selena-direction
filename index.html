@@ -122,7 +122,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 15h45</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 16h30</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -539,6 +539,7 @@ async function vTresor() {
     <div class="carte"><div class="tag">Coffre <span class="s">· calculé sur ce téléphone</span></div><div class="grand">${CL ? da(CL.solde) : "—"}</div>
       <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
       <div id="cpt"></div></div>
+    <div id="engag"></div>
     <div class="carte"><div class="tag">Avance de Mohammed${aValider.length ? `<span class="badge">${aValider.length} à valider</span>` : ""}</div>
       <div class="grand">${da(av.en_main)}</div><div class="s">encore entre ses mains · remis ${da(av.remis)} · justifié ${da(av.justifie)} · rendu ${da(av.rendu)}</div>
       ${aValider.length ? `<table>${aValider.map((d) => `<tr><td>${esc(jourFr(d.date))} · <b>${da(d.montant)}</b><div class="s">${esc(d.libelle)} · ${esc(d.categorie)} · ${esc(nb(d.portee))}${lignePhoto(d.justificatif)}</div>
@@ -564,7 +565,7 @@ async function vTresor() {
     <div class="carte" id="bilan"><div class="tag">Bilan des dépenses</div><p class="s">Chargement…</p></div>
     <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
     <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
-  chargerBilan(); chargerComptages();
+  chargerBilan(); chargerComptages(); chargerEngagements();
 }
 function tableMouvements(M, direction) {
   const l = [
@@ -1335,6 +1336,165 @@ ACTIONS.compter = () => {
   const tot = () => { let t = 0; document.querySelectorAll("[data-c]").forEach((x) => { const n = nombre(x.value) || 0, st = n * Number(x.dataset.v); t += st;
     $(`[data-st="${x.dataset.c}"]`).textContent = st ? da(st) : ""; }); $("#cpt-tot").textContent = da(t); };
   $("#m-f").oninput = tot;
+};
+
+/* ------------------------------------------------------------ echeances (mourabaha) et argent place (Maman) */
+const jourL = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+async function chargerEngagements() {
+  const el = $("#engag"); if (!el) return;
+  let E = null, PL = [];
+  try { [E, PL] = await Promise.all([app("engagements", {}), app("placements", {})]); } catch (e) { el.innerHTML = ""; return; }
+  const P = (E.a_venir || [])[0];
+  el.innerHTML = `
+    <div class="carte" data-action="echeances" style="cursor:pointer"><div class="tag">Échéances à préparer${Number(E.en_retard) ? `<span class="badge">${E.en_retard} en retard</span>` : ""}</div>
+      ${P ? `<div class="grand">${da(Math.round(E.cette_semaine))} <span class="s">à mettre de côté cette semaine</span></div>
+        <div class="s">Prochaine : ${esc(P.fournisseur)} · ${da(P.montant)} le ${esc(jourL(P.date))}${P.jours < 0 ? ' · <b class="rouge">en retard</b>' : ` · dans ${P.jours} jour(s)`}</div>
+        <div class="s">Reste à payer : ${da(E.reste_total)} · déjà de côté : ${da(E.reserve_total)}</div>`
+      : `<p class="s">Aucune échéance. Ajoutez votre mourabaha pour savoir chaque semaine combien préparer.</p>`}
+      <div class="duo"><button type="button" class="p">Ouvrir</button></div></div>
+    <div class="carte"><div class="tag">Argent placé</div>
+      ${PL.length ? PL.map((p) => `<button type="button" class="art-l" data-action="placement" data-id="${p.id}" style="min-height:48px"><span><b>${esc(p.nom)}</b>${p.cloture_le ? " · clôturé" : p.investi_le ? "" : " · pas encore investi"}</span><span>${da(p.capital)}</span></button>`).join("") : `<p class="s">Ex. l'argent de Maman : suivez la marchandise achetée avec, ce qui est vendu, la marge et le bénéfice net.</p>`}
+      <div class="duo"><button type="button" data-action="plnouveau">＋ Nouvel argent placé</button></div></div>`;
+}
+const panneau = (titre, corps) => {
+  $("#modal").innerHTML = `<div class="modal"><div class="boite pas-a-pas"><div class="pas-tete"><span></span><h2>${titre}</h2><button type="button" class="rond" id="pn-x" aria-label="Fermer">×</button></div>${corps}</div></div>`;
+  $("#pn-x").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); };
+};
+
+/* Echeances */
+ACTIONS.echeances = async () => {
+  let E; try { E = await app("engagements", {}); } catch (e) { return dire(e); }
+  const L = E.a_venir || [];
+  panneau("Échéances", `
+    <div class="solde"><div class="s">À mettre de côté cette semaine</div><div class="solde-n">${da(Math.round(E.cette_semaine))}</div>
+      <div class="s">Reste à payer ${da(E.reste_total)} · déjà de côté ${da(E.reserve_total)}</div></div>
+    <p class="s">Chaque semaine, mettez de côté le montant ci-dessus et notez-le avec « + Mis de côté » : le jour de l'échéance, l'argent est prêt.</p>
+    ${L.map((e) => { const pc = Math.min(100, Number(e.reserve) / Number(e.montant) * 100);
+      return `<div class="carte" style="${e.jours < 0 ? "border-color:var(--red)" : ""}">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(e.fournisseur)}</b><b>${da(e.montant)}</b></div>
+        <div class="s">${esc(e.libelle || "")} · ${esc(jourL(e.date))} · ${e.jours < 0 ? '<b class="rouge">en retard de ' + (-e.jours) + " jour(s)</b>" : e.jours === 0 ? "<b>aujourd'hui</b>" : "dans " + e.jours + " jour(s)"}</div>
+        <div class="barre"><i style="width:${pc.toFixed(0)}%;background:var(--ok)"></i></div>
+        <div class="s">De côté ${da(e.reserve)}${Number(e.reste) ? ` · reste ${da(e.reste)} · <b>${da(e.par_semaine)} / semaine</b>` : ' · <b class="vert">prêt</b>'}</div>
+        <div class="aval-b"><button type="button" class="ok" data-ech="res|${e.id}">＋ Mis de côté</button><button type="button" data-ech="pay|${e.id}">Payer</button><button type="button" data-ech="mod|${e.id}">Modifier</button></div></div>`; }).join("") || `<p class="vide">Aucune échéance à venir.</p>`}
+    <div class="duo"><button type="button" class="p" id="ech-new">＋ Nouvelle mourabaha</button></div>
+    ${(E.payees || []).length ? `<details class="carte" style="margin-top:12px"><summary class="tag" style="cursor:pointer">Déjà payées</summary>${E.payees.map((p) => `<div class="ligne"><div class="ligne-g">${esc(p.fournisseur)}<div class="s">payée le ${esc(jourL(p.paye_le))} · ${esc({ coffre: "coffre", poche: "de ma poche", banque: "banque" }[p.paye_via] || "")}</div></div><div class="ligne-d"><b>${da(p.montant)}</b></div></div>`).join("")}</details>` : ""}`);
+  const rouvrir = () => setTimeout(ACTIONS.echeances, 60);
+  $("#ech-new").onclick = () => {
+    fenetre("Nouvelle mourabaha", `
+      <label>Chez qui ?</label><select id="m-four"><option value="">Nouveau (écrire le nom)</option>${(E.fournisseurs || []).map((f) => `<option value="${f.id}">${esc(f.nom)}</option>`).join("")}</select>
+      <input id="m-nom" placeholder="Nom de la personne ou de la société" style="margin-top:8px">
+      <label>Marchandise</label><input id="m-desc" placeholder="Ex. tissus achetés en novembre">
+      <label>Total à rembourser (prix + marge convenue), en DA</label><input id="m-tot" inputmode="decimal" required>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Nombre d'échéances</label><input id="m-nb" inputmode="numeric" value="6" required></div>
+        <div><label>Tous les</label><select id="m-pas"><option value="mois">mois</option><option value="semaine">semaines</option></select></div></div>
+      <label>Date de la 1re échéance</label><input id="m-d0" type="date" required>
+      <p class="s" id="m-apercu"></p>`, async () => {
+      const t = nombre($("#m-tot").value); if (!(t > 0)) throw new Error("Total invalide.");
+      await app("engagement_ecrire", { quoi: "mourabaha", fournisseur_id: $("#m-four").value || null, nom: $("#m-nom").value, description: $("#m-desc").value,
+        total: t, nombre: parseInt($("#m-nb").value, 10), pas: $("#m-pas").value, premiere: $("#m-d0").value });
+      rouvrir();
+    }, "Créer les échéances");
+    const ap = () => { const t = nombre($("#m-tot").value) || 0, n = parseInt($("#m-nb").value, 10) || 1; $("#m-nom").classList.toggle("cache", !!$("#m-four").value);
+      $("#m-apercu").textContent = t ? `${n} échéance(s) de ${da(Math.floor(t / n))}` : ""; };
+    $("#m-f").oninput = ap; $("#m-four").onchange = ap; ap();
+  };
+  document.querySelectorAll("[data-ech]").forEach((b) => b.onclick = () => {
+    const [k, id] = b.dataset.ech.split("|"), e = L.find((x) => String(x.id) === id);
+    if (k === "res") fenetre("Mis de côté · " + e.fournisseur, `<p class="s">Échéance de ${da(e.montant)} le ${esc(jourL(e.date))} · déjà de côté ${da(e.reserve)}</p>
+        <label>Montant mis de côté maintenant (DA)</label><input id="m-mt" inputmode="decimal" value="${Math.round(Math.min(e.par_semaine, e.reste)) || ""}" required>
+        <p class="s">Pour corriger une erreur, tapez un montant négatif (ex. −5000).</p>`, async () => {
+        const m = nombre($("#m-mt").value); if (!m) throw new Error("Montant invalide.");
+        await app("engagement_ecrire", { quoi: "reserver", id, montant: m }); rouvrir(); });
+    if (k === "pay") fenetre("Payer · " + e.fournisseur, `<p>${esc(e.libelle || "")} : <b>${da(e.montant)}</b></p>
+        <label>Payé avec</label><select id="m-via"><option value="coffre">Argent du coffre</option><option value="poche">De ma poche</option><option value="banque">Banque</option></select>
+        <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">
+        <p class="s">Le paiement s'inscrit au compte du fournisseur. Payé avec le coffre : la sortie du coffre est notée aussi.</p>`, async () => {
+        await app("engagement_ecrire", { quoi: "payer", id, via: $("#m-via").value, date: $("#m-date").value }); rouvrir(); }, "Payer");
+    if (k === "mod") fenetre("Modifier l'échéance", `<label>Date</label><input id="m-date" type="date" value="${esc(e.date)}"><label>Montant (DA)</label><input id="m-mt" inputmode="decimal" value="${Math.round(e.montant)}">
+        <div class="duo"><button type="button" class="non" id="m-ann">Supprimer cette échéance</button></div>`, async () => {
+        await app("engagement_ecrire", { quoi: "modifier", id, date: $("#m-date").value, montant: nombre($("#m-mt").value) }); rouvrir(); });
+    if (k === "mod") $("#m-ann").onclick = async () => { if (!confirm("Supprimer cette échéance ?")) return; try { await app("engagement_ecrire", { quoi: "annuler", id }); $("#modal").innerHTML = ""; rouvrir(); } catch (er) { dire(er); } };
+  });
+};
+
+/* Argent place */
+ACTIONS.plnouveau = () => fenetre("Nouvel argent placé", `
+    <label>À qui est cet argent ?</label><input id="m-nom" value="Maman" required>
+    <label>Montant reçu (DA)</label><input id="m-cap" inputmode="decimal" required>
+    <label>Reçu le</label><input id="m-date" type="date" value="${aujourdhui()}">
+    <label>Note (facultatif)</label><input id="m-not" placeholder="Ex. accord : bénéfice partagé à la fin, capital gardé jusqu'à la fin">`, async () => {
+    const c = nombre($("#m-cap").value); if (!(c > 0)) throw new Error("Montant invalide.");
+    await app("placement_ecrire", { quoi: "creer", nom: $("#m-nom").value, capital: c, depose_le: $("#m-date").value, note: $("#m-not").value });
+  }, "Créer");
+ACTIONS.placement = async (b) => {
+  const id = b.dataset ? b.dataset.id : b;
+  let R; try { R = await app("placement", { id }); } catch (e) { return dire(e); }
+  const P = R.placement, clos = !!P.cloture_le, rouvrir = () => setTimeout(() => ACTIONS.placement(id), 60);
+  const ligne = (l, v, cls = "") => `<div class="ligne"><div class="ligne-g">${l}</div><div class="ligne-d"><b class="${cls}">${v}</b></div></div>`;
+  panneau(esc(P.nom), `
+    <div class="solde"><div class="s">Argent placé · reçu le ${esc(jourL(P.depose_le))}</div><div class="solde-n">${da(P.capital)}</div>
+      <div class="s">Investi en marchandise ${da(R.investi)} · ${Number(R.non_investi) > 0 ? "pas encore investi " + da(R.non_investi) : Number(R.non_investi) < 0 ? '<b>dépassé de ' + da(-R.non_investi) + "</b>" : "tout est investi"}</div></div>
+    ${clos ? `<div class="carte decider"><div class="tag">Clôturé le ${esc(jourL(P.cloture_le))}</div>${ligne("Sa part du bénéfice", da(P.part_montant))}${ligne("Capital + sa part", da(Number(P.capital) + Number(P.part_montant || 0)))}</div>` : ""}
+    <div class="carte"><div class="tag">Résultat de ce qui est vendu</div>
+      ${ligne("Ventes de sa marchandise", da(R.ca))}${ligne("− Prix d'achat de ce qui est vendu", da(R.cout_vendu))}${ligne("= Marge", da(R.marge))}
+      ${ligne("− Frais pro (au prorata des ventes)", da(R.frais))}${ligne("= Bénéfice net", da(R.benefice), Number(R.benefice) >= 0 ? "vert" : "rouge")}
+      <p class="s">Argent de ses ventes à garder de côté : <b>${da(R.argent_ventes)}</b> · marchandise pas encore vendue : ${da(R.stock_restant)} (prix d'achat)</p></div>
+    <div class="carte"><div class="tag">Marchandise achetée avec cet argent</div>
+      ${(R.lots || []).map((l) => { const pc = Math.min(100, Number(l.vendu) / Number(l.qte) * 100);
+        return `<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(l.des)}</b><span class="s">${esc(nb(l.boutique))}</span></div>
+          <div class="s">${esc(l.qte)} ${esc(l.unite)} × ${da(l.prix_achat)} = ${da(l.qte * l.prix_achat)} · depuis le ${esc(jourC(l.date))}</div>
+          <div class="barre"><i style="width:${pc.toFixed(0)}%;background:var(--ok)"></i></div>
+          <div class="s">Vendu ${esc(l.vendu)} ${esc(l.unite)} pour ${da(l.ca)} · reste ${esc(l.reste)} ${esc(l.unite)}${clos ? "" : ` · <a href="#" data-lotx="${l.id}" style="color:var(--red)">retirer</a>`}</div></div>`; }).join("") || `<p class="s">Rien encore. Quand vous achetez avec cet argent, ajoutez chaque tissu ici (il doit être dans Navette).</p>`}
+      ${clos ? "" : `<div class="duo"><button type="button" class="p" id="pl-lot">＋ Tissu acheté avec cet argent</button></div>`}</div>
+    ${(R.mois || []).length ? `<details class="carte"><summary class="tag" style="cursor:pointer">Frais pro mois par mois</summary>${R.mois.map((m) => ligne(`${esc(nomMois(m.mois))}<div class="s">ses ventes ${da(m.ca)} sur ${da(m.ca_total)} (${m.part} %) · frais du mois ${da(m.frais_total)}</div>`, da(m.frais))).join("")}</details>` : ""}
+    ${P.note ? `<p class="s">${esc(P.note)}</p>` : ""}
+    <div class="duo">${clos ? `<button type="button" id="pl-rouv">Rouvrir</button>` : `<button type="button" id="pl-mod">Modifier</button><button type="button" class="p" id="pl-clo">Faire les comptes</button>`}</div>`);
+  if ($("#pl-lot")) $("#pl-lot").onclick = () => {
+    let choix = null;
+    fenetre("Tissu acheté avec cet argent", `
+      <label>Chercher le tissu dans Navette</label><input id="m-q" placeholder="Nom, couleur ou code" autocomplete="off">
+      <div id="m-res" style="max-height:240px;overflow:auto"></div>
+      <div id="m-sel" class="cache"><div class="prix-fixe"><span id="m-art"></span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Quantité achetée</label><input id="m-qte" inputmode="decimal" required></div>
+          <div><label>Prix d'achat (DA / unité)</label><input id="m-pa" inputmode="decimal" required></div></div>
+        <label>Arrivé en boutique le</label><input id="m-date" type="date" value="${aujourdhui()}">
+        <p class="s">Seules les ventes à partir de cette date comptent, jusqu'à la quantité achetée.</p></div>`, async () => {
+      if (!choix) throw new Error("Choisissez le tissu.");
+      const q = nombre($("#m-qte").value), pa = nombre($("#m-pa").value); if (!(q > 0) || !(pa >= 0)) throw new Error("Quantité ou prix invalide.");
+      await app("placement_ecrire", { quoi: "lot", placement_id: id, boutique: choix.boutique, article_id: choix.id, qte: q, prix_achat: pa, date: $("#m-date").value });
+      rouvrir();
+    }, "Ajouter");
+    let T = null, RES = [];
+    $("#m-q").oninput = () => { clearTimeout(T); T = setTimeout(async () => {
+      const q = $("#m-q").value.trim(); if (q.length < 2) { $("#m-res").innerHTML = ""; return; }
+      try { RES = await app("articles_chercher", { q }) || []; } catch (_) { RES = []; }
+      $("#m-res").innerHTML = RES.map((a, i) => `<button type="button" class="art-l" data-i="${i}"><span>${esc(a.des)}<span class="s"> · ${esc(nb(a.boutique))} · stock ${esc(a.stock)} ${esc(a.unite || "")}</span></span><span>${da(a.achat || 0)}</span></button>`).join("") || `<p class="s">Rien trouvé.</p>`;
+    }, 250); };
+    $("#m-res").onclick = (e) => { const x = e.target.closest("[data-i]"); if (!x) return; choix = RES[x.dataset.i];
+      $("#m-res").innerHTML = ""; $("#m-sel").classList.remove("cache"); $("#m-art").textContent = choix.des + " · " + nb(choix.boutique);
+      $("#m-pa").value = choix.achat ? Math.round(choix.achat * 100) / 100 : ""; $("#m-qte").focus(); };
+  };
+  document.querySelectorAll("[data-lotx]").forEach((x) => x.onclick = async (e) => { e.preventDefault(); if (!confirm("Retirer ce tissu du placement ?")) return;
+    try { await app("placement_ecrire", { quoi: "lot_annuler", placement_id: id, id: x.dataset.lotx }); rouvrir(); } catch (er) { dire(er); } });
+  if ($("#pl-mod")) $("#pl-mod").onclick = () => fenetre("Modifier", `<label>Nom</label><input id="m-nom" value="${esc(P.nom)}"><label>Montant reçu (DA)</label><input id="m-cap" inputmode="decimal" value="${Math.round(P.capital)}">
+      <label>Reçu le</label><input id="m-date" type="date" value="${esc(P.depose_le)}"><label>Note</label><input id="m-not" value="${esc(P.note || "")}">`, async () => {
+      await app("placement_ecrire", { quoi: "modifier", placement_id: id, nom: $("#m-nom").value, capital: nombre($("#m-cap").value), depose_le: $("#m-date").value, note: $("#m-not").value }); rouvrir(); });
+  if ($("#pl-clo")) $("#pl-clo").onclick = () => {
+    fenetre("Faire les comptes · " + P.nom, `
+      <p>Bénéfice net à ce jour : <b>${da(R.benefice)}</b></p>
+      ${Number(R.stock_restant) > 0 ? `<p class="s">Il reste de la marchandise non vendue (${da(R.stock_restant)} au prix d'achat). Vous pouvez attendre qu'elle soit vendue, ou la reprendre à votre compte.</p>` : ""}
+      <div class="duo" style="margin-top:0">${[30, 40, 50].map((p) => `<button type="button" data-pc="${p}">${p} %</button>`).join("")}</div>
+      <label>Sa part du bénéfice (DA)</label><input id="m-part" inputmode="decimal" required>
+      <p class="s" id="m-rend"></p>`, async () => {
+      const p = nombre($("#m-part").value); if (!(p >= 0)) throw new Error("Montant invalide.");
+      if (!confirm(`Clôturer : rendre ${da(Number(P.capital) + p)} à ${P.nom} ?`)) return;
+      await app("placement_ecrire", { quoi: "cloturer", placement_id: id, part: p }); rouvrir();
+    }, "Clôturer");
+    const r = () => { $("#m-rend").innerHTML = `À lui rendre : capital ${da(P.capital)} + sa part ${da(nombre($("#m-part").value) || 0)} = <b>${da(Number(P.capital) + (nombre($("#m-part").value) || 0))}</b>`; };
+    document.querySelectorAll("[data-pc]").forEach((x) => x.onclick = () => { $("#m-part").value = Math.max(0, Math.round(Number(R.benefice) * Number(x.dataset.pc) / 100)); r(); });
+    $("#m-part").oninput = r; r();
+  };
+  if ($("#pl-rouv")) $("#pl-rouv").onclick = async () => { if (!confirm("Rouvrir ce placement ?")) return; try { await app("placement_ecrire", { quoi: "rouvrir", placement_id: id }); rouvrir(); } catch (e) { dire(e); } };
 };
 
 /* ------------------------------------------------------------ mohammed : depenses */
