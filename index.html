@@ -134,7 +134,7 @@ details.tk{border-top:1px solid var(--line);padding:8px 0}details.tk summary{dis
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 21h00</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 21h20</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -1461,7 +1461,8 @@ ACTIONS.journee = async (b, jour) => {
     <div class="duo" style="margin-top:0"><button type="button" id="jr-av">‹ Veille</button>${j < aujourdhui() ? `<button type="button" id="jr-ap">Lendemain ›</button>` : ""}</div>
     <div class="carte"><div class="tag">Résumé</div>
       <div class="ligne"><div class="ligne-g">Ventes (${V.length} ticket${V.length > 1 ? "s" : ""})</div><div class="ligne-d"><b>${da(tv)}</b></div></div>
-      ${A.length ? `<div class="ligne"><div class="ligne-g">Acomptes commandes (${A.length})</div><div class="ligne-d"><b>${da(ta)}</b></div></div>` : ""}
+      ${A.length ? `<div class="ligne"><div class="ligne-g">Versements des commandes (${A.length})</div><div class="ligne-d"><b>${da(ta)}</b></div></div>
+        <div class="ligne"><div class="ligne-g"><b>Total encaissé</b></div><div class="ligne-d"><b>${da(tv + ta)}</b></div></div>` : ""}
       <div class="ligne"><div class="ligne-g">Sorties de caisse</div><div class="ligne-d"><b class="${ts ? "rouge" : ""}">${ts ? "− " + da(ts) : "0 DA"}</b></div></div>
       ${fond != null ? `<div class="ligne"><div class="ligne-g">Espèces attendues dans la caisse<div class="s">fond ${da(fond)} + ventes espèces ${da(esp)}${aEsp ? " + acomptes espèces " + da(aEsp) : ""} − sorties</div></div><div class="ligne-d"><b>${da(fond + esp + aEsp - ts)}</b></div></div>` : ""}
       ${K && K.ouverte && j === aujourdhui() ? `<p class="s">Caisse ouverte par ${esc(K.par || "?")} à ${esc(h(K.debut))} · mis à jour ${esc(h(J.caisse_maj))}</p>` : ""}</div>
@@ -1471,9 +1472,13 @@ ACTIONS.journee = async (b, jour) => {
       <div class="ligne"><div class="ligne-g">Enveloppe (sans le fond)</div><div class="ligne-d"><b>${da(Number(c.comptees) - Number(c.fond || 0))}</b></div></div>
       <div class="ligne"><div class="ligne-g">Écart</div><div class="ligne-d"><b class="${Number(c.ecart) ? "rouge" : "vert"}">${Number(c.ecart) ? da(c.ecart) : "juste"}</b></div></div>
       ${c.motif ? `<p class="s">« ${esc(c.motif)} »</p>` : ""}</div>`).join("")}
+    ${A.length ? `<div class="carte"><div class="tag">Versements des commandes</div>${A.map((a) => `<div class="ligne"><div class="ligne-g"><b>N° ${esc(a.no)} · ${esc(a.cliente || "")}</b>
+        <div class="s">${esc(h(a.heure))} · ${esc(a.agent || "")} · ${esc(a.mode || "")}${a.designation ? " · " + esc(a.designation) : ""}</div>
+        <div class="s">Commande ${da(a.total)} · ${Number(a.reste_apres) <= 0 ? '<b class="vert">soldée ✓</b>' : "reste " + da(a.reste_apres)}</div></div>
+        <div class="ligne-d"><b>${da(a.montant)}</b></div></div>`).join("")}</div>` : ""}
     <div class="carte"><div class="tag">Tickets</div>${V.map((v) => `<details class="tk"><summary><span><b>${esc(h(v.heure))}</b> · ${esc(v.vendeur || "")}${v.cliente ? " · " + esc(v.cliente) : ""}<span class="s"> · ${esc(v.mode || "")}</span></span><b>${da(v.total)}</b></summary>
         ${(v.lignes || []).map((l) => `<div class="s">${esc(l.des)} · ${esc(l.qte)} ${esc(l.unite || "")} × ${da(l.pu)}</div>`).join("")}${Number(v.remise) ? `<div class="s">remise ${da(v.remise)}</div>` : ""}</details>`).join("") || `<p class="s">Aucun ticket.</p>`}</div>
-    ${A.length ? `<div class="carte"><div class="tag">Acomptes</div>${A.map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(h(a.heure))}</b> · N° ${esc(a.no)} ${esc(a.cliente || "")}<div class="s">${esc(a.designation || "")} · ${esc(a.agent || "")} · ${esc(a.mode || "")}</div></div><div class="ligne-d"><b>${da(a.montant)}</b></div></div>`).join("")}</div>` : ""}`);
+`);
   $("#jr-av").onclick = () => ACTIONS.journee(code, veille);
   if ($("#jr-ap")) $("#jr-ap").onclick = () => ACTIONS.journee(code, lendemain);
 };
