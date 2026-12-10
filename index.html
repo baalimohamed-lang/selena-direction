@@ -108,6 +108,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
 .choix3 span{grid-row:1/3;font-size:28px;align-self:center}.choix3 b{font-size:17px;align-self:end}.choix3 i{font-style:normal;font-size:13px;color:var(--soft);align-self:start}
 .recu{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}.recu-t{font-family:Georgia,serif;font-weight:700;color:var(--plum);margin-bottom:8px}
 .recu input{min-height:40px;margin:4px 0}.sig{width:100%;height:170px;border:1.5px dashed var(--plum);border-radius:12px;touch-action:none;background:#fdfbff;margin-top:6px}
+details.tk{border-top:1px solid var(--line);padding:8px 0}details.tk summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;list-style:none}details.tk summary::-webkit-details-marker{display:none}
 .aval{border-top:1px solid var(--line);padding:12px 0}.aval-t{display:flex;gap:10px;align-items:center}.aval-m{font-size:18px}
 .ava{width:38px;height:38px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
 .aval-c{margin:8px 0 0 48px}.aval-b{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:10px}.aval-b button{padding:0 8px}
@@ -133,7 +134,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 20h40</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 21h00</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -511,7 +512,7 @@ async function vAccueil() {
   const jour = bs.reduce((s, b) => s + Number(b.jour), 0), mois = bs.reduce((s, b) => s + Number(b.mois), 0);
   $("#t-titre").textContent = da(jour) + " aujourd'hui"; $("#t-sous").textContent = "Mois : " + da(mois);
   const al = (T.alertes || []).filter((a) => a.type !== "doublon");
-  $("#v-accueil").innerHTML = bs.map((b) => `<div class="carte"><div class="tag">${esc(nb(b.code))}</div>
+  $("#v-accueil").innerHTML = bs.map((b) => `<div class="carte" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
       <div class="grand">${da(b.jour)}</div>
       <div class="s">${esc(b.tickets)} ticket(s)${Number(b.nb_versements_jour) ? ` + ${esc(b.nb_versements_jour)} versement(s) (${da(b.versements_jour)})` : ""} · mois ${da(b.mois)}</div>
       <div class="s">Dernier envoi du PC : ${b.synchro ? esc(new Date(b.synchro).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })) : "jamais"}</div></div>`).join("")
@@ -1443,6 +1444,39 @@ async function chargerCaisses(CL) {
       : `<p class="s">Comptez le coffre pour voir le total de tout l'argent liquide.</p>`}
     <p class="s">Les caisses sont estimées d'après Navette (le PC de la boutique doit être allumé et synchronisé). Au coffre, notez chaque enveloppe en choisissant « caisse Rouiba » ou « caisse Alger » : sinon elle reste « pas encore rentrée ».</p></div>`;
 }
+
+/* Detail d'une journee d'une boutique : tickets, acomptes, sorties de caisse, cloture. */
+ACTIONS.journee = async (b, jour) => {
+  const code = b.dataset ? b.dataset.b : b, j = jour || aujourdhui();
+  let J; try { J = await app("journee", { boutique: code, jour: j }); } catch (e) { return dire(e); }
+  const h = (x) => x ? new Date(x).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "";
+  const V = J.ventes || [], A = J.acomptes || [], C = J.clotures || [], K = J.caisse;
+  const sorties = [...(K && K.ouverte ? (K.sorties || []).map((x) => ({ ...x, src: "en cours" })) : []), ...C.flatMap((c) => (c.sorties || []).map((x) => ({ ...x, src: "clôturée" })))];
+  const tv = V.reduce((t, v) => t + Number(v.total), 0), esp = V.filter((v) => /esp/i.test(v.mode || "")).reduce((t, v) => t + Number(v.total), 0);
+  const ta = A.reduce((t, a) => t + Number(a.montant), 0), ts = sorties.reduce((t, x) => t + Number(x.montant), 0);
+  const fond = K && K.ouverte ? Number(K.fond) : C.length ? Number(C[C.length - 1].fond) : null;
+  const aEsp = A.filter((a) => /esp/i.test(a.mode || "")).reduce((t, a) => t + Number(a.montant), 0);
+  const veille = new Date(new Date(j + "T12:00:00").getTime() - 864e5).toISOString().slice(0, 10), lendemain = new Date(new Date(j + "T12:00:00").getTime() + 864e5).toISOString().slice(0, 10);
+  panneau(esc(nb(code)) + " · " + esc(new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })), `
+    <div class="duo" style="margin-top:0"><button type="button" id="jr-av">‹ Veille</button>${j < aujourdhui() ? `<button type="button" id="jr-ap">Lendemain ›</button>` : ""}</div>
+    <div class="carte"><div class="tag">Résumé</div>
+      <div class="ligne"><div class="ligne-g">Ventes (${V.length} ticket${V.length > 1 ? "s" : ""})</div><div class="ligne-d"><b>${da(tv)}</b></div></div>
+      ${A.length ? `<div class="ligne"><div class="ligne-g">Acomptes commandes (${A.length})</div><div class="ligne-d"><b>${da(ta)}</b></div></div>` : ""}
+      <div class="ligne"><div class="ligne-g">Sorties de caisse</div><div class="ligne-d"><b class="${ts ? "rouge" : ""}">${ts ? "− " + da(ts) : "0 DA"}</b></div></div>
+      ${fond != null ? `<div class="ligne"><div class="ligne-g">Espèces attendues dans la caisse<div class="s">fond ${da(fond)} + ventes espèces ${da(esp)}${aEsp ? " + acomptes espèces " + da(aEsp) : ""} − sorties</div></div><div class="ligne-d"><b>${da(fond + esp + aEsp - ts)}</b></div></div>` : ""}
+      ${K && K.ouverte && j === aujourdhui() ? `<p class="s">Caisse ouverte par ${esc(K.par || "?")} à ${esc(h(K.debut))} · mis à jour ${esc(h(J.caisse_maj))}</p>` : ""}</div>
+    ${sorties.length ? `<div class="carte"><div class="tag">Sorties de caisse</div>${sorties.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(x.motif || "")}</b><div class="s">${esc(h(x.heure))} · ${esc(x.par || "")}</div></div><div class="ligne-d"><b class="rouge">− ${da(x.montant)}</b></div></div>`).join("")}</div>` : ""}
+    ${C.map((c) => `<div class="carte"><div class="tag">Clôture de ${esc(h(c.fin))} par ${esc(c.par || "?")}</div>
+      <div class="ligne"><div class="ligne-g">Espèces comptées</div><div class="ligne-d"><b>${da(c.comptees)}</b></div></div>
+      <div class="ligne"><div class="ligne-g">Enveloppe (sans le fond)</div><div class="ligne-d"><b>${da(Number(c.comptees) - Number(c.fond || 0))}</b></div></div>
+      <div class="ligne"><div class="ligne-g">Écart</div><div class="ligne-d"><b class="${Number(c.ecart) ? "rouge" : "vert"}">${Number(c.ecart) ? da(c.ecart) : "juste"}</b></div></div>
+      ${c.motif ? `<p class="s">« ${esc(c.motif)} »</p>` : ""}</div>`).join("")}
+    <div class="carte"><div class="tag">Tickets</div>${V.map((v) => `<details class="tk"><summary><span><b>${esc(h(v.heure))}</b> · ${esc(v.vendeur || "")}${v.cliente ? " · " + esc(v.cliente) : ""}<span class="s"> · ${esc(v.mode || "")}</span></span><b>${da(v.total)}</b></summary>
+        ${(v.lignes || []).map((l) => `<div class="s">${esc(l.des)} · ${esc(l.qte)} ${esc(l.unite || "")} × ${da(l.pu)}</div>`).join("")}${Number(v.remise) ? `<div class="s">remise ${da(v.remise)}</div>` : ""}</details>`).join("") || `<p class="s">Aucun ticket.</p>`}</div>
+    ${A.length ? `<div class="carte"><div class="tag">Acomptes</div>${A.map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(h(a.heure))}</b> · N° ${esc(a.no)} ${esc(a.cliente || "")}<div class="s">${esc(a.designation || "")} · ${esc(a.agent || "")} · ${esc(a.mode || "")}</div></div><div class="ligne-d"><b>${da(a.montant)}</b></div></div>`).join("")}</div>` : ""}`);
+  $("#jr-av").onclick = () => ACTIONS.journee(code, veille);
+  if ($("#jr-ap")) $("#jr-ap").onclick = () => ACTIONS.journee(code, lendemain);
+};
 
 /* Echeances */
 ACTIONS.echeances = async () => {
