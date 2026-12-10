@@ -122,7 +122,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 16h30</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 16h45</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -536,7 +536,7 @@ async function vTresor() {
   const maxCat = Math.max(1, ...(T.depenses_categories || []).map((c) => Number(c.montant)));
   const barresCat = (g) => (T.depenses_categories || []).filter((c) => (c.groupe || "selena") === g).map((c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(c.categorie)}</span><b>${da(c.montant)}</b></div><div class="barre"><i style="width:${(Number(c.montant) / maxCat * 100).toFixed(1)}%"></i></div></div>`).join("");
   $("#v-tresor").innerHTML = `
-    <div class="carte"><div class="tag">Coffre <span class="s">· calculé sur ce téléphone</span></div><div class="grand">${CL ? da(CL.solde) : "—"}</div>
+    <div class="carte"><div class="tag">Coffre <span class="s">· calculé sur ce téléphone</span></div><div class="grand">${CL ? da(CL.solde) : "—"}</div><div id="decoupe"></div>
       <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
       <div id="cpt"></div></div>
     <div id="engag"></div>
@@ -565,7 +565,7 @@ async function vTresor() {
     <div class="carte" id="bilan"><div class="tag">Bilan des dépenses</div><p class="s">Chargement…</p></div>
     <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
     <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
-  chargerBilan(); chargerComptages(); chargerEngagements();
+  chargerBilan(); chargerComptages(); chargerEngagements(); if (CL) chargerDecoupe(CL.solde);
 }
 function tableMouvements(M, direction) {
   const l = [
@@ -1360,6 +1360,22 @@ const panneau = (titre, corps) => {
   $("#modal").innerHTML = `<div class="modal"><div class="boite pas-a-pas"><div class="pas-tete"><span></span><h2>${titre}</h2><button type="button" class="rond" id="pn-x" aria-label="Fermer">×</button></div>${corps}</div></div>`;
   $("#pn-x").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); };
 };
+
+/* Le coffre decoupe : ce qui est a Maman, ce qui est reserve aux echeances, ce qui est libre. Calcule ici. */
+async function chargerDecoupe(solde) {
+  const el = $("#decoupe"); if (!el) return;
+  try {
+    const [E, PL] = await Promise.all([app("engagements", {}), app("placements", {})]);
+    const ouverts = (PL || []).filter((p) => !p.cloture_le);
+    const det = await Promise.all(ouverts.map((p) => app("placement", { id: p.id })));
+    const places = det.map((R) => ({ nom: R.placement.nom, m: Math.max(0, Number(R.non_investi)) + Number(R.argent_ventes) }));
+    const ech = Number(E.reserve_total || 0), tp = places.reduce((t, x) => t + x.m, 0), libre = solde - tp - ech;
+    if (!tp && !ech) { el.innerHTML = ""; return; }
+    el.innerHTML = `<div style="margin-top:6px">${places.filter((x) => x.m).map((x) => `<div class="ligne"><div class="ligne-g s">· à ${esc(x.nom)}</div><div class="ligne-d">${da(x.m)}</div></div>`).join("")}
+      ${ech ? `<div class="ligne"><div class="ligne-g s">· mis de côté pour les échéances</div><div class="ligne-d">${da(ech)}</div></div>` : ""}
+      <div class="ligne"><div class="ligne-g"><b>Libre pour toi</b></div><div class="ligne-d"><b class="${libre >= 0 ? "vert" : "rouge"}">${da(libre)}</b></div></div></div>`;
+  } catch (_) { el.innerHTML = ""; }
+}
 
 /* Echeances */
 ACTIONS.echeances = async () => {
