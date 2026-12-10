@@ -101,6 +101,9 @@ button.ajout{width:100%;border-style:dashed;color:var(--plum);margin:4px 0 6px}
 .art-g{border-top:1px solid var(--line);padding:10px 0 4px}.art-g>b{display:block;margin-bottom:4px}
 button.art-l{display:flex;justify-content:space-between;width:100%;min-height:40px;border:0;border-radius:10px;background:var(--bg);margin:4px 0;padding:0 12px}.art-l span:last-child{color:var(--cu);font-weight:600}
 button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
+.cpt-b{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.cpt-l{display:grid;grid-template-columns:1fr 90px 92px;align-items:center;gap:8px;margin:0;padding:6px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:15px}
+.cpt-l input{min-height:42px;text-align:center}.cpt-l i{font-style:normal;text-align:right;color:var(--soft);font-size:13.5px}
 .aval{border-top:1px solid var(--line);padding:12px 0}.aval-t{display:flex;gap:10px;align-items:center}.aval-m{font-size:18px}
 .ava{width:38px;height:38px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
 .aval-c{margin:8px 0 0 48px}.aval-b{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:10px}.aval-b button{padding:0 8px}
@@ -119,7 +122,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 14h35</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 15h00</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -147,7 +150,7 @@ const APPLI_COMPLETE = "https://claude.ai/artifact/PbdvvcqsRq7yjuMofqGNvE";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const da = (n) => Math.round(Number(n) || 0).toLocaleString("fr-FR") + " DA";
+const da = (n) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " DA";
 const nb = (b) => ({ rouiba: "Rouiba", lyre: "Alger", atelier: "Atelier", selena: "Selena", perso: "Maison" }[b] || b);
 const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const jourFr = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
@@ -534,9 +537,9 @@ async function vTresor() {
   const maxCat = Math.max(1, ...(T.depenses_categories || []).map((c) => Number(c.montant)));
   const barresCat = (g) => (T.depenses_categories || []).filter((c) => (c.groupe || "selena") === g).map((c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(c.categorie)}</span><b>${da(c.montant)}</b></div><div class="barre"><i style="width:${(Number(c.montant) / maxCat * 100).toFixed(1)}%"></i></div></div>`).join("");
   $("#v-tresor").innerHTML = `
-    ${T.coffre_depart == null ? `<div class="carte"><div class="tag">Pour commencer</div><p class="s">Indiquez le montant du coffre aujourd'hui (Réglages de la trésorerie, en bas). Tout le reste se calcule ensuite tout seul.</p></div>` : ""}
     <div class="carte"><div class="tag">Coffre</div><div class="grand">${da(T.coffre)}</div>
-      <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div></div>
+      <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
+      <div id="cpt"></div></div>
     <div class="carte"><div class="tag">Avance de Mohammed${aValider.length ? `<span class="badge">${aValider.length} à valider</span>` : ""}</div>
       <div class="grand">${da(av.en_main)}</div><div class="s">encore entre ses mains · remis ${da(av.remis)} · justifié ${da(av.justifie)} · rendu ${da(av.rendu)}</div>
       ${aValider.length ? `<table>${aValider.map((d) => `<tr><td>${esc(jourFr(d.date))} · <b>${da(d.montant)}</b><div class="s">${esc(d.libelle)} · ${esc(d.categorie)} · ${esc(nb(d.portee))}${lignePhoto(d.justificatif)}</div>
@@ -562,7 +565,7 @@ async function vTresor() {
     <div class="carte" id="bilan"><div class="tag">Bilan des dépenses</div><p class="s">Chargement…</p></div>
     <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
     <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
-  chargerBilan();
+  chargerBilan(); chargerComptages();
 }
 function tableMouvements(M, direction) {
   const l = [
@@ -1231,9 +1234,49 @@ async function vCoffre() {
   $("#t-titre").textContent = "Coffre : " + da(M.coffre_solde); $("#t-sous").textContent = "";
   $("#v-coffre").innerHTML = `<div class="carte"><div class="tag">Dans le coffre</div><div class="grand">${da(M.coffre_solde)}</div>
       <div class="duo"><button type="button" class="p" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
-      <p class="s">Notez chaque enveloppe reçue des boutiques et chaque argent sorti, avec une photo si possible.</p></div>
+      <p class="s">Notez chaque enveloppe reçue des boutiques et chaque argent sorti, avec une photo si possible.</p>
+      <div id="cpt"></div></div>
     <div class="carte"><div class="tag">Mouvements</div>${tableMouvements(M, false)}</div>`;
+  chargerComptages();
 }
+
+/* ------------------------------------------------------------ comptage du coffre, billet par billet */
+const COUPURES = [["b2000", 2000, "Billets de 2 000"], ["b1000", 1000, "Billets de 1 000"], ["b500", 500, "Billets de 500"], ["b200", 200, "Billets de 200"], ["b100", 100, "Billets de 100"],
+  ["p200", 200, "Pièces de 200"], ["p100", 100, "Pièces de 100"], ["p50", 50, "Pièces de 50"], ["p20", 20, "Pièces de 20"], ["p10", 10, "Pièces de 10"], ["p5", 5, "Pièces de 5"]];
+let CPT = null;
+async function chargerComptages() {
+  const el = $("#cpt"); if (!el) return;
+  try { CPT = await app("coffre_comptages", {}); } catch (e) { el.innerHTML = ""; return; }
+  const L = CPT.comptages || [], d = L[0];
+  const quand = (x) => new Date(x).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  el.innerHTML = `<div class="cpt-b">
+    ${!L.length ? `<p class="s"><b>Avant de commencer :</b> comptez tout le coffre, billet par billet. Ce comptage devient le point de départ ; ensuite chaque entrée et sortie est suivie au dinar près.</p>`
+      : `<div class="s">Dernier comptage : ${esc(quand(d.le))} par ${esc(d.par)} · ${d.depart ? "point de départ" : d.ecart == 0 ? '<b class="vert">juste au dinar près</b>' : `<b class="rouge">écart ${Number(d.ecart) > 0 ? "+" : ""}${da(d.ecart)}</b>`}</div>`}
+    <button type="button" class="p" data-action="compter" style="width:100%;margin-top:8px">🧮 Compter le coffre</button>
+    ${L.length > 1 ? `<details style="margin-top:8px"><summary class="s" style="cursor:pointer">Comptages précédents</summary>${L.slice(1).map((c) => `<div class="ligne"><div class="ligne-g">${esc(quand(c.le))}<div class="s">${esc(c.par)}${c.note ? " · " + esc(c.note) : ""}</div></div><div class="ligne-d"><b>${da(c.total)}</b><span class="s">${c.depart ? "départ" : c.ecart == 0 ? "juste" : "écart " + da(c.ecart)}</span></div></div>`).join("")}</details>` : ""}</div>`;
+}
+ACTIONS.compter = () => {
+  const premier = !(CPT && (CPT.comptages || []).length);
+  fenetre("Compter le coffre", `
+    <p class="s">Comptez chaque sorte de billet et de pièce, puis tapez le <b>nombre</b> (pas le montant).</p>
+    <div class="cpt-g">${COUPURES.map(([k, v, n]) => `<label class="cpt-l"><span>${n}</span><input data-c="${k}" data-v="${v}" inputmode="numeric" placeholder="0"><i data-st="${k}"></i></label>`).join("")}
+      <label class="cpt-l"><span>Autre (en DA)</span><input data-c="autre" data-v="1" inputmode="decimal" placeholder="0"><i data-st="autre"></i></label></div>
+    <div class="prix-fixe"><span>Total compté</span><b id="cpt-tot">0 DA</b></div>
+    <label class="bascule"><input type="checkbox" id="cpt-dep" ${premier ? "checked disabled" : ""}> <span><b>C'est le nouveau point de départ</b><br><span class="s">${premier ? "Premier comptage : il sert de départ." : "À cocher seulement pour repartir de ce montant (l'écart reste noté)."}</span></span></label>
+    <label>Note (facultatif)</label><input id="cpt-not" placeholder="Ex. compté avec Jack">`, async () => {
+    const det = {}; document.querySelectorAll("[data-c]").forEach((x) => { const n = nombre(x.value); if (n) det[x.dataset.c] = n; });
+    const r = await app("coffre_compter", { detail: det, depart: $("#cpt-dep").checked, note: $("#cpt-not").value });
+    setTimeout(() => {
+      $("#modal").innerHTML = `<div class="modal"><div class="boite" style="text-align:center"><div class="coche" style="${r.ecart && Number(r.ecart) !== 0 ? "background:var(--red)" : ""}">${r.ecart && Number(r.ecart) !== 0 ? "!" : "✓"}</div>
+        <h2>${da(r.total)}</h2><p>${r.depart ? "Point de départ enregistré. À partir de maintenant, tout est suivi." : Number(r.ecart) === 0 ? "Le coffre est juste, au dinar près." : `Écart de <b>${Number(r.ecart) > 0 ? "+" : ""}${da(r.ecart)}</b> : le coffre devrait contenir ${da(r.theorique)}. Vérifiez qu'aucune entrée ou sortie n'a été oubliée.`}</p>
+        <div class="duo"><button type="button" class="p" id="cpt-ok">OK</button></div></div></div>`;
+      $("#cpt-ok").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); };
+    }, 30);
+  }, "Enregistrer le comptage");
+  const tot = () => { let t = 0; document.querySelectorAll("[data-c]").forEach((x) => { const n = nombre(x.value) || 0, st = n * Number(x.dataset.v); t += st;
+    $(`[data-st="${x.dataset.c}"]`).textContent = st ? da(st) : ""; }); $("#cpt-tot").textContent = da(t); };
+  $("#m-f").oninput = tot;
+};
 
 /* ------------------------------------------------------------ mohammed : depenses */
 /* Bilan : un mois au choix et le cumul de l'année, Selena et Maison, catégorie par catégorie. */
