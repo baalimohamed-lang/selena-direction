@@ -126,7 +126,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 19h10</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 19h45</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -420,7 +420,8 @@ function formDepense(direction, g) {
       <input id="m-fnom" class="cache" placeholder="Nom du nouveau fournisseur" style="margin-top:8px">
       ${!FOURN.length && !direction ? `<p class="s">Aucun fournisseur enregistré : demandez à la direction de l'ajouter.</p>` : ""}
       ${commun}<label>Pour quoi ? (facultatif)</label><input id="m-lib" placeholder="Ex. solde facture novembre, avance commande">
-      <p class="s">Le paiement s'inscrit au compte du fournisseur${direction ? "" : " une fois validé par la direction"}. C'est de la marchandise : il ne compte pas dans les frais.</p>${fin}`;
+      <p class="s">Le paiement s'inscrit au compte du fournisseur${direction ? "" : " une fois validé par la direction"}. C'est de la marchandise : il ne compte pas dans les frais.</p>${fin}
+      ${direction ? `<label class="bascule"><input type="checkbox" id="m-sig" checked> <span><b>✍️ Faire signer un reçu</b><br><span class="s">L'appli prépare le reçu, la personne signe sur le téléphone.</span></span></label>` : ""}`;
   fenetre({ maison: "🏠 Dépense maison", selena: "🏪 Dépense Selena", four: "📦 Payer un fournisseur" }[g], corps, async () => {
     const photo = await lirePhoto($("#m-photo"));
     if (!direction && !photo) throw new Error("Prenez la photo du reçu.");
@@ -432,8 +433,14 @@ function formDepense(direction, g) {
       const nom = fid && $("#m-four").value !== "+" ? $("#m-four").selectedOptions[0].text : $("#m-fnom").value.trim();
       lib = lib ? `Paiement ${nom} · ${lib}` : `Paiement ${nom}`; cat = "marchandise"; por = "selena";
     } else { cat = categorieChoisie(); por = g === "maison" ? "perso" : $("#m-por").value; if (!lib) lib = cat; }
-    await app("tresor_ecrire", { quoi: "depense", donnees: { montant: m, libelle: lib, categorie: cat, portee: por,
-      paye_via: direction ? $("#m-via").value : "avance", date: $("#m-date").value, photo, fournisseur_id: fid } });
+    const donnees = { montant: m, libelle: lib, categorie: cat, portee: por, paye_via: direction ? $("#m-via").value : "avance", date: $("#m-date").value, photo, fournisseur_id: fid };
+    if (g === "four" && $("#m-sig") && $("#m-sig").checked) {
+      const nomF = lib.replace(/^Paiement /, "").split(" · ")[0];
+      setTimeout(() => recuSigne({ fournisseur: nomF, montant: m, note: lib.includes(" · ") ? lib.split(" · ").slice(1).join(" · ") : "", par: "Jack" },
+        (recu) => app("tresor_ecrire", { quoi: "depense", donnees: { ...donnees, photo: recu } })), 80);
+      return;
+    }
+    await app("tresor_ecrire", { quoi: "depense", donnees });
   });
   if (g === "four") $("#m-four").onchange = () => $("#m-fnom").classList.toggle("cache", $("#m-four").value !== "+");
 }
@@ -1607,15 +1614,17 @@ async function chargerDemandesPaiement(role) {
   if (!DPL.length) { el.innerHTML = ""; return; }
   const ligne = (d) => { const e = DP_ETAT[d.statut] || [d.statut, ""], q = (x) => new Date(x).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     let btn = "";
-    if (role === "direction" && d.statut === "demande") btn = `<div class="aval-b"><button type="button" class="ok" data-dp="ok|${d.id}">✓ Valider</button><button type="button" data-dp="mt|${d.id}">Autre montant</button><button type="button" class="non" data-dp="non|${d.id}">Refuser</button></div>`;
-    if (role === "epouse" && d.statut === "valide") btn = `<div class="duo"><button type="button" class="p" data-dp="remis|${d.id}">✓ J'ai remis ${da(d.a_payer)} à Mohammed</button></div>`;
-    if (role === "mohammed" && d.statut === "remis") btn = `<div class="duo"><button type="button" class="p" data-dp="paye|${d.id}">✍️ Payer · faire signer le reçu</button></div>`;
+    const enBoutique = d.ou && d.ou !== "mohammed";
+    if (role === "direction" && d.statut === "demande") btn = `<div class="duo"><button type="button" class="ok" data-dp="ok|${d.id}">✓ Valider</button><button type="button" class="non" data-dp="non|${d.id}">Refuser</button></div>`;
+    if (role === "epouse" && d.statut === "valide") btn = `<div class="duo"><button type="button" class="p" data-dp="remis|${d.id}">✓ ${enBoutique ? `Enveloppe de ${da(d.a_payer)} partie pour ${esc(nb(d.ou))}` : `J'ai remis ${da(d.a_payer)} à Mohammed`}</button></div>`;
+    if (role === "mohammed" && d.statut === "remis" && !enBoutique) btn = `<div class="duo"><button type="button" class="p" data-dp="paye|${d.id}">✍️ Payer · faire signer le reçu</button></div>`;
+    if (["mohammed", "direction"].includes(role) && d.statut === "remis" && enBoutique) btn = `<div class="duo"><button type="button" class="p" data-dp="recup|${d.id}">✓ Le fournisseur a récupéré l'argent à ${esc(nb(d.ou))}</button></div>`;
     if ((role === "mohammed" && d.statut === "demande") || (role === "direction" && ["demande", "valide"].includes(d.statut))) btn += `<div class="duo"><button type="button" class="non petit" data-dp="ann|${d.id}" style="min-height:34px">Annuler la demande</button></div>`;
     return `<div class="aval"><div style="display:flex;justify-content:space-between;gap:8px"><b>📦 ${esc(d.fournisseur)}</b><b>${da(d.a_payer)}</b></div>
       ${Number(d.a_payer) !== Number(d.montant) ? `<div class="s">demandé ${da(d.montant)}</div>` : ""}
       <div class="s">${esc(q(d.le))}${d.note ? " · " + esc(d.note) : ""}${role !== "epouse" ? `${d.bon ? ` · <a href="#" data-photo="${d.bon}">voir le bon</a>` : ""}${d.recu ? ` · <a href="#" data-photo="${d.recu}">voir le reçu</a>` : ""}${d.photo_plus ? ` · <a href="#" data-photo="${d.photo_plus}">photo</a>` : ""}` : ""}</div>
       ${d.note_direction ? `<div class="s">« ${esc(d.note_direction)} »</div>` : ""}
-      <div style="margin-top:4px"><span class="pill ${e[1]}">${e[0]}</span></div>${btn}</div>`; };
+      <div style="margin-top:4px"><span class="pill ${e[1]}">${d.statut === "remis" && enBoutique ? "Déposé à " + esc(nb(d.ou)) + " · à récupérer" : e[0]}</span>${["valide", "remis"].includes(d.statut) ? ` <span class="s">${enBoutique ? "→ boutique de " + esc(nb(d.ou)) : "→ Mohammed"}</span>` : ""}</div>${btn}</div>`; };
   const titre = { direction: "Paiements fournisseurs", epouse: "À préparer pour Mohammed", mohammed: "Mes demandes de paiement" }[role];
   el.innerHTML = `<div class="carte ${ouvertes.length ? "decider" : ""}"><div class="tag">${titre}${ouvertes.length ? ` · ${ouvertes.length} en cours` : ""}</div>
     ${ouvertes.map(ligne).join("") || `<p class="s">Rien en cours.</p>`}
@@ -1624,13 +1633,15 @@ async function chargerDemandesPaiement(role) {
   el.querySelectorAll("[data-dp]").forEach((b) => b.onclick = async () => {
     const [k, id] = b.dataset.dp.split("|"), d = DPL.find((x) => String(x.id) === id), envoi = (x) => app("paiement_demande", { id, ...x });
     try {
-      if (k === "ok") { if (!confirm(`Valider le paiement de ${da(d.montant)} à ${d.fournisseur} ? Votre épouse sera prévenue de préparer la somme.`)) return; await envoi({ quoi: "valider", ok: true }); }
-      if (k === "mt") return fenetre("Autre montant · " + d.fournisseur, `<label>Montant à payer (DA)</label><input id="m-mt" inputmode="decimal" value="${Math.round(d.montant)}" required>
-          <label>Note pour Mohammed (facultatif)</label><input id="m-not" placeholder="Ex. payer seulement la moitié cette semaine">`, async () => {
-          await envoi({ quoi: "valider", ok: true, montant: nombre($("#m-mt").value), note: $("#m-not").value }); }, "Valider");
+      if (k === "ok") return fenetre("Valider · " + d.fournisseur, `<label>Montant à payer (DA)</label><input id="m-mt" inputmode="decimal" value="${Math.round(d.montant)}" required>
+          <label>Comment l'argent arrive au fournisseur ?</label><select id="m-ou"><option value="mohammed">Mohammed le paie (reçu signé)</option><option value="rouiba">Déposé à Rouiba (il passe le chercher)</option><option value="lyre">Déposé à Alger (il passe le chercher)</option></select>
+          <label>Note (facultatif)</label><input id="m-not" placeholder="Ex. payer seulement la moitié cette semaine">
+          <p class="s">Votre épouse est prévenue de préparer la somme.</p>`, async () => {
+          await envoi({ quoi: "valider", ok: true, montant: nombre($("#m-mt").value), ou: $("#m-ou").value, note: $("#m-not").value }); }, "Valider");
+      if (k === "recup") { if (!confirm(`${d.fournisseur} a bien récupéré ${da(d.a_payer)} à la boutique de ${nb(d.ou)} ?`)) return; await envoi({ quoi: "paye" }); }
       if (k === "non") return fenetre("Refuser", `<label>Pourquoi ? (Mohammed le verra)</label><input id="m-not">`, async () => { await envoi({ quoi: "valider", ok: false, note: $("#m-not").value }); }, "Refuser");
-      if (k === "remis") { if (!confirm(`Vous avez bien remis ${da(d.a_payer)} à Mohammed pour ${d.fournisseur} ? La sortie du coffre sera notée.`)) return; await envoi({ quoi: "remis" }); }
-      if (k === "paye") return recuSigne(d, envoi);
+      if (k === "remis") { if (!confirm(d.ou && d.ou !== "mohammed" ? `L'enveloppe de ${da(d.a_payer)} pour ${d.fournisseur} est bien partie pour la boutique de ${nb(d.ou)} ? La sortie du coffre sera notée.` : `Vous avez bien remis ${da(d.a_payer)} à Mohammed pour ${d.fournisseur} ? La sortie du coffre sera notée.`)) return; await envoi({ quoi: "remis" }); }
+      if (k === "paye") return recuSigne({ fournisseur: d.fournisseur, montant: d.a_payer, note: d.note, par: "Mohammed" }, async (photo, extra) => { await envoi({ quoi: "paye", photo }); if (extra) try { await envoi({ quoi: "photo_plus", photo: extra }); } catch (_) {} });
       if (k === "ann") { if (!confirm("Annuler cette demande ?")) return; await envoi({ quoi: "annuler" }); }
       rafraichir();
     } catch (er) { dire(er); }
@@ -1638,13 +1649,14 @@ async function chargerDemandesPaiement(role) {
 }
 /* Recu prepare par l'appli : le fournisseur (ou celui qui prend l'argent) ecrit son nom et signe sur l'ecran.
    L'appli en fait une image (texte + signature) qui sert de justificatif, et qu'on peut partager. */
-function recuSigne(d, envoi) {
+function recuSigne(d, enregistrer) {
+  d = { ...d, a_payer: d.montant };
   const quand = new Date(), jour = quand.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }), heure = quand.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   $("#modal").innerHTML = `<div class="modal"><div class="boite pas-a-pas"><div class="pas-tete"><span></span><h2>Reçu de paiement</h2><button type="button" class="rond" id="r-x">×</button></div>
     <div class="recu"><div class="recu-t">SELENA · REÇU DE PAIEMENT</div>
       <p>Je soussigné(e) <input id="r-nom" placeholder="nom de la personne qui reçoit l'argent" autocomplete="off">, pour <b>${esc(d.fournisseur)}</b>,
       reconnais avoir reçu de Selena la somme de <b>${da(d.a_payer)}</b> en espèces${d.note ? `, pour : ${esc(d.note)}` : ""}.</p>
-      <p class="s">Le ${esc(jour)} à ${esc(heure)} · remis par Mohammed</p>
+      <p class="s">Le ${esc(jour)} à ${esc(heure)} · remis par ${esc(d.par)}</p>
       <div class="s" style="display:flex;justify-content:space-between;align-items:end"><span>Signature :</span><button type="button" class="petit" id="r-eff" style="min-height:30px">Effacer</button></div>
       <canvas id="r-sig" class="sig"></canvas></div>
     <p class="s">Faites signer la personne avec le doigt dans le cadre. Vous pouvez aussi ajouter une photo (billets comptés, tampon…).</p>
@@ -1672,14 +1684,13 @@ function recuSigne(d, envoi) {
       x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#5b2a5e"; x.fillRect(0, 0, W, 70);
       x.fillStyle = "#fff"; x.font = "bold 30px Georgia, serif"; x.fillText("SELENA · REÇU DE PAIEMENT", 30, 46);
       x.fillStyle = "#241a28"; x.font = "24px system-ui, sans-serif";
-      const lignes = [`Je soussigné(e) ${nom}, pour ${d.fournisseur},`, `reconnais avoir reçu de Selena la somme de`, ``, ...(d.note ? [`Pour : ${d.note}`] : []), `Le ${jour} à ${heure} · remis par Mohammed`, `Signature :`];
+      const lignes = [`Je soussigné(e) ${nom}, pour ${d.fournisseur},`, `reconnais avoir reçu de Selena la somme de`, ``, ...(d.note ? [`Pour : ${d.note}`] : []), `Le ${jour} à ${heure} · remis par ${d.par}`, `Signature :`];
       let y = 120; lignes.forEach((l, i) => { if (i === 2) { x.font = "bold 40px system-ui, sans-serif"; x.fillText(da(d.a_payer) + " en espèces", 30, y + 6); x.font = "24px system-ui, sans-serif"; y += 58; } else { x.fillText(l, 30, y); y += 40; } });
       x.strokeStyle = "#e6dccf"; x.strokeRect(30, y - 10, W - 60, H - y - 20);
       x.drawImage(c, 40, y, W - 80, H - y - 40);
       const url = im.toDataURL("image/jpeg", 0.85);
-      await envoi({ quoi: "paye", photo: { mime: "image/jpeg", data: url.split(",")[1] } });
       const extra = await lirePhoto($("#r-photo"));
-      if (extra) try { await app("paiement_demande", { quoi: "photo_plus", id: d.id, photo: extra }); } catch (_) {}
+      await enregistrer({ mime: "image/jpeg", data: url.split(",")[1] }, extra);
       $("#modal").innerHTML = `<div class="modal"><div class="boite" style="text-align:center"><div class="coche">✓</div><h2>Reçu enregistré</h2>
         <img class="photo" src="${url}" alt="Reçu signé"><p class="s">Le paiement est inscrit au compte du fournisseur. Vous pouvez envoyer ce reçu au fournisseur ou à Jack.</p>
         <div class="duo"><button type="button" id="r-par">Partager</button><button type="button" class="p" id="r-fin">OK</button></div></div></div>`;
