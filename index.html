@@ -122,7 +122,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 15h00</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 15h30</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -517,11 +517,9 @@ const ACTIONS = {
       <label>Objectif de chiffre d'affaires de l'année (DA)</label><input id="m-obj" inputmode="decimal" value="${esc(TT && TT.objectif_annuel || "")}">
       <label>Marge moyenne sur les ventes (%)</label><input id="m-marge" inputmode="decimal" value="${esc(TT && TT.marge_pct || 40)}">
       <label>Jours d'ouverture par mois</label><input id="m-jo" inputmode="numeric" value="${esc(TT && TT.jours_ouvres_mois || 26)}">
-      <label>Montant du coffre au départ (DA)</label><input id="m-cd" inputmode="decimal" value="${esc(TT && TT.coffre_depart || "")}">
-      <label>Date de ce montant</label><input id="m-cdd" type="date" value="${esc(TT && TT.coffre_depart_date || aujourdhui())}">`, async () => {
+`, async () => {
       const d = { objectif_annuel: nombre($("#m-obj").value) || null, marge_pct: nombre($("#m-marge").value) || null,
-        jours_ouvres_mois: parseInt($("#m-jo").value, 10) || null, coffre_depart: $("#m-cd").value === "" ? null : nombre($("#m-cd").value),
-        coffre_depart_date: $("#m-cdd").value || null, annee: new Date().getFullYear() };
+        jours_ouvres_mois: parseInt($("#m-jo").value, 10) || null, annee: new Date().getFullYear() };
       await app("tresor_ecrire", { quoi: "reglages", donnees: d });
     }),
 };
@@ -529,7 +527,8 @@ let TT = null;
 async function vTresor() {
   const [T, M] = await Promise.all([app("tresor_tableau", {}), app("tresor_mouvements", { lim: 40 })]);
   TT = T;
-  $("#t-titre").textContent = "Coffre : " + da(T.coffre); $("#t-sous").textContent = "Dépenses du mois : " + da(T.depenses_mois);
+  const CL = await coffreLocal();
+  $("#t-titre").textContent = CL ? "Coffre : " + da(CL.solde) : "Trésorerie"; $("#t-sous").textContent = "Dépenses du mois : " + da(T.depenses_mois);
   const av = T.avance_mohammed || {};
   const aValider = (M.depenses || []).filter((d) => d.statut === "a_valider" && !d.annule);
   const pctAn = T.objectif_annuel ? Math.min(100, Number(T.ca_an) / Number(T.objectif_annuel) * 100) : null;
@@ -537,7 +536,7 @@ async function vTresor() {
   const maxCat = Math.max(1, ...(T.depenses_categories || []).map((c) => Number(c.montant)));
   const barresCat = (g) => (T.depenses_categories || []).filter((c) => (c.groupe || "selena") === g).map((c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(c.categorie)}</span><b>${da(c.montant)}</b></div><div class="barre"><i style="width:${(Number(c.montant) / maxCat * 100).toFixed(1)}%"></i></div></div>`).join("");
   $("#v-tresor").innerHTML = `
-    <div class="carte"><div class="tag">Coffre</div><div class="grand">${da(T.coffre)}</div>
+    <div class="carte"><div class="tag">Coffre <span class="s">· gardé seulement sur ce téléphone</span></div><div class="grand">${CL ? da(CL.solde) : "—"}</div>
       <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
       <div id="cpt"></div></div>
     <div class="carte"><div class="tag">Avance de Mohammed${aValider.length ? `<span class="badge">${aValider.length} à valider</span>` : ""}</div>
@@ -1231,44 +1230,93 @@ ACTIONS.invvoir = async (b) => {
 /* ------------------------------------------------------------ epouse : coffre */
 async function vCoffre() {
   const M = await app("tresor_mouvements", { lim: 60 });
-  $("#t-titre").textContent = "Coffre : " + da(M.coffre_solde); $("#t-sous").textContent = "";
-  $("#v-coffre").innerHTML = `<div class="carte"><div class="tag">Dans le coffre</div><div class="grand">${da(M.coffre_solde)}</div>
-      <div class="duo"><button type="button" class="p" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
-      <p class="s">Notez chaque enveloppe reçue des boutiques et chaque argent sorti, avec une photo si possible.</p>
-      <div id="cpt"></div></div>
-    <div class="carte"><div class="tag">Mouvements</div>${tableMouvements(M, false)}</div>`;
-  chargerComptages();
+  $("#t-titre").textContent = "Coffre"; $("#t-sous").textContent = "Entrées et sorties";
+  $("#v-coffre").innerHTML = `<div class="carte"><div class="tag">Noter un mouvement</div>
+      <div class="duo"><button type="button" class="p" data-action="entree">+ Argent rentré</button><button type="button" data-action="sortie">− Argent sorti</button></div>
+      <p class="s">Vérifiez l'argent de chaque enveloppe avant de la rentrer, puis notez-la. Quand la direction vous demande de sortir un montant, notez-le aussi.</p></div>
+    <div class="carte"><div class="tag">Ce que j'ai noté</div>${tableMouvements(M, false)}</div>`;
 }
 
 /* ------------------------------------------------------------ comptage du coffre, billet par billet */
 const COUPURES = [["b2000", 2000, "Billets de 2 000"], ["b1000", 1000, "Billets de 1 000"], ["b500", 500, "Billets de 500"], ["b200", 200, "Billets de 200"], ["b100", 100, "Billets de 100"],
   ["p200", 200, "Pièces de 200"], ["p100", 100, "Pièces de 100"], ["p50", 50, "Pièces de 50"], ["p20", 20, "Pièces de 20"], ["p10", 10, "Pièces de 10"], ["p5", 5, "Pièces de 5"]];
-let CPT = null;
+/* Le montant du coffre ne quitte jamais ce telephone : depart + comptages gardes ici (localStorage) ;
+   le serveur ne donne que le total des entrees - sorties notees depuis le depart. */
+const CLE_COFFRE = "selena.coffre.local";
+const lireCoffre = () => { try { return JSON.parse(localStorage.getItem(CLE_COFFRE) || "null"); } catch (_) { return null; } };
+const ecrireCoffre = (c) => { try { localStorage.setItem(CLE_COFFRE, JSON.stringify(c)); } catch (_) {} };
+async function coffreLocal() {
+  const C = lireCoffre(); if (!C || C.depart == null) return null;
+  try { const r = await app("coffre_net", { depuis: C.le }); return { ...C, net: Number(r.net), solde: Math.round((Number(C.depart) + Number(r.net)) * 100) / 100 }; }
+  catch (_) { return null; }
+}
 async function chargerComptages() {
   const el = $("#cpt"); if (!el) return;
-  try { CPT = await app("coffre_comptages", {}); } catch (e) { el.innerHTML = ""; return; }
-  const L = CPT.comptages || [], d = L[0];
+  const C = lireCoffre(), L = (C && C.hist) || [], d = L[0];
   const quand = (x) => new Date(x).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   el.innerHTML = `<div class="cpt-b">
-    ${!L.length ? `<p class="s"><b>Avant de commencer :</b> comptez tout le coffre, billet par billet. Ce comptage devient le point de départ ; ensuite chaque entrée et sortie est suivie au dinar près.</p>`
-      : `<div class="s">Dernier comptage : ${esc(quand(d.le))} par ${esc(d.par)} · ${d.depart ? "point de départ" : d.ecart == 0 ? '<b class="vert">juste au dinar près</b>' : `<b class="rouge">écart ${Number(d.ecart) > 0 ? "+" : ""}${da(d.ecart)}</b>`}</div>`}
+    ${!C ? `<p class="s"><b>Pour commencer :</b> comptez tout le coffre, billet par billet. Ce comptage devient le point de départ. Il reste seulement sur ce téléphone : ni le serveur ni votre épouse ne voient le montant.</p>`
+      : `<div class="s">Dernier comptage : ${esc(quand(d.le))} · ${d.depart ? "point de départ" : d.ecart == 0 ? '<b class="vert">juste au dinar près</b>' : `<b class="rouge">écart ${Number(d.ecart) > 0 ? "+" : ""}${da(d.ecart)}</b>`}</div>`}
     <button type="button" class="p" data-action="compter" style="width:100%;margin-top:8px">🧮 Compter le coffre</button>
-    ${L.length > 1 ? `<details style="margin-top:8px"><summary class="s" style="cursor:pointer">Comptages précédents</summary>${L.slice(1).map((c) => `<div class="ligne"><div class="ligne-g">${esc(quand(c.le))}<div class="s">${esc(c.par)}${c.note ? " · " + esc(c.note) : ""}</div></div><div class="ligne-d"><b>${da(c.total)}</b><span class="s">${c.depart ? "départ" : c.ecart == 0 ? "juste" : "écart " + da(c.ecart)}</span></div></div>`).join("")}</details>` : ""}</div>`;
+    <div class="duo">${C ? `<button type="button" data-action="cfsauve">🔐 Sauvegarder (nouveau téléphone)</button>` : ""}<button type="button" data-action="cfrest">Restaurer une sauvegarde</button></div>
+    ${L.length > 1 ? `<details style="margin-top:8px"><summary class="s" style="cursor:pointer">Comptages précédents</summary>${L.slice(1).map((c) => `<div class="ligne"><div class="ligne-g">${esc(quand(c.le))}${c.note ? `<div class="s">${esc(c.note)}</div>` : ""}</div><div class="ligne-d"><b>${da(c.total)}</b><span class="s">${c.depart ? "départ" : c.ecart == 0 ? "juste" : "écart " + da(c.ecart)}</span></div></div>`).join("")}</details>` : ""}</div>`;
 }
+/* Sauvegarde chiffree avec une phrase secrete que Jack seul connait : un texte a garder ou il veut
+   (notes, message a soi-meme). Sans la phrase, le texte est illisible ; rien ne passe par le serveur. */
+const b64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u))), deb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+async function cleDe(phrase, sel) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(phrase), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, k, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+ACTIONS.cfsauve = () => fenetre("Sauvegarder le coffre", `
+    <p class="s">Choisissez une phrase secrète (au moins 8 caractères) que vous seul connaissez. Le texte produit est illisible sans elle : gardez-le dans vos notes ou envoyez-le-vous. Ne le donnez à personne avec la phrase.</p>
+    <label>Phrase secrète</label><input id="cf-ph" type="password" autocomplete="new-password" required>
+    <label>Encore une fois</label><input id="cf-ph2" type="password" autocomplete="new-password" required>`, async () => {
+    const ph = $("#cf-ph").value; if (ph.length < 8) throw new Error("Au moins 8 caractères."); if (ph !== $("#cf-ph2").value) throw new Error("Les deux phrases ne sont pas pareilles.");
+    const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ch = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await cleDe(ph, sel), new TextEncoder().encode(JSON.stringify(lireCoffre())));
+    const txt = "SELENA-COFFRE-1." + b64(sel) + "." + b64(iv) + "." + b64(ch);
+    setTimeout(() => {
+      $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Votre sauvegarde</h2><p class="s">Copiez ce texte et gardez-le. Sur un nouveau téléphone : Trésorerie → « Restaurer une sauvegarde », collez-le et tapez votre phrase.</p>
+        <textarea id="cf-txt" readonly style="min-height:140px;font-size:12px">${esc(txt)}</textarea>
+        <div class="duo"><button type="button" id="cf-cp">Copier</button><button type="button" class="p" id="cf-ok">OK</button></div></div></div>`;
+      $("#cf-cp").onclick = async () => { try { await navigator.clipboard.writeText(txt); $("#cf-cp").textContent = "Copié ✓"; } catch (_) { $("#cf-txt").select(); } };
+      $("#cf-ok").onclick = () => { $("#modal").innerHTML = ""; };
+    }, 30);
+  }, "Créer la sauvegarde");
+ACTIONS.cfrest = () => fenetre("Restaurer le coffre", `
+    <p class="s">Collez le texte de votre sauvegarde et tapez votre phrase secrète.</p>
+    <label>Texte de sauvegarde</label><textarea id="cf-txt" style="font-size:12px" required></textarea>
+    <label>Phrase secrète</label><input id="cf-ph" type="password" required>`, async () => {
+    const t = $("#cf-txt").value.trim().split("."); if (t[0] !== "SELENA-COFFRE-1" || t.length !== 4) throw new Error("Ce texte n'est pas une sauvegarde du coffre.");
+    let C; try { C = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(t[2]) }, await cleDe($("#cf-ph").value, deb64(t[1])), deb64(t[3])))); }
+    catch (_) { throw new Error("Phrase secrète incorrecte."); }
+    if (lireCoffre() && !confirm("Remplacer le coffre de ce téléphone par la sauvegarde ?")) return;
+    ecrireCoffre(C);
+  }, "Restaurer");
 ACTIONS.compter = () => {
-  const premier = !(CPT && (CPT.comptages || []).length);
+  const premier = !lireCoffre();
   fenetre("Compter le coffre", `
-    <p class="s">Comptez chaque sorte de billet et de pièce, puis tapez le <b>nombre</b> (pas le montant).</p>
+    <p class="s">Comptez chaque sorte de billet et de pièce, puis tapez le <b>nombre</b> (pas le montant). Le résultat reste sur ce téléphone.</p>
     <div class="cpt-g">${COUPURES.map(([k, v, n]) => `<label class="cpt-l"><span>${n}</span><input data-c="${k}" data-v="${v}" inputmode="numeric" placeholder="0"><i data-st="${k}"></i></label>`).join("")}
       <label class="cpt-l"><span>Autre (en DA)</span><input data-c="autre" data-v="1" inputmode="decimal" placeholder="0"><i data-st="autre"></i></label></div>
     <div class="prix-fixe"><span>Total compté</span><b id="cpt-tot">0 DA</b></div>
     <label class="bascule"><input type="checkbox" id="cpt-dep" ${premier ? "checked disabled" : ""}> <span><b>C'est le nouveau point de départ</b><br><span class="s">${premier ? "Premier comptage : il sert de départ." : "À cocher seulement pour repartir de ce montant (l'écart reste noté)."}</span></span></label>
-    <label>Note (facultatif)</label><input id="cpt-not" placeholder="Ex. compté avec Jack">`, async () => {
-    const det = {}; document.querySelectorAll("[data-c]").forEach((x) => { const n = nombre(x.value); if (n) det[x.dataset.c] = n; });
-    const r = await app("coffre_compter", { detail: det, depart: $("#cpt-dep").checked, note: $("#cpt-not").value });
+    <label>Note (facultatif)</label><input id="cpt-not" placeholder="Ex. inventaire de départ">`, async () => {
+    let tot = 0; const det = {};
+    document.querySelectorAll("[data-c]").forEach((x) => { const n = nombre(x.value) || 0; if (n < 0 || (x.dataset.c !== "autre" && n !== Math.round(n))) throw new Error("Nombre invalide."); if (n) det[x.dataset.c] = n; tot += n * Number(x.dataset.v); });
+    tot = Math.round(tot * 100) / 100;
+    const maintenant = new Date().toISOString(), avant = await coffreLocal(), dep = premier || $("#cpt-dep").checked;
+    const th = avant ? avant.solde : null, ec = th == null ? null : Math.round((tot - th) * 100) / 100;
+    const C = lireCoffre() || { hist: [] };
+    C.hist = [{ le: maintenant, total: tot, theorique: th, ecart: ec, depart: dep, detail: det, note: $("#cpt-not").value.trim() }, ...(C.hist || [])].slice(0, 60);
+    if (dep) { C.depart = tot; C.le = maintenant; }
+    ecrireCoffre(C);
     setTimeout(() => {
-      $("#modal").innerHTML = `<div class="modal"><div class="boite" style="text-align:center"><div class="coche" style="${r.ecart && Number(r.ecart) !== 0 ? "background:var(--red)" : ""}">${r.ecart && Number(r.ecart) !== 0 ? "!" : "✓"}</div>
-        <h2>${da(r.total)}</h2><p>${r.depart ? "Point de départ enregistré. À partir de maintenant, tout est suivi." : Number(r.ecart) === 0 ? "Le coffre est juste, au dinar près." : `Écart de <b>${Number(r.ecart) > 0 ? "+" : ""}${da(r.ecart)}</b> : le coffre devrait contenir ${da(r.theorique)}. Vérifiez qu'aucune entrée ou sortie n'a été oubliée.`}</p>
+      const ko = !dep && ec !== 0;
+      $("#modal").innerHTML = `<div class="modal"><div class="boite" style="text-align:center"><div class="coche" style="${ko ? "background:var(--red)" : ""}">${ko ? "!" : "✓"}</div>
+        <h2>${da(tot)}</h2><p>${dep ? (ec != null && ec !== 0 ? `Nouveau départ. Écart noté avec l'ancien calcul : ${ec > 0 ? "+" : ""}${da(ec)}.` : "Point de départ enregistré sur ce téléphone. À partir de maintenant, chaque entrée et sortie est suivie.")
+          : ec === 0 ? "Le coffre est juste, au dinar près." : `Écart de <b>${ec > 0 ? "+" : ""}${da(ec)}</b> : le coffre devrait contenir ${da(th)}. Vérifiez qu'aucune entrée ou sortie n'a été oubliée.`}</p>
         <div class="duo"><button type="button" class="p" id="cpt-ok">OK</button></div></div></div>`;
       $("#cpt-ok").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); };
     }, 30);
