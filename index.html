@@ -124,7 +124,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 18h00</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 18h30</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -295,8 +295,8 @@ async function rafraichir() {
 setInterval(() => { if (!document.hidden) rafraichir(); }, 90000);
 
 /* ------------------------------------------------------------ cloche : toutes les notifications restent ici */
-const NOTIF_VUE = { enveloppe: "tresor", vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
-const NOTIF_IC = { enveloppe: "✉️", vente: "🛍️", versement: "💵", cloture: "🔒", depense: "🧾", coffre: "🏠", atelier: "🧵", demande: "📝", avance: "💼" };
+const NOTIF_VUE = { paiement: "tresor", enveloppe: "tresor", vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
+const NOTIF_IC = { paiement: "📦", enveloppe: "✉️", vente: "🛍️", versement: "💵", cloture: "🔒", depense: "🧾", coffre: "🏠", atelier: "🧵", demande: "📝", avance: "💼" };
 let NOTIFS = { non_lues: 0, liste: [] };
 async function majCloche() {
   if (!JETON) return;
@@ -558,6 +558,7 @@ async function vTresor() {
     <div class="carte"><div class="tag">Coffre <span class="s">· calculé sur ce téléphone</span></div><div class="grand">${CL ? da(CL.solde) : "—"}</div><div id="decoupe"></div>
       <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
       <div id="cpt"></div></div>
+    <div id="dpaie"></div>
     <div id="caisses"></div>
     <div id="engag"></div>
     <div class="carte"><div class="tag">Avance de Mohammed${aValider.length ? `<span class="badge">${aValider.length} à valider</span>` : ""}</div>
@@ -585,7 +586,7 @@ async function vTresor() {
     <div class="carte" id="bilan"><div class="tag">Bilan des dépenses</div><p class="s">Chargement…</p></div>
     <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
     <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
-  chargerBilan(); chargerComptages(); chargerEngagements(); chargerCaisses(CL); if (CL) chargerDecoupe(CL.solde);
+  chargerBilan(); chargerComptages(); chargerEngagements(); chargerDemandesPaiement("direction"); chargerCaisses(CL); if (CL) chargerDecoupe(CL.solde);
 }
 function tableMouvements(M, direction) {
   const l = [
@@ -1255,7 +1256,9 @@ async function vCoffre() {
   $("#v-coffre").innerHTML = `<div class="carte"><div class="tag">Noter un mouvement</div>
       <div class="duo"><button type="button" class="p" data-action="entree">+ Argent rentré</button><button type="button" data-action="sortie">− Argent sorti</button></div>
       <p class="s">Vérifiez l'argent de chaque enveloppe avant de la rentrer, puis notez-la. Quand la direction vous demande de sortir un montant, notez-le aussi.</p></div>
+    <div id="dpaie"></div>
     <div class="carte"><div class="tag">Ce que j'ai noté</div>${tableMouvements(M, false)}</div>`;
+  chargerDemandesPaiement("epouse");
 }
 
 /* ------------------------------------------------------------ comptage du coffre, billet par billet */
@@ -1580,18 +1583,77 @@ async function vAvance() {
   $("#t-titre").textContent = da(av.en_main) + " en main"; $("#t-sous").textContent = "à justifier avec les reçus";
   $("#v-avance").innerHTML = `<div class="carte"><div class="tag">Mon avance</div><div class="grand">${da(av.en_main)}</div>
       <div class="s">reçu ${da(av.remis)} · justifié ${da(av.justifie)} · rendu ${da(av.rendu)}</div>
-      <div class="duo"><button type="button" class="p" data-action="depmoh">+ Nouvelle dépense</button></div>
+      <div class="duo"><button type="button" class="p" data-action="depmoh">+ Nouvelle dépense</button><button type="button" data-action="dpnouv">📦 Demander un paiement fournisseur</button></div>
       <p class="s">Chaque dépense demande la photo du reçu. La direction la valide ensuite.</p></div>
+    <div id="dpaie"></div>
     <div class="carte"><div class="tag">Mes dépenses</div>${(M.depenses || []).length ? `<table>${M.depenses.map((d) => `<tr style="${d.annule ? "opacity:.45;text-decoration:line-through" : ""}"><td>${esc(jourFr(d.date))}</td>
         <td>${esc(d.libelle)}<div class="s">${esc(d.categorie)} · ${esc(nb(d.portee))}${lignePhoto(d.justificatif)}</div>
           <div class="s ${d.statut === "valide" ? "vert" : d.statut === "refuse" ? "rouge" : ""}">${d.statut === "valide" ? "validée" : d.statut === "refuse" ? "refusée" + (d.note_direction ? " : " + esc(d.note_direction) : "") : "en attente de validation"}</div></td>
         <td class="r">${da(d.montant)}${!d.annule && d.statut === "a_valider" ? `<div><button type="button" data-annuler="depense|${d.id}" style="min-height:30px;font-size:12.5px;padding:0 8px">Annuler</button></div>` : ""}</td></tr>`).join("")}</table>` : `<p class="s">Aucune dépense pour l'instant.</p>`}</div>`;
+  chargerDemandesPaiement("mohammed");
 }
 ACTIONS.depmoh = () => fenetreDepense(false);
 
+/* ------------------------------------------------------------ demandes de paiement fournisseur
+   Mohammed demande (photo du bon) -> la direction valide -> l'epouse remet l'argent -> Mohammed paie (photo du recu). */
+const DP_ETAT = { demande: ["À valider par Jack", "att"], valide: ["Validé · argent à préparer", "att"], remis: ["Argent remis · à payer", "att"], paye: ["Payé", "ok"], refuse: ["Refusé", "ko"], annule: ["Annulé", ""] };
+let DPL = [];
+async function chargerDemandesPaiement(role) {
+  const el = $("#dpaie"); if (!el) return;
+  try { DPL = await app("paiements_demandes", {}) || []; } catch (_) { el.innerHTML = ""; return; }
+  const ouvertes = DPL.filter((d) => ["demande", "valide", "remis"].includes(d.statut)), autres = DPL.filter((d) => !["demande", "valide", "remis"].includes(d.statut));
+  if (!DPL.length) { el.innerHTML = ""; return; }
+  const ligne = (d) => { const e = DP_ETAT[d.statut] || [d.statut, ""], q = (x) => new Date(x).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    let btn = "";
+    if (role === "direction" && d.statut === "demande") btn = `<div class="aval-b"><button type="button" class="ok" data-dp="ok|${d.id}">✓ Valider</button><button type="button" data-dp="mt|${d.id}">Autre montant</button><button type="button" class="non" data-dp="non|${d.id}">Refuser</button></div>`;
+    if (role === "epouse" && d.statut === "valide") btn = `<div class="duo"><button type="button" class="p" data-dp="remis|${d.id}">✓ J'ai remis ${da(d.a_payer)} à Mohammed</button></div>`;
+    if (role === "mohammed" && d.statut === "remis") btn = `<div class="duo"><button type="button" class="p" data-dp="paye|${d.id}">✓ J'ai payé · envoyer le reçu</button></div>`;
+    if ((role === "mohammed" && d.statut === "demande") || (role === "direction" && ["demande", "valide"].includes(d.statut))) btn += `<div class="duo"><button type="button" class="non petit" data-dp="ann|${d.id}" style="min-height:34px">Annuler la demande</button></div>`;
+    return `<div class="aval"><div style="display:flex;justify-content:space-between;gap:8px"><b>📦 ${esc(d.fournisseur)}</b><b>${da(d.a_payer)}</b></div>
+      ${Number(d.a_payer) !== Number(d.montant) ? `<div class="s">demandé ${da(d.montant)}</div>` : ""}
+      <div class="s">${esc(q(d.le))}${d.note ? " · " + esc(d.note) : ""}${role !== "epouse" ? `${d.bon ? ` · <a href="#" data-photo="${d.bon}">voir le bon</a>` : ""}${d.recu ? ` · <a href="#" data-photo="${d.recu}">voir le reçu</a>` : ""}` : ""}</div>
+      ${d.note_direction ? `<div class="s">« ${esc(d.note_direction)} »</div>` : ""}
+      <div style="margin-top:4px"><span class="pill ${e[1]}">${e[0]}</span></div>${btn}</div>`; };
+  const titre = { direction: "Paiements fournisseurs", epouse: "À préparer pour Mohammed", mohammed: "Mes demandes de paiement" }[role];
+  el.innerHTML = `<div class="carte ${ouvertes.length ? "decider" : ""}"><div class="tag">${titre}${ouvertes.length ? ` · ${ouvertes.length} en cours` : ""}</div>
+    ${ouvertes.map(ligne).join("") || `<p class="s">Rien en cours.</p>`}
+    ${autres.length ? `<details><summary class="s" style="cursor:pointer;margin-top:8px">Terminées</summary>${autres.map(ligne).join("")}</details>` : ""}</div>`;
+  el.querySelectorAll("[data-photo]").forEach((a) => a.onclick = (e) => { e.preventDefault(); voirPhoto(a.dataset.photo); });
+  el.querySelectorAll("[data-dp]").forEach((b) => b.onclick = async () => {
+    const [k, id] = b.dataset.dp.split("|"), d = DPL.find((x) => String(x.id) === id), envoi = (x) => app("paiement_demande", { id, ...x });
+    try {
+      if (k === "ok") { if (!confirm(`Valider le paiement de ${da(d.montant)} à ${d.fournisseur} ? Votre épouse sera prévenue de préparer la somme.`)) return; await envoi({ quoi: "valider", ok: true }); }
+      if (k === "mt") return fenetre("Autre montant · " + d.fournisseur, `<label>Montant à payer (DA)</label><input id="m-mt" inputmode="decimal" value="${Math.round(d.montant)}" required>
+          <label>Note pour Mohammed (facultatif)</label><input id="m-not" placeholder="Ex. payer seulement la moitié cette semaine">`, async () => {
+          await envoi({ quoi: "valider", ok: true, montant: nombre($("#m-mt").value), note: $("#m-not").value }); }, "Valider");
+      if (k === "non") return fenetre("Refuser", `<label>Pourquoi ? (Mohammed le verra)</label><input id="m-not">`, async () => { await envoi({ quoi: "valider", ok: false, note: $("#m-not").value }); }, "Refuser");
+      if (k === "remis") { if (!confirm(`Vous avez bien remis ${da(d.a_payer)} à Mohammed pour ${d.fournisseur} ? La sortie du coffre sera notée.`)) return; await envoi({ quoi: "remis" }); }
+      if (k === "paye") return fenetre("Paiement fait · " + d.fournisseur, `<p>Montant payé : <b>${da(d.a_payer)}</b></p>${champPhoto(true)}
+          <p class="s">Photo du reçu ou du bon signé par le fournisseur.</p>`, async () => {
+          const photo = await lirePhoto($("#m-photo")); if (!photo) throw new Error("Prenez la photo du reçu."); await envoi({ quoi: "paye", photo }); }, "Envoyer");
+      if (k === "ann") { if (!confirm("Annuler cette demande ?")) return; await envoi({ quoi: "annuler" }); }
+      rafraichir();
+    } catch (er) { dire(er); }
+  });
+}
+ACTIONS.dpnouv = async () => {
+  try { FOURN = await app("fournisseurs_noms") || []; } catch (_) { FOURN = FOURN || []; }
+  if (!FOURN.length) return dire(new Error("Aucun fournisseur enregistré : demandez à la direction de l'ajouter."));
+  fenetre("📦 Demander un paiement", `
+    <label>Quel fournisseur ?</label><select id="m-four" required><option value="">— choisir —</option>${FOURN.map((f) => `<option value="${esc(f.id)}">${esc(f.nom)}</option>`).join("")}</select>
+    <label>Montant à payer (DA)</label><input id="m-mt" inputmode="decimal" required>
+    <label>N° du bon ou détail (facultatif)</label><input id="m-not" placeholder="Ex. bon n° 245, tissus du 8 décembre">
+    ${champPhoto(true)}
+    <p class="s">Jack valide, puis l'argent vous est remis du coffre. Après le paiement, vous envoyez la photo du reçu.</p>`, async () => {
+    const photo = await lirePhoto($("#m-photo")); if (!photo) throw new Error("Prenez la photo du bon.");
+    const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide."); if (!$("#m-four").value) throw new Error("Choisissez le fournisseur.");
+    await app("paiement_demande", { quoi: "demander", fournisseur_id: $("#m-four").value, montant: m, note: $("#m-not").value, photo });
+  }, "Envoyer la demande");
+};
+
 /* ------------------------------------------------------------ reglages : notifications, acces */
-const TYPES_NOTIF = { direction: [["vente", "Chaque vente"], ["versement", "Versements sur commandes"], ["cloture", "Clôtures de caisse"], ["demande", "Demandes des vendeuses"], ["coffre", "Mouvements du coffre (maison)"], ["enveloppe", "Enveloppe pas arrivée au coffre (24 h)"], ["depense", "Dépenses de Mohammed"]],
-  epouse: [], mohammed: [["depense", "Avances reçues"]] };
+const TYPES_NOTIF = { direction: [["vente", "Chaque vente"], ["versement", "Versements sur commandes"], ["cloture", "Clôtures de caisse"], ["demande", "Demandes des vendeuses"], ["coffre", "Mouvements du coffre (maison)"], ["enveloppe", "Enveloppe pas arrivée au coffre (24 h)"], ["paiement", "Demandes de paiement fournisseurs"], ["depense", "Dépenses de Mohammed"]],
+  epouse: [["paiement", "Argent à préparer pour Mohammed"]], mohammed: [["depense", "Avances, paiements validés ou refusés"]] };
 TYPES_NOTIF.direction.push(["atelier", "Atelier : travaux à valider, tenues livrées"]);
 async function vReglages() {
   $("#t-titre").textContent = MOI.nom; $("#t-sous").textContent = "Réglages";
