@@ -119,7 +119,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 14h15</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 14h35</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -759,6 +759,7 @@ ACTIONS.atpdet = async (b) => {
       <p class="s">${D.appli && D.appli.active ? "Elle a l'appli : elle déclare ses travaux, vous validez." : "Elle n'a pas encore l'appli."}</p>
       <div class="duo"><button type="button" id="at-acc">${D.appli && D.appli.active ? "Nouveau code d'activation" : "Lui donner l'appli"}</button>
         <button type="button" class="non" id="at-zero">Remettre son solde à zéro</button></div>
+      <div class="duo"><button type="button" id="at-dep">Fixer son solde de départ</button></div>
       <div class="duo"><button type="button" id="at-mod">Modifier la fiche</button><button type="button" id="m-x" class="p">Fermer</button></div></div></div>`;
     const rouvrir = () => ACTIONS.atpdet(b);
     $("#at-zero").onclick = async () => {
@@ -766,6 +767,15 @@ ACTIONS.atpdet = async (b) => {
       if (!confirm(`Remettre le solde de ${P.nom} à zéro ? Aujourd'hui : ${da(s)} ${s >= 0 ? "dû à elle" : "d'avance prise"}. L'historique est gardé.`)) return;
       try { await app("atelier_ecrire", { quoi: "zero", personne_id: P.id, note: "départ propre" }); rouvrir(); } catch (e) { dire(e); }
     };
+    $("#at-dep").onclick = () => fenetre("Solde de départ · " + P.nom, `
+      <p class="s">Le solde sur lequel vous êtes d'accord avec elle aujourd'hui. Rien n'est ajouté aux dépenses : c'est seulement le point de départ de son compte.</p>
+      <label>Qui doit à qui ?</label><select id="m-sens"><option value="du">Selena lui doit</option><option value="avance">Elle a pris une avance (elle doit à Selena)</option></select>
+      <label>Montant (DA)</label><input id="m-mt" inputmode="numeric" required placeholder="Ex. 15000">
+      <label>Note (facultatif)</label><input id="m-not" placeholder="Ex. d'accord avec elle le 10/12">`, async () => {
+        const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Montant invalide.");
+        await app("atelier_ecrire", { quoi: "zero", personne_id: P.id, cible: $("#m-sens").value === "avance" ? -m : m, note: $("#m-not").value });
+        setTimeout(rouvrir, 50);
+      }, "Fixer ce solde");
     $("#at-acc").onclick = async () => {
       try {
         const r = await app("atelier_ecrire", { quoi: "acces", personne_id: P.id, reinitialiser: !!(D.appli && D.appli.active) });
