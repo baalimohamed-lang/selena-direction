@@ -94,6 +94,13 @@ button.rond{min-height:44px;width:44px;padding:0;border-radius:50%;font-size:22p
 .total-barre{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-top:1px solid var(--line);padding:12px 0 0;margin-top:16px}
 .total-barre>div{display:flex;flex-direction:column}.total-barre b{font-family:Georgia,serif;font-size:26px;color:var(--plum)}.total-barre button{min-width:140px;min-height:52px;font-size:17px}
 .coche{width:64px;height:64px;border-radius:50%;background:var(--ok);color:#fff;font-size:34px;line-height:64px;margin:8px auto}
+.trav{border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin:8px 0;background:var(--card)}.trav.on{border-color:var(--plum);background:#faf3fa}.trav.fait{opacity:.5}
+.trav-l{display:flex;gap:12px;align-items:center;margin:0;padding:8px 0;color:var(--ink);font-size:16px;cursor:pointer}.trav-l input{width:24px;min-height:24px;accent-color:var(--plum);flex:none}
+.trav-n{display:flex;flex-direction:column}.pas-p{border-bottom:0;border-top:1px solid var(--line)}
+button.ajout{width:100%;border-style:dashed;color:var(--plum);margin:4px 0 6px}
+.art-g{border-top:1px solid var(--line);padding:10px 0 4px}.art-g>b{display:block;margin-bottom:4px}
+button.art-l{display:flex;justify-content:space-between;width:100%;min-height:40px;border:0;border-radius:10px;background:var(--bg);margin:4px 0;padding:0 12px}.art-l span:last-child{color:var(--cu);font-weight:600}
+button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
 .aval{border-top:1px solid var(--line);padding:12px 0}.aval-t{display:flex;gap:10px;align-items:center}.aval-m{font-size:18px}
 .ava{width:38px;height:38px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
 .aval-c{margin:8px 0 0 48px}.aval-b{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:10px}.aval-b button{padding:0 8px}
@@ -112,7 +119,7 @@ button.rond{min-height:44px;width:44px;padding:0;border-radius:50%;font-size:22p
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 13h45</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 14h15</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -688,7 +695,7 @@ async function fenetreTravail(cmd, apres, personneId) {
   const grille = async () => {
     $("#m-grz").innerHTML = "";
     try { const G = await app("atelier_articles", {}) || [];
-      if (G.length) $("#m-grz").innerHTML = `<label>Prix de l'atelier</label><div style="margin-bottom:4px">${G.map((g) => `<button type="button" class="petit" data-gr="${esc(g.article)}|${g.prix}" style="margin:2px 4px 2px 0;min-height:34px">${esc(g.article)} · ${da(g.prix)}</button>`).join("")}</div>`;
+      if (G.length) $("#m-grz").innerHTML = `<label>Prix de l'atelier</label><div style="margin-bottom:4px">${G.map((g) => `<button type="button" class="petit" data-gr="${esc(g.article + " · " + (g.travail || ""))}|${g.prix}" style="margin:2px 4px 2px 0;min-height:34px">${esc(g.article)} · ${esc(g.travail || "")} · ${prixLib(g)}</button>`).join("")}</div>`;
     } catch (_) {}
   };
   $("#m-grz").onclick = (e) => { const b = e.target.closest("[data-gr]"); if (!b) return; const [a, p] = b.dataset.gr.split("|"); $("#m-lib").value = a; $("#m-pu").value = p; maj(); };
@@ -820,14 +827,17 @@ async function vAtelierMoi() {
     <div class="carte"><div class="tag">Mes pièces</div>${val.length ? val.slice(0, 40).map(ligne).join("") : `<p class="s">Rien pour l'instant. Touchez « Déclarer une pièce » quand vous finissez un travail.</p>`}</div>
     ${(M.retenues || []).length ? `<div class="carte"><div class="tag">Tissu pris pour moi</div>${M.retenues.map((r) => `<div class="ligne"><div class="ligne-g"><b>${esc(r.des || "")}</b><div class="s">${esc(jourC(r.date))} · ${esc(r.qte)} ${esc(r.unite || "m")}</div></div><div class="ligne-d"><b>− ${da(r.montant)}</b></div></div>`).join("")}</div>` : ""}
     <div class="carte"><div class="tag">Paiements reçus</div>${(M.paiements || []).length ? M.paiements.map((x) => `<div class="ligne"><div class="ligne-g">${esc(new Date(x.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}</div><div class="ligne-d"><b class="vert">${da(x.montant)}</b></div></div>`).join("") : `<p class="s">Aucun.</p>`}</div>
-    <details class="carte"><summary class="tag" style="cursor:pointer">Les prix de l'atelier</summary>${(M.articles || []).map((g) => `<div class="ligne"><div class="ligne-g">${esc(g.article)}</div><div class="ligne-d">${da(g.prix)}</div></div>`).join("") || `<p class="s">Pas encore de prix.</p>`}</details>`;
+    <details class="carte"><summary class="tag" style="cursor:pointer">Les prix de l'atelier</summary>${(M.articles || []).map((g) => `<div class="ligne"><div class="ligne-g">${esc(g.article)} · ${esc(g.travail || "")}</div><div class="ligne-d">${prixLib(g)}</div></div>`).join("") || `<p class="s">Pas encore de prix.</p>`}</details>`;
 }
 
-/* Declarer une piece en trois etapes : la tenue, la piece, les details. */
+/* Declarer : la tenue, l'article, puis son travail a elle (couture, broderie fetla, chaara, perlage...). */
+const TRAVAUX_TYPES = ["Couture", "Broderie fetla", "Chaara", "Perlage", "Broderie", "Montage", "Finitions"];
+const prixLib = (g) => da(g.prix) + (g.unite === "bobine" ? " / bobine" : "");
 ACTIONS.atdecl = () => {
   const M = MOIAT || {}, A = M.articles || [], T = M.tenues || [];
-  const D = { tenue: null, art: null, nouveau: false, n: 1, charge: false, bob: 0, sup: "", det: "", nom: "", prix: "" };
-  const faitSur = (art) => D.tenue && (D.tenue.faits || []).find((f) => (f.article || "").toLowerCase() === art.toLowerCase());
+  const D = { tenue: null, article: "", lignes: {}, autres: [], plus: false, motif: "", sup: "" };
+  const articles = [...new Map(A.map((g) => [g.article.toLowerCase(), g.article])).values()];
+  const faits = (art) => (D.tenue ? (D.tenue.faits || []).filter((f) => (f.article || "").toLowerCase() === art.toLowerCase()) : []);
   const coque = (titre, retour, corps, pied) => {
     $("#modal").innerHTML = `<div class="modal"><div class="boite pas-a-pas">
       <div class="pas-tete">${retour ? `<button type="button" class="rond" id="d-ret" aria-label="Retour">‹</button>` : `<span></span>`}<h2>${titre}</h2><button type="button" class="rond" id="d-x" aria-label="Fermer">×</button></div>
@@ -835,64 +845,86 @@ ACTIONS.atdecl = () => {
     $("#d-x").onclick = () => { $("#modal").innerHTML = ""; };
     if (retour) $("#d-ret").onclick = retour;
   };
+  const filtre = (inp, sel) => { inp.oninput = () => { const q = inp.value.trim().toLowerCase();
+    document.querySelectorAll(sel).forEach((b) => { b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "" : "none"; }); }; };
   const etape1 = () => {
-    coque("Pour quelle tenue ?", null, `
-      <p class="s">Choisissez la commande sur laquelle vous avez travaillé.</p>
+    coque("Quelle tenue ?", null, `
+      <p class="s">Choisissez la commande de la cliente.</p>
       <input id="d-q" placeholder="Chercher : N°, nom de la cliente…" autocomplete="off">
       <div id="d-liste">${T.map((t, i) => `<button type="button" class="tenue" data-i="${i}">
           <span class="tenue-n">N° ${esc(t.no)}</span><span class="tenue-c"><b>${esc(t.cliente || "")}</b><span class="s">${esc(t.designation || "")}${t.date_retrait ? " · retrait " + esc(jourC(t.date_retrait)) : ""}</span>
-          ${(t.faits || []).length ? `<span class="faits">${t.faits.map((f) => `<i>${esc(f.article || f.quoi)} · ${esc(f.qui)}</i>`).join("")}</span>` : ""}</span></button>`).join("")}
+          ${(t.faits || []).length ? `<span class="faits">${t.faits.map((f) => `<i>${esc(f.travail || f.quoi)} · ${esc(f.qui)}</i>`).join("")}</span>` : ""}</span></button>`).join("")}
         <button type="button" class="tenue" data-i="-1"><span class="tenue-n">—</span><span class="tenue-c"><b>Sans tenue précise</b><span class="s">Travail pour le stock ou l'atelier</span></span></button></div>`);
-    $("#d-q").oninput = () => { const q = $("#d-q").value.trim().toLowerCase();
-      document.querySelectorAll("#d-liste .tenue").forEach((b) => { b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "" : "none"; }); };
-    $("#d-liste").onclick = (e) => { const b = e.target.closest(".tenue"); if (!b) return; const i = Number(b.dataset.i); D.tenue = i >= 0 ? T[i] : null; etape2(); };
+    filtre($("#d-q"), "#d-liste .tenue");
+    $("#d-liste").onclick = (e) => { const b = e.target.closest(".tenue"); if (!b) return; const i = Number(b.dataset.i); D.tenue = i >= 0 ? T[i] : null; D.lignes = {}; D.autres = []; etape2(); };
   };
   const etape2 = () => {
-    coque("Quelle pièce ?", etape1, `
+    coque("Quel article ?", etape1, `
       ${D.tenue ? `<p class="s">N° ${esc(D.tenue.no)} · ${esc(D.tenue.cliente || "")} · ${esc(D.tenue.designation || "")}</p>` : ""}
-      <input id="d-q" placeholder="Chercher : veste, pantalon, corset…" autocomplete="off">
-      <div class="tuiles" id="d-tu">${A.map((g, i) => { const f = faitSur(g.article);
-        return `<button type="button" class="tuile" data-i="${i}" ${f ? "disabled" : ""}><b>${esc(g.article)}</b><span>${f ? "déjà fait · " + esc(f.qui) : da(g.prix)}</span></button>`; }).join("")}
-        <button type="button" class="tuile neuve" data-i="-1"><b>＋ Nouvel article</b><span>vous proposez le prix</span></button></div>`);
-    $("#d-q").oninput = () => { const q = $("#d-q").value.trim().toLowerCase();
-      document.querySelectorAll("#d-tu .tuile:not(.neuve)").forEach((b) => { b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "" : "none"; }); };
-    $("#d-tu").onclick = (e) => { const b = e.target.closest(".tuile"); if (!b || b.disabled) return; const i = Number(b.dataset.i);
-      D.nouveau = i < 0; D.art = i >= 0 ? A[i] : null; if (D.nouveau) D.nom = $("#d-q").value.trim(); etape3(); };
+      <input id="d-q" placeholder="Chercher : veste, jupe, pantalon, corset…" autocomplete="off">
+      <div class="tuiles" id="d-tu">${articles.map((a, i) => { const f = faits(a);
+        return `<button type="button" class="tuile" data-a="${esc(a)}"><b>${esc(a)}</b><span>${f.length ? f.map((x) => esc(x.travail) + " · " + esc(x.qui)).join(", ") : A.filter((g) => g.article === a).map((g) => esc(g.travail)).join(" · ")}</span></button>`; }).join("")}
+        <button type="button" class="tuile neuve" data-a=""><b>＋ Autre article</b><span>pas encore dans la liste</span></button></div>`);
+    filtre($("#d-q"), "#d-tu .tuile:not(.neuve)");
+    $("#d-tu").onclick = (e) => { const b = e.target.closest(".tuile"); if (!b) return;
+      D.article = b.dataset.a || ""; D.nouvelArticle = !b.dataset.a; if (D.nouvelArticle) D.article = $("#d-q").value.trim(); D.lignes = {}; D.autres = []; etape3(); };
   };
   const etape3 = () => {
-    const pas = (id, v, lib) => `<div class="pas"><span>${lib}</span><div><button type="button" class="rond" data-pas="${id}|-1">−</button><b id="${id}">${v}</b><button type="button" class="rond" data-pas="${id}|1">＋</button></div></div>`;
-    coque(D.nouveau ? "Nouvel article" : esc(D.art.article), etape2, `
+    const cat = A.filter((g) => g.article.toLowerCase() === D.article.toLowerCase());
+    const fait = (tr) => faits(D.article).find((f) => (f.travail || "").toLowerCase() === tr.toLowerCase());
+    const pas = (k, v, lib) => `<div class="pas pas-p"><span class="s">${lib}</span><div><button type="button" class="rond" data-pas="${k}|-1">−</button><b data-v="${k}">${v}</b><button type="button" class="rond" data-pas="${k}|1">＋</button></div></div>`;
+    const ligneCat = (g, i) => { const f = fait(g.travail), L = D.lignes[i];
+      return `<div class="trav ${L ? "on" : ""} ${f ? "fait" : ""}"><label class="trav-l"><input type="checkbox" data-l="${i}" ${L ? "checked" : ""} ${f ? "disabled" : ""}>
+          <span class="trav-n"><b>${esc(g.travail)}</b><span class="s">${f ? "déjà déclaré · " + esc(f.qui) : prixLib(g)}</span></span></label>
+        ${L ? pas("l" + i, L.n, g.unite === "bobine" ? "Bobines de fetla" : "Nombre de pièces") : ""}</div>`; };
+    coque(D.nouvelArticle ? "Autre article" : esc(D.article), etape2, `
       ${D.tenue ? `<p class="s">N° ${esc(D.tenue.no)} · ${esc(D.tenue.cliente || "")}</p>` : ""}
-      ${D.nouveau ? `<label>Nom de l'article</label><input id="d-nom" value="${esc(D.nom)}" placeholder="Ex. gilet brodé, cape, sarouel">
-        <label>Prix que vous proposez pour une pièce (DA)</label><input id="d-prix" inputmode="numeric" value="${esc(D.prix)}" placeholder="Ex. 8000">` : `<div class="prix-fixe"><span>Prix de la pièce</span><b>${da(D.art.prix)}</b></div>`}
-      ${pas("d-n", D.n, "Nombre de pièces")}
-      <label class="bascule"><input type="checkbox" id="d-ch" ${D.charge ? "checked" : ""}> <span>Travail plus chargé que d'habitude (perlage, broderie, fetla…)</span></label>
-      <div id="d-chz" class="${D.charge ? "" : "cache"}">
-        ${pas("d-bob", D.bob, "Bobines de fetla")}
-        <label>Main d'œuvre en plus que vous proposez (DA)</label><input id="d-sup" inputmode="numeric" value="${esc(D.sup)}" placeholder="Ex. 4000">
-        <label>Détail (facultatif)</label><input id="d-det" value="${esc(D.det)}" placeholder="Ex. broderie devant et manches"></div>`,
+      ${D.nouvelArticle ? `<label>Nom de l'article</label><input id="d-art" value="${esc(D.article)}" placeholder="Ex. gilet, cape, sarouel">` : ""}
+      <div class="tag" style="margin-top:12px">Votre travail</div>
+      ${cat.map(ligneCat).join("")}
+      ${D.autres.map((o, j) => `<div class="trav on"><div class="trav-n" style="padding:4px 0 8px"><b>Autre travail</b></div>
+          <div style="display:grid;grid-template-columns:3fr 2fr;gap:8px"><input data-o="${j}|nom" list="d-types" value="${esc(o.nom)}" placeholder="Ex. couture, perlage"><input data-o="${j}|prix" inputmode="numeric" value="${esc(o.prix)}" placeholder="Prix proposé"></div>
+          <button type="button" class="non petit" data-osup="${j}" style="min-height:32px;margin-top:6px">Retirer</button></div>`).join("")}
+      <datalist id="d-types">${TRAVAUX_TYPES.map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
+      <button type="button" class="ajout" id="d-autre">＋ Autre travail (prix à proposer)</button>
+      <label class="bascule"><input type="checkbox" id="d-plus" ${D.plus ? "checked" : ""}> <span><b>Plus de travail que d'habitude ?</b><br><span class="s">Ex. jupe plus grande, broderie plus chargée. Expliquez et proposez un montant en plus.</span></span></label>
+      <div id="d-plz" class="${D.plus ? "" : "cache"}"><label>Pourquoi ?</label><input id="d-motif" value="${esc(D.motif)}" placeholder="Ex. jupe plus grande, 2 rangs de perlage en plus">
+        <label>Montant en plus que vous proposez (DA)</label><input id="d-sup" inputmode="numeric" value="${esc(D.sup)}" placeholder="Ex. 3000"></div>`,
       `<div class="total-barre"><div><span class="s">Total proposé</span><b id="d-tot"></b></div><button type="button" class="p" id="d-ok">Envoyer</button></div>
-       <p class="s" style="text-align:center;margin:8px 0 0">La direction vérifie, peut corriger le prix, puis valide. Votre solde se met alors à jour.</p>`);
-    const lire = () => { if (D.nouveau) { D.nom = $("#d-nom").value; D.prix = $("#d-prix").value; } D.charge = $("#d-ch").checked;
-      if ($("#d-sup")) { D.sup = $("#d-sup").value; D.det = $("#d-det").value; } };
-    const tot = () => { lire(); const pu = D.nouveau ? nombre(D.prix) || 0 : Number(D.art.prix);
-      $("#d-tot").textContent = da(pu * D.n + (D.charge ? nombre(D.sup) || 0 : 0)); };
-    $("#modal .boite").oninput = tot;
-    $("#d-ch").onchange = () => { $("#d-chz").classList.toggle("cache", !$("#d-ch").checked); tot(); };
-    document.querySelectorAll("[data-pas]").forEach((b) => b.onclick = () => { const [id, d] = b.dataset.pas.split("|");
-      if (id === "d-n") D.n = Math.max(1, D.n + Number(d)); else D.bob = Math.max(0, D.bob + Number(d));
-      $("#" + id).textContent = id === "d-n" ? D.n : D.bob; tot(); });
+       <p class="s" style="text-align:center;margin:8px 0 0">La direction vérifie, peut négocier le prix, puis valide. Votre solde se met alors à jour.</p>`);
+    const lire = () => {
+      if ($("#d-art")) D.article = $("#d-art").value.trim();
+      document.querySelectorAll("[data-o]").forEach((x) => { const [j, k] = x.dataset.o.split("|"); D.autres[j][k] = x.value; });
+      D.plus = $("#d-plus").checked; D.motif = $("#d-motif").value; D.sup = $("#d-sup").value;
+    };
+    const tot = () => { lire(); let t = 0;
+      Object.entries(D.lignes).forEach(([i, L]) => { t += Number(cat[i].prix) * L.n; });
+      D.autres.forEach((o) => { t += nombre(o.prix) || 0; }); if (D.plus) t += nombre(D.sup) || 0;
+      $("#d-tot").textContent = da(t); };
+    const boite = $("#modal .boite");
+    boite.oninput = tot;
+    boite.onchange = (e) => { const c = e.target.closest("[data-l]");
+      if (c) { lire(); if (c.checked) D.lignes[c.dataset.l] = { n: cat[c.dataset.l].unite === "bobine" ? 1 : 1 }; else delete D.lignes[c.dataset.l]; etape3(); return; }
+      if (e.target.id === "d-plus") { $("#d-plz").classList.toggle("cache", !e.target.checked); tot(); } };
+    boite.onclick = (e) => { const p = e.target.closest("[data-pas]"), s = e.target.closest("[data-osup]");
+      if (p) { const [k, d] = p.dataset.pas.split("|"), L = D.lignes[k.slice(1)]; L.n = Math.max(1, L.n + Number(d)); boite.querySelector(`[data-v="${k}"]`).textContent = L.n; tot(); }
+      if (s) { lire(); D.autres.splice(Number(s.dataset.osup), 1); etape3(); } };
+    $("#d-autre").onclick = () => { lire(); D.autres.push({ nom: "", prix: "" }); etape3(); };
     tot();
     $("#d-ok").onclick = async () => {
-      lire(); $("#d-ok").disabled = true;
+      lire();
+      const lignes = Object.entries(D.lignes).map(([i, L]) => ({ article: cat[i].article, travail: cat[i].travail, nombre: L.n }))
+        .concat(D.autres.filter((o) => o.nom.trim() || o.prix).map((o) => ({ article: D.article, travail: o.nom.trim() || "Couture", prix: nombre(o.prix) })));
+      if (!lignes.length) { $("#d-err").innerHTML = `<div class="err">Cochez au moins un travail.</div>`; return; }
+      if (D.plus) { if (!(nombre(D.sup) > 0) || !D.motif.trim()) { $("#d-err").innerHTML = `<div class="err">Expliquez le travail en plus et proposez un montant.</div>`; return; }
+        Object.assign(lignes[0], { supplement: nombre(D.sup), motif: D.motif }); }
+      $("#d-ok").disabled = true;
       try {
-        await app("atelier_declarer", { boutique: D.tenue ? D.tenue.boutique : null, commande_id: D.tenue ? D.tenue.id : null,
-          article: D.nouveau ? D.nom : D.art.article, prix: D.nouveau ? nombre(D.prix) : null, nombre: D.n,
-          supplement: D.charge ? nombre(D.sup) || 0 : 0, bobines: D.charge && D.bob ? String(D.bob) : "", detail: D.charge ? D.det : "" });
-        $("#modal").innerHTML = `<div class="modal"><div class="boite" style="text-align:center"><div class="coche">✓</div><h2>Envoyé</h2><p class="s">Vous verrez la pièce passer à « Validé » dès que la direction l'aura vérifiée.</p><div class="duo"><button type="button" class="p" id="d-fin">OK</button></div></div></div>`;
+        await app("atelier_declarer", { boutique: D.tenue ? D.tenue.boutique : null, commande_id: D.tenue ? D.tenue.id : null, lignes });
+        $("#modal").innerHTML = `<div class="modal"><div class="boite" style="text-align:center"><div class="coche">✓</div><h2>Envoyé</h2><p class="s">Vous verrez votre travail passer à « Validé » dès que la direction l'aura vérifié.</p><div class="duo"><button type="button" class="p" id="d-fin">OK</button></div></div></div>`;
         $("#d-fin").onclick = () => { $("#modal").innerHTML = ""; };
         await rafraichir();
-      } catch (er) { $("#d-err").innerHTML = `<div class="err">${esc(er.message)}</div>`; $("#d-ok").disabled = false; }
+      } catch (er) { $("#d-err").innerHTML = `<div class="err">${esc(er.message)}</div>`; $("#d-ok").disabled = false; boite.scrollTop = 0; }
     };
   };
   etape1();
@@ -903,30 +935,30 @@ async function blocAValider() {
   let L = []; try { L = await app("atelier_a_valider", {}) || []; } catch (_) {}
   if (!L.length) return "";
   return `<div class="carte decider"><div class="tag">À valider · ${L.length}</div>${L.map((t) => {
-    const d = t.details || {}, q = Number(t.quantite || 1), pu = t.prix_unitaire != null ? Number(t.prix_unitaire) : null;
+    const d = t.details || {}, q = Number(t.quantite || 1), pu = t.prix_unitaire != null ? Number(t.prix_unitaire) : null, bob = d.unite === "bobine";
     return `<div class="aval"><div class="aval-t"><span class="ava">${esc(initiales(t.personne))}</span><div style="flex:1"><b>${esc(t.personne)}</b><div class="s">${esc(jourC(t.date))}${t.commande_no ? ` · N° ${esc(t.commande_no)} ${esc(t.cliente || "")}` : ""}</div></div><b class="aval-m">${da(t.montant)}</b></div>
-      <div class="aval-c"><b>${esc(t.article || t.quoi)}</b>${d.nouveau ? ` <span class="pill att">Nouvel article</span>` : ""}
-        ${pu != null ? `<div class="s">${q} × ${da(pu)}${d.nouveau ? " (prix proposé)" : " (prix de l'atelier)"}</div>` : ""}
-        ${t.supplement ? `<div class="s">+ ${da(t.supplement)} travail chargé${d.bobines ? " · " + esc(d.bobines) + " bobine(s) de fetla" : ""}${d.detail ? " · " + esc(d.detail) : ""}</div>` : (d.bobines || d.detail ? `<div class="s">${d.bobines ? esc(d.bobines) + " bobine(s) de fetla" : ""}${d.detail ? " · " + esc(d.detail) : ""}</div>` : "")}
+      <div class="aval-c"><b>${esc(t.article || t.quoi)}${t.travail ? " · " + esc(t.travail) : ""}</b>${d.nouveau ? ` <span class="pill att">Prix proposé</span>` : ""}
+        ${pu != null ? `<div class="s">${bob ? q + " bobine(s) × " + da(pu) : q + " × " + da(pu)}${d.nouveau ? "" : " (prix de l'atelier)"}</div>` : ""}
+        ${t.supplement ? `<div class="s"><b>+ ${da(t.supplement)}</b> plus de travail${d.motif ? " : « " + esc(d.motif) + " »" : ""}</div>` : ""}
         ${t.designation ? `<div class="s">${esc(t.designation)}</div>` : ""}</div>
       <div class="aval-b"><button type="button" class="ok" data-atval="${t.id}|1">✓ Valider</button><button type="button" data-atval="${t.id}|m">Modifier</button><button type="button" class="non" data-atval="${t.id}|0">Refuser</button></div></div>`; }).join("")}</div>`;
 }
-let AVL = [];
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-atval]"); if (!b) return;
   e.stopPropagation();
   const [id, k] = b.dataset.atval.split("|");
   if (k === "m") {
     let L = []; try { L = await app("atelier_a_valider", {}) || []; } catch (_) {}
-    const t = L.find((x) => String(x.id) === id) || {}, q = Number(t.quantite || 1);
+    const t = L.find((x) => String(x.id) === id) || {}, q = Number(t.quantite || 1), bob = t.details && t.details.unite === "bobine";
     const avecPu = t.prix_unitaire != null;
-    fenetre("Modifier · " + (t.article || t.quoi || ""), avecPu ? `
-      <p class="s">${esc(t.personne || "")} · ${q} pièce(s)</p>
-      <label>Prix d'une pièce (DA)</label><input id="m-pu" inputmode="numeric" value="${Math.round(t.prix_unitaire)}" required>
-      <label>Travail chargé, en plus (DA)</label><input id="m-su" inputmode="numeric" value="${t.supplement ? Math.round(t.supplement) : ""}" placeholder="0">
+    fenetre("Modifier · " + (t.article || t.quoi || "") + (t.travail ? " · " + t.travail : ""), avecPu ? `
+      <p class="s">${esc(t.personne || "")} · ${bob ? q + " bobine(s)" : q + " pièce(s)"}</p>
+      <label>${bob ? "Prix d'une bobine (DA)" : "Prix (DA)"}</label><input id="m-pu" inputmode="numeric" value="${Math.round(t.prix_unitaire)}" required>
+      <label>Plus de travail, en plus (DA)</label><input id="m-su" inputmode="numeric" value="${t.supplement ? Math.round(t.supplement) : ""}" placeholder="0">
+      ${t.details && t.details.motif ? `<p class="s">Son explication : « ${esc(t.details.motif)} »</p>` : ""}
       <p class="s" id="m-tt"></p>
-      ${t.details && t.details.nouveau ? `<p class="s">Ce prix d'une pièce entrera dans les prix de l'atelier : la prochaine fois, il sera rempli tout seul.</p>` : ""}
-      <label>Note pour elle (facultatif)</label><input id="m-not" placeholder="Ex. perlage moins chargé que prévu">` : `
+      ${t.details && t.details.nouveau ? `<p class="s">Ce prix entrera dans les prix de l'atelier : la prochaine fois, il sera rempli tout seul.</p>` : ""}
+      <label>Note pour elle (facultatif)</label><input id="m-not" placeholder="Ex. d'accord pour 2 000 en plus, pas 3 000">` : `
       <label>Montant validé (DA)</label><input id="m-mt" inputmode="numeric" value="${Math.round(t.montant || 0)}" required>
       <label>Note pour elle (facultatif)</label><input id="m-not">`, async () => {
       if (avecPu) { const pu = nombre($("#m-pu").value), su = nombre($("#m-su").value) || 0; if (!(pu >= 0)) throw new Error("Prix invalide.");
@@ -942,23 +974,31 @@ document.addEventListener("click", async (e) => {
   try { await app("atelier_ecrire", { quoi: "valider", id, ok: k === "1" }); await rafraichir(); } catch (er) { dire(er); }
 }, true);
 
-/* Les prix de l'atelier : un seul prix par article, pour tout le monde. */
+/* Les prix de l'atelier : par article et par travail, les memes pour toutes. */
 let ARTS = [];
 async function blocArticles() {
   try { ARTS = await app("atelier_articles", {}) || []; } catch (_) { ARTS = []; }
-  return `<div class="carte"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="tag" style="margin:0">Prix de l'atelier · ${ARTS.length} article(s)</div><button type="button" class="petit" data-action="atart" style="min-height:36px">＋ Article</button></div>
-    <p class="s">Le même prix pour toutes. Quand elles déclarent une pièce connue, le prix se remplit tout seul. Un nouvel article qu'elles proposent s'ajoute ici quand vous le validez.</p>
-    <div class="tuiles">${ARTS.map((g) => `<button type="button" class="tuile" data-action="atart" data-id="${g.id}"><b>${esc(g.article)}</b><span>${da(g.prix)}</span></button>`).join("") || `<p class="s">Aucun prix. Ajoutez veste, pantalon, robe corset, badroun, karakou…</p>`}</div></div>`;
+  const G = {}; ARTS.forEach((g) => { (G[g.article] = G[g.article] || []).push(g); });
+  return `<div class="carte"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="tag" style="margin:0">Prix de l'atelier</div><button type="button" class="petit" data-action="atart" style="min-height:36px">＋ Prix</button></div>
+    <p class="s">Un prix par article et par travail, le même pour toutes. Quand elles déclarent, il se remplit tout seul ; un prix qu'elles proposent s'ajoute ici quand vous le validez.</p>
+    ${Object.keys(G).length ? Object.entries(G).map(([a, L]) => `<div class="art-g"><b>${esc(a)}</b>${L.map((g) => `<button type="button" class="art-l" data-action="atart" data-id="${g.id}"><span>${esc(g.travail)}</span><span>${prixLib(g)}</span></button>`).join("")}
+      <button type="button" class="art-l plus" data-action="atart" data-art="${esc(a)}"><span>＋ un travail sur cet article</span><span></span></button></div>`).join("")
+      : `<p class="s">Aucun prix. Commencez par : Veste karakou · Couture, Veste karakou · Broderie fetla (par bobine), Chaara, Perlage…</p>`}</div>`;
 }
 ACTIONS.atart = (b) => {
-  const g = ARTS.find((x) => String(x.id) === b.dataset.id);
-  fenetre(g ? "Modifier le prix" : "Nouvel article", `<label>Article</label><input id="m-lib" value="${g ? esc(g.article) : ""}" placeholder="Ex. veste karakou, pantalon, robe corset, badroun" required>
-    <label>Prix d'une pièce (DA)</label><input id="m-mt" inputmode="numeric" value="${g ? Math.round(g.prix) : ""}" required>
-    ${g ? `<div class="duo"><button type="button" class="non" id="m-sup">Retirer cet article</button></div>` : ""}`, async () => {
+  const g = ARTS.find((x) => String(x.id) === b.dataset.id), arts = [...new Set(ARTS.map((x) => x.article))];
+  fenetre(g ? "Modifier le prix" : "Nouveau prix", `
+    <label>Article</label><input id="m-lib" list="m-arts" value="${g ? esc(g.article) : esc(b.dataset.art || "")}" placeholder="Ex. veste karakou, jupe, pantalon, robe corset" required>
+    <datalist id="m-arts">${arts.map((a) => `<option value="${esc(a)}">`).join("")}</datalist>
+    <label>Travail</label><input id="m-tr" list="m-trs" value="${g ? esc(g.travail) : ""}" placeholder="Ex. couture, broderie fetla, chaara, perlage" required>
+    <datalist id="m-trs">${TRAVAUX_TYPES.map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
+    <label>Compté</label><select id="m-un"><option value="piece">Prix fixe pour ce travail</option><option value="bobine" ${g && g.unite === "bobine" ? "selected" : ""}>Par bobine de fetla</option></select>
+    <label>Prix (DA)</label><input id="m-mt" inputmode="numeric" value="${g ? Math.round(g.prix) : ""}" required>
+    ${g ? `<div class="duo"><button type="button" class="non" id="m-sup">Retirer ce prix</button></div>` : ""}`, async () => {
     const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Prix invalide.");
-    await app("atelier_ecrire", { quoi: "article", id: g ? g.id : null, article: $("#m-lib").value, prix: m });
+    await app("atelier_ecrire", { quoi: "article", id: g ? g.id : null, article: $("#m-lib").value, travail: $("#m-tr").value, unite: $("#m-un").value, prix: m });
   });
-  if (g) $("#m-sup").onclick = async () => { if (!confirm("Retirer « " + g.article + " » des prix ?")) return;
+  if (g) $("#m-sup").onclick = async () => { if (!confirm("Retirer « " + g.article + " · " + g.travail + " » ?")) return;
     try { await app("atelier_ecrire", { quoi: "article", id: g.id, supprimer: true }); $("#modal").innerHTML = ""; await rafraichir(); } catch (e) { dire(e); } };
 };
 
