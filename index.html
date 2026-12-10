@@ -78,7 +78,7 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 8h25</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 11h</div>
 </form></div>
 
 <header class="tete"><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -89,6 +89,7 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <section class="vue" id="v-ventes"></section>
   <section class="vue" id="v-coffre"></section>
   <section class="vue" id="v-avance"></section>
+  <section class="vue" id="v-atelier"></section>
   <section class="vue" id="v-bilan"></section>
   <section class="vue" id="v-reglages"></section>
 </main>
@@ -214,7 +215,7 @@ document.addEventListener("visibilitychange", () => {
 
 /* ------------------------------------------------------------ navigation par role */
 const ONGLETS = {
-  direction: [["accueil", "Accueil"], ["tresor", "Trésorerie"], ["ventes", "Ventes"], ["bilan", "Bilan"], ["reglages", "Réglages"]],
+  direction: [["accueil", "Accueil"], ["tresor", "Trésorerie"], ["ventes", "Ventes"], ["atelier", "Atelier"], ["bilan", "Bilan"], ["reglages", "Réglages"]],
   epouse: [["coffre", "Coffre"], ["reglages", "Réglages"]],
   mohammed: [["avance", "Mes dépenses"], ["reglages", "Réglages"]],
 };
@@ -237,7 +238,7 @@ async function rafraichir() {
   if (!JETON || occupe || !vueActive) return;
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, coffre: vCoffre, avance: vAvance, reglages: vReglages }[vueActive])(); }
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, coffre: vCoffre, avance: vAvance, reglages: vReglages }[vueActive])(); }
   catch (e) { dire(e); }
   occupe = false;
 }
@@ -502,6 +503,155 @@ async function vVentes() {
         <div class="s" style="display:flex;justify-content:space-between;gap:8px"><span>Rouiba ${da(r.rouiba)} · Alger ${da(r.lyre)}</span>${e != null && r.mois !== aujourdhui().slice(0, 7) ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</div></div>`; }).join("")}
     <p class="s">Ventes + acomptes encaissés. Comparaisons détaillées et classement : appli complète, en attendant qu'ils arrivent ici.</p></div>`;
 }
+
+/* ------------------------------------------------------------ direction : atelier */
+let sousAt = "commandes", filtreAt = "encours", AT = [], ATP = [];
+const STAT = { "en cours": "En cours", prete: "Prête", livree: "Livrée", annulee: "Annulée" };
+const coutTot = (c) => Number(c.cout_tissu) + Number(c.cout_main) + Number(c.cout_autres);
+async function vAtelier() {
+  const onglets = `<div class="duo" style="margin-bottom:12px"><button type="button" data-action="sousat" data-s="commandes" class="${sousAt === "commandes" ? "p" : ""}">Commandes couture</button>
+    <button type="button" data-action="sousat" data-s="equipe" class="${sousAt === "equipe" ? "p" : ""}">Équipe et paiements</button></div>`;
+  [AT, ATP] = await Promise.all([app("atelier_commandes", {}), app("atelier_personnes", {})]);
+  AT = AT || []; ATP = ATP || [];
+  const enCours = AT.filter((c) => c.statut === "en cours" || c.statut === "prete");
+  const reste = (c) => Math.max(0, Number(c.montant) - Number(c.verse));
+  const dues = ATP.reduce((s, p) => s + Math.max(0, Number(p.du) - Number(p.paye)), 0);
+  $("#t-titre").textContent = sousAt === "commandes" ? enCours.length + " tenue(s) en cours" : "Équipe atelier";
+  $("#t-sous").textContent = sousAt === "commandes" ? "À encaisser : " + da(enCours.reduce((s, c) => s + reste(c), 0)) : "Reste à payer : " + da(dues);
+  if (sousAt === "equipe") return vEquipeAt(onglets);
+  const liste = AT.filter((c) => filtreAt === "tout" || (filtreAt === "encours" ? (c.statut === "en cours" || c.statut === "prete") : c.statut === filtreAt));
+  const jf = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "");
+  const urgent = (c) => c.date_retrait && (c.statut === "en cours") && (new Date(c.date_retrait) - new Date(aujourdhui())) / 864e5 <= 7;
+  $("#v-atelier").innerHTML = onglets + `
+    <div class="duo" style="margin:0 0 10px">${[["encours", "En cours"], ["livree", "Livrées"], ["tout", "Toutes"]].map(([k, n]) => `<button type="button" data-action="filtat" data-f="${k}" class="${filtreAt === k ? "p" : ""}" style="flex:1 1 80px">${n}</button>`).join("")}</div>
+    ${liste.length ? liste.map((c) => { const ct = coutTot(c), mg = Number(c.montant) - ct;
+      return `<div class="carte" data-action="atcmd" data-b="${esc(c.boutique)}" data-id="${esc(c.id)}" style="cursor:pointer${urgent(c) ? ";border-color:var(--red)" : ""}">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.cliente || "?")}</b><span class="s">N° ${esc(c.no)} · ${esc(nb(c.boutique))}</span></div>
+        <div>${esc(c.designation || "")}</div>
+        <div class="s">${esc(STAT[c.statut] || c.statut)}${c.date_retrait ? " · retrait " + esc(jf(c.date_retrait)) : ""}${c.date_mariage && c.date_mariage !== c.date_retrait ? " · mariage " + esc(jf(c.date_mariage)) : ""}${urgent(c) ? ' · <b class="rouge">bientôt</b>' : ""}</div>
+        <table style="margin-top:6px"><tr><td class="s">Prix</td><td class="r">${da(c.montant)}</td><td class="s">Encaissé</td><td class="r">${da(c.verse)}</td></tr>
+          <tr><td class="s">Coût</td><td class="r">${da(ct)}</td><td class="s">Marge</td><td class="r"><b class="${mg >= 0 ? "vert" : "rouge"}">${da(mg)}</b></td></tr></table>
+        ${Number(c.cout_main) === 0 ? `<div class="s">Main d'œuvre pas encore saisie</div>` : ""}</div>`; }).join("") : `<p class="vide">Aucune commande couture ici.</p>`}`;
+}
+ACTIONS.sousat = (b) => { sousAt = b.dataset.s; vAtelier(); };
+ACTIONS.filtat = (b) => { filtreAt = b.dataset.f; vAtelier(); };
+
+/* Une commande : tissu, main d'oeuvre, fournitures, marge. */
+ACTIONS.atcmd = async (b) => {
+  try {
+    const D = await app("atelier_commande", { boutique: b.dataset.b, id: b.dataset.id }), C = D.commande;
+    const tis = (C.tissus || []).reduce((s, t) => s + Number(t.cout), 0), mo = (D.travaux || []).reduce((s, t) => s + Number(t.montant), 0),
+      au = (D.couts || []).reduce((s, t) => s + Number(t.montant), 0), ct = tis + mo + au, mg = Number(C.montant) - ct;
+    $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>${esc(C.cliente || "")} · N° ${esc(C.no)}</h2>
+      <p class="s">${esc(C.designation || "")} · ${esc(nb(C.boutique))} · ${esc(STAT[C.statut] || C.statut)}${C.vendeur ? " · " + esc(C.vendeur) : ""}${C.notes ? "<br>" + esc(C.notes) : ""}</p>
+      <table><tr><td>Prix de la tenue</td><td class="r"><b>${da(C.montant)}</b></td></tr><tr><td>Encaissé</td><td class="r">${da(C.verse)} <span class="s">(reste ${da(Math.max(0, C.montant - C.verse))})</span></td></tr></table>
+      <div class="tag" style="margin-top:10px">Tissu · ${da(tis)}</div>
+      ${(C.tissus || []).length ? `<table>${C.tissus.map((t) => `<tr><td>${esc(t.des)}<div class="s">${esc(t.qte)} ${esc(t.unite)} × ${da(t.achat)}${t.estime ? " (prix d'achat estimé)" : ""}</div></td><td class="r">${da(t.cout)}</td></tr>`).join("")}</table>` : `<p class="s">Aucun tissu de la boutique sur cette commande.</p>`}
+      <div class="tag" style="margin-top:10px">Main d'œuvre et sous-traitance · ${da(mo)}</div>
+      <table>${(D.travaux || []).map((t) => `<tr><td>${esc(t.personne)}<div class="s">${esc(t.quoi)}</div></td><td class="r">${da(t.montant)}<div><button type="button" class="non" data-annat="travail|${t.id}" style="min-height:28px;font-size:12px">Retirer</button></div></td></tr>`).join("")}</table>
+      <div class="duo"><button type="button" id="at-trav">+ Travail (couture, sder, perlage…)</button></div>
+      <div class="tag" style="margin-top:10px">Fournitures et autres · ${da(au)}</div>
+      <table>${(D.couts || []).map((t) => `<tr><td>${esc(t.libelle)}</td><td class="r">${da(t.montant)}<div><button type="button" class="non" data-annat="cout|${t.id}" style="min-height:28px;font-size:12px">Retirer</button></div></td></tr>`).join("")}</table>
+      <div class="duo"><button type="button" id="at-cout">+ Fourniture (perles, fils, boutons…)</button></div>
+      <div class="carte" style="margin-top:12px"><table><tr><td>Coût total</td><td class="r"><b>${da(ct)}</b></td></tr>
+        <tr><td>Marge</td><td class="r"><b class="${mg >= 0 ? "vert" : "rouge"}">${da(mg)}</b>${C.montant > 0 ? ` <span class="s">(${Math.round(mg / C.montant * 100)} %)</span>` : ""}</td></tr></table></div>
+      <div class="duo"><button type="button" id="m-x" class="p">Fermer</button></div></div></div>`;
+    const rouvrir = () => ACTIONS.atcmd(b);
+    $("#m-x").onclick = () => { $("#modal").innerHTML = ""; vAtelier(); };
+    $("#at-trav").onclick = () => fenetreTravail({ boutique: C.boutique, commande_id: C.id, titre: C.cliente + " · " + (C.designation || "") }, rouvrir);
+    $("#at-cout").onclick = () => fenetre("Fourniture ou autre coût", `<label>Quoi ?</label><input id="m-lib" placeholder="Ex. perles, fil doré, boutons" required>
+      <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>`, async () => {
+        const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Montant invalide.");
+        await app("atelier_ecrire", { quoi: "cout", boutique: C.boutique, commande_id: C.id, libelle: $("#m-lib").value, montant: m });
+        setTimeout(rouvrir, 50);
+      });
+    document.querySelectorAll("[data-annat]").forEach((x) => x.onclick = async () => {
+      const [t, id] = x.dataset.annat.split("|"); if (!confirm("Retirer cette ligne ?")) return;
+      try { await app("atelier_ecrire", { quoi: "annuler", table: t, id }); rouvrir(); } catch (e) { dire(e); }
+    });
+  } catch (e) { dire(e); }
+};
+function fenetreTravail(cmd, apres, personneId) {
+  const act = ATP.filter((p) => p.actif);
+  if (!act.length) { dire(new Error("Ajoutez d'abord une personne dans « Équipe et paiements ».")); return; }
+  fenetre(cmd ? "Travail sur " + cmd.titre : "Ce qu'on lui doit", `
+    <label>Qui ?</label><select id="m-pers">${act.map((p) => `<option value="${p.id}" ${String(p.id) === String(personneId) ? "selected" : ""}>${esc(p.nom)}${p.type === "sous_traitant" ? " (sous-traitance)" : ""}</option>`).join("")}</select>
+    <label>Quoi ?</label><input id="m-lib" placeholder="${cmd ? "Ex. montage, sder blouza oranaise, perlage" : "Ex. salaire de décembre"}" required>
+    <label>Montant dû (DA)</label><input id="m-mt" inputmode="decimal" required>
+    <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">`, async () => {
+    const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Montant invalide.");
+    await app("atelier_ecrire", { quoi: "travail", personne_id: $("#m-pers").value, boutique: cmd ? cmd.boutique : "", commande_id: cmd ? cmd.id : "",
+      libelle: $("#m-lib").value, montant: m, date: $("#m-date").value });
+    if (apres) setTimeout(apres, 50);
+  });
+}
+
+/* Equipe : qui travaille pour l'atelier, ce qu'on lui doit, ce qu'on lui a paye. */
+function vEquipeAt(onglets) {
+  $("#v-atelier").innerHTML = onglets + `
+    <div class="duo" style="margin:0 0 10px"><button type="button" data-action="atpers">+ Ajouter une personne (atelier ou sous-traitance)</button></div>
+    ${ATP.length ? ATP.map((p) => { const r = Number(p.du) - Number(p.paye);
+      return `<div class="carte" data-action="atpdet" data-id="${p.id}" style="cursor:pointer${p.actif ? "" : ";opacity:.5"}">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.nom)}</b><span class="s">${p.type === "sous_traitant" ? "Sous-traitance" : "Atelier"}${p.specialite ? " · " + esc(p.specialite) : ""}</span></div>
+        <table style="margin-top:6px"><tr><td class="s">Dû au total</td><td class="r">${da(p.du)}</td><td class="s">Payé</td><td class="r">${da(p.paye)}</td></tr></table>
+        <div>Reste à payer : <b class="${r > 0 ? "rouge" : "vert"}">${da(r)}</b>${p.salaire_mensuel ? ` <span class="s">· salaire ${da(p.salaire_mensuel)}/mois</span>` : ""}</div>
+        ${p.dernier_paiement ? `<div class="s">Dernier paiement le ${esc(new Date(p.dernier_paiement + "T12:00:00").toLocaleDateString("fr-FR"))}</div>` : ""}</div>`; }).join("")
+      : `<p class="vide">Personne pour l'instant. Ajoutez votre sœur, votre maman, les couturières et les sous-traitants (sder, perlage…).</p>`}`;
+}
+ACTIONS.atpers = () => fenetrePersonne(null);
+function fenetrePersonne(p) {
+  fenetre(p ? "Modifier " + p.nom : "Nouvelle personne", `
+    <label>Nom</label><input id="m-nom" value="${p ? esc(p.nom) : ""}" placeholder="Ex. Maman, Lilia, atelier sder Oran" required>
+    <label>Type</label><select id="m-type"><option value="atelier" ${p && p.type === "sous_traitant" ? "" : "selected"}>Atelier (travaille avec nous)</option><option value="sous_traitant" ${p && p.type === "sous_traitant" ? "selected" : ""}>Sous-traitance (une partie du travail, à la pièce)</option></select>
+    <label>Spécialité (facultatif)</label><input id="m-spe" value="${p && p.specialite ? esc(p.specialite) : ""}" placeholder="Ex. coupe, montage, sder blouza oranaise, perlage">
+    <label>Salaire mensuel (facultatif)</label><input id="m-sal" inputmode="decimal" value="${p && p.salaire_mensuel ? Math.round(p.salaire_mensuel) : ""}" placeholder="Vide si payé à la pièce">
+    <label>Téléphone (facultatif)</label><input id="m-tel" inputmode="tel" value="${p && p.tel ? esc(p.tel) : ""}">
+    ${p ? `<label><input type="checkbox" id="m-act" ${p.actif ? "checked" : ""} style="width:auto;min-height:0"> Travaille encore avec nous</label>` : ""}`, async () => {
+    await app("atelier_ecrire", { quoi: "personne", id: p ? p.id : null, nom: $("#m-nom").value, type: $("#m-type").value, specialite: $("#m-spe").value,
+      salaire_mensuel: $("#m-sal").value.replace(/\s/g, ""), tel: $("#m-tel").value, actif: p ? $("#m-act").checked : true });
+  });
+}
+ACTIONS.atpdet = async (b) => {
+  try {
+    const D = await app("atelier_personne", { id: b.dataset.id }), P = D.personne;
+    const du = (D.travaux || []).reduce((s, t) => s + Number(t.montant), 0), pa = (D.paiements || []).reduce((s, t) => s + Number(t.montant), 0);
+    const mois = new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>${esc(P.nom)}</h2>
+      <p class="s">${P.type === "sous_traitant" ? "Sous-traitance" : "Atelier"}${P.specialite ? " · " + esc(P.specialite) : ""}${P.tel ? " · " + esc(P.tel) : ""}</p>
+      <div class="carte"><table><tr><td>Dû</td><td class="r">${da(du)}</td></tr><tr><td>Payé</td><td class="r">${da(pa)}</td></tr>
+        <tr><td><b>Reste à payer</b></td><td class="r"><b class="${du - pa > 0 ? "rouge" : "vert"}">${da(du - pa)}</b></td></tr></table></div>
+      <div class="duo">${P.salaire_mensuel ? `<button type="button" id="at-sal">+ Salaire de ${esc(mois)} (${da(P.salaire_mensuel)})</button>` : ""}
+        <button type="button" id="at-du">+ Ce qu'on lui doit</button><button type="button" class="p" id="at-pay">Payer</button></div>
+      <div class="tag" style="margin-top:10px">Ce qu'on lui doit</div>
+      <table>${(D.travaux || []).map((t) => `<tr><td>${esc(new Date(t.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(t.quoi)}${t.commande_no ? `<div class="s">Commande ${esc(t.commande_no)} · ${esc(t.cliente || "")}</div>` : ""}</td><td class="r">${da(t.montant)}</td></tr>`).join("") || `<tr><td class="s">Rien.</td></tr>`}</table>
+      <div class="tag" style="margin-top:10px">Paiements</div>
+      <table>${(D.paiements || []).map((x) => `<tr><td>${esc(new Date(x.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }))}<div class="s">${{ poche: "de ma poche", coffre: "du coffre", banque: "banque", carte: "carte", autre: "autre" }[x.paye_via] || esc(x.paye_via)}${x.note ? " · " + esc(x.note) : ""}</div></td>
+        <td class="r">${da(x.montant)}<div><button type="button" class="non" data-annpay="${x.id}" style="min-height:28px;font-size:12px">Annuler</button></div></td></tr>`).join("") || `<tr><td class="s">Aucun paiement.</td></tr>`}</table>
+      <div class="duo"><button type="button" id="at-mod">Modifier la fiche</button><button type="button" id="m-x" class="p">Fermer</button></div></div></div>`;
+    const rouvrir = () => ACTIONS.atpdet(b);
+    $("#m-x").onclick = () => { $("#modal").innerHTML = ""; vAtelier(); };
+    $("#at-mod").onclick = () => fenetrePersonne(P);
+    $("#at-du").onclick = () => fenetreTravail(null, rouvrir, P.id);
+    if ($("#at-sal")) $("#at-sal").onclick = async () => {
+      if (!confirm("Ajouter le salaire de " + mois + " (" + da(P.salaire_mensuel) + ") à ce qu'on doit à " + P.nom + " ?")) return;
+      try { await app("atelier_ecrire", { quoi: "travail", personne_id: P.id, libelle: "Salaire " + mois, montant: P.salaire_mensuel }); rouvrir(); } catch (e) { dire(e); }
+    };
+    $("#at-pay").onclick = () => fenetre("Payer " + P.nom, `
+      <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" value="${du - pa > 0 ? Math.round(du - pa) : ""}" required>
+      <label>Payé avec</label><select id="m-via"><option value="poche">De ma poche</option><option value="coffre">Argent du coffre</option><option value="banque">Banque</option><option value="autre">Autre</option></select>
+      <label>Note (facultatif)</label><input id="m-not" placeholder="Ex. avance, solde novembre">
+      <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">
+      <p class="s">Le paiement compte aussi comme dépense Selena (atelier) dans la trésorerie.</p>`, async () => {
+        const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
+        await app("atelier_ecrire", { quoi: "paiement", personne_id: P.id, montant: m, paye_via: $("#m-via").value, note: $("#m-not").value, date: $("#m-date").value });
+        setTimeout(rouvrir, 50);
+      });
+    document.querySelectorAll("[data-annpay]").forEach((x) => x.onclick = async () => {
+      if (!confirm("Annuler ce paiement ? Il sera aussi retiré des dépenses.")) return;
+      try { await app("atelier_ecrire", { quoi: "annuler", table: "paiement", id: x.dataset.annpay }); rouvrir(); } catch (e) { dire(e); }
+    });
+  } catch (e) { dire(e); }
+};
 
 /* ------------------------------------------------------------ direction : bilan (caisses passees, inventaire) */
 let sousBilan = "caisses", bilanSale = false;
