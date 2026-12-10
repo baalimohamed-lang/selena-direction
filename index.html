@@ -122,7 +122,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 15h30</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 15h45</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -536,7 +536,7 @@ async function vTresor() {
   const maxCat = Math.max(1, ...(T.depenses_categories || []).map((c) => Number(c.montant)));
   const barresCat = (g) => (T.depenses_categories || []).filter((c) => (c.groupe || "selena") === g).map((c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(c.categorie)}</span><b>${da(c.montant)}</b></div><div class="barre"><i style="width:${(Number(c.montant) / maxCat * 100).toFixed(1)}%"></i></div></div>`).join("");
   $("#v-tresor").innerHTML = `
-    <div class="carte"><div class="tag">Coffre <span class="s">· gardé seulement sur ce téléphone</span></div><div class="grand">${CL ? da(CL.solde) : "—"}</div>
+    <div class="carte"><div class="tag">Coffre <span class="s">· calculé sur ce téléphone</span></div><div class="grand">${CL ? da(CL.solde) : "—"}</div>
       <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
       <div id="cpt"></div></div>
     <div class="carte"><div class="tag">Avance de Mohammed${aValider.length ? `<span class="badge">${aValider.length} à valider</span>` : ""}</div>
@@ -1244,7 +1244,24 @@ const COUPURES = [["b2000", 2000, "Billets de 2 000"], ["b1000", 1000, "Billets 
    le serveur ne donne que le total des entrees - sorties notees depuis le depart. */
 const CLE_COFFRE = "selena.coffre.local";
 const lireCoffre = () => { try { return JSON.parse(localStorage.getItem(CLE_COFFRE) || "null"); } catch (_) { return null; } };
-const ecrireCoffre = (c) => { try { localStorage.setItem(CLE_COFFRE, JSON.stringify(c)); } catch (_) {} };
+const CLE_PHRASE = "selena.coffre.phrase";
+const lirePhrase = () => { try { return localStorage.getItem(CLE_PHRASE); } catch (_) { return null; } };
+const ecrireCoffre = (c) => { try { localStorage.setItem(CLE_COFFRE, JSON.stringify(c)); } catch (_) {} envoyerCoffret(); };
+/* Sauvegarde : chiffree ici avec la phrase secrete, le serveur ne recoit qu'un texte illisible. */
+async function chiffrer(obj, ph) {
+  const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ch = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await cleDe(ph, sel), new TextEncoder().encode(JSON.stringify(obj)));
+  return "SELENA-COFFRE-1." + b64(sel) + "." + b64(iv) + "." + b64(ch);
+}
+async function dechiffrer(txt, ph) {
+  const t = String(txt || "").trim().split("."); if (t[0] !== "SELENA-COFFRE-1" || t.length !== 4) throw new Error("Sauvegarde illisible.");
+  try { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(t[2]) }, await cleDe(ph, deb64(t[1])), deb64(t[3])))); }
+  catch (_) { throw new Error("Phrase secrète incorrecte."); }
+}
+async function envoyerCoffret() {
+  const ph = lirePhrase(), C = lireCoffre(); if (!ph || !C) return;
+  try { await app("coffre_coffret", { blob: await chiffrer(C, ph) }); try { localStorage.setItem("selena.coffre.envoye", new Date().toISOString()); } catch (_) {} } catch (_) {}
+}
 async function coffreLocal() {
   const C = lireCoffre(); if (!C || C.depart == null) return null;
   try { const r = await app("coffre_net", { depuis: C.le }); return { ...C, net: Number(r.net), solde: Math.round((Number(C.depart) + Number(r.net)) * 100) / 100 }; }
@@ -1253,12 +1270,15 @@ async function coffreLocal() {
 async function chargerComptages() {
   const el = $("#cpt"); if (!el) return;
   const C = lireCoffre(), L = (C && C.hist) || [], d = L[0];
+  let distant = null; if (!C) { try { distant = await app("coffre_coffret", {}); } catch (_) {} }
   const quand = (x) => new Date(x).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   el.innerHTML = `<div class="cpt-b">
-    ${!C ? `<p class="s"><b>Pour commencer :</b> comptez tout le coffre, billet par billet. Ce comptage devient le point de départ. Il reste seulement sur ce téléphone : ni le serveur ni votre épouse ne voient le montant.</p>`
+    ${!C && distant ? `<p class="s"><b>Une sauvegarde chiffrée de votre coffre existe.</b> Nouveau téléphone ? Récupérez-la avec votre phrase secrète.</p><button type="button" class="p" data-action="cfrest" style="width:100%;margin-bottom:4px">🔓 Récupérer mon coffre</button>`
+      : !C ? `<p class="s"><b>Pour commencer :</b> comptez tout le coffre, billet par billet. Ce comptage devient le point de départ. Ni votre épouse ni personne d'autre ne voit le montant.</p>`
       : `<div class="s">Dernier comptage : ${esc(quand(d.le))} · ${d.depart ? "point de départ" : d.ecart == 0 ? '<b class="vert">juste au dinar près</b>' : `<b class="rouge">écart ${Number(d.ecart) > 0 ? "+" : ""}${da(d.ecart)}</b>`}</div>`}
     <button type="button" class="p" data-action="compter" style="width:100%;margin-top:8px">🧮 Compter le coffre</button>
-    <div class="duo">${C ? `<button type="button" data-action="cfsauve">🔐 Sauvegarder (nouveau téléphone)</button>` : ""}<button type="button" data-action="cfrest">Restaurer une sauvegarde</button></div>
+    ${C ? (lirePhrase() ? `<p class="s" style="margin-top:8px">🔐 Sauvegarde chiffrée à jour : sur un nouveau téléphone, vous la récupérez avec votre phrase secrète.</p>`
+      : `<div class="duo"><button type="button" data-action="cfsauve">🔐 Activer la sauvegarde chiffrée</button></div><p class="s">Sans elle, si vous changez de téléphone, il faudra recompter le coffre.</p>`) : ""}
     ${L.length > 1 ? `<details style="margin-top:8px"><summary class="s" style="cursor:pointer">Comptages précédents</summary>${L.slice(1).map((c) => `<div class="ligne"><div class="ligne-g">${esc(quand(c.le))}${c.note ? `<div class="s">${esc(c.note)}</div>` : ""}</div><div class="ligne-d"><b>${da(c.total)}</b><span class="s">${c.depart ? "départ" : c.ecart == 0 ? "juste" : "écart " + da(c.ecart)}</span></div></div>`).join("")}</details>` : ""}</div>`;
 }
 /* Sauvegarde chiffree avec une phrase secrete que Jack seul connait : un texte a garder ou il veut
@@ -1268,32 +1288,23 @@ async function cleDe(phrase, sel) {
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(phrase), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, k, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
-ACTIONS.cfsauve = () => fenetre("Sauvegarder le coffre", `
-    <p class="s">Choisissez une phrase secrète (au moins 8 caractères) que vous seul connaissez. Le texte produit est illisible sans elle : gardez-le dans vos notes ou envoyez-le-vous. Ne le donnez à personne avec la phrase.</p>
+ACTIONS.cfsauve = () => fenetre("Sauvegarde chiffrée", `
+    <p class="s">Choisissez une phrase secrète (au moins 8 caractères) que vous seul connaissez. Le coffre est chiffré sur ce téléphone avec cette phrase : le serveur ne garde qu'un texte illisible, que personne ne peut ouvrir sans elle. La sauvegarde se met à jour toute seule après chaque comptage.</p>
+    <p class="s"><b>Notez cette phrase sur papier.</b> Si vous la perdez, personne ne pourra récupérer la sauvegarde.</p>
     <label>Phrase secrète</label><input id="cf-ph" type="password" autocomplete="new-password" required>
     <label>Encore une fois</label><input id="cf-ph2" type="password" autocomplete="new-password" required>`, async () => {
     const ph = $("#cf-ph").value; if (ph.length < 8) throw new Error("Au moins 8 caractères."); if (ph !== $("#cf-ph2").value) throw new Error("Les deux phrases ne sont pas pareilles.");
-    const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-    const ch = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await cleDe(ph, sel), new TextEncoder().encode(JSON.stringify(lireCoffre())));
-    const txt = "SELENA-COFFRE-1." + b64(sel) + "." + b64(iv) + "." + b64(ch);
-    setTimeout(() => {
-      $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Votre sauvegarde</h2><p class="s">Copiez ce texte et gardez-le. Sur un nouveau téléphone : Trésorerie → « Restaurer une sauvegarde », collez-le et tapez votre phrase.</p>
-        <textarea id="cf-txt" readonly style="min-height:140px;font-size:12px">${esc(txt)}</textarea>
-        <div class="duo"><button type="button" id="cf-cp">Copier</button><button type="button" class="p" id="cf-ok">OK</button></div></div></div>`;
-      $("#cf-cp").onclick = async () => { try { await navigator.clipboard.writeText(txt); $("#cf-cp").textContent = "Copié ✓"; } catch (_) { $("#cf-txt").select(); } };
-      $("#cf-ok").onclick = () => { $("#modal").innerHTML = ""; };
-    }, 30);
-  }, "Créer la sauvegarde");
-ACTIONS.cfrest = () => fenetre("Restaurer le coffre", `
-    <p class="s">Collez le texte de votre sauvegarde et tapez votre phrase secrète.</p>
-    <label>Texte de sauvegarde</label><textarea id="cf-txt" style="font-size:12px" required></textarea>
+    await app("coffre_coffret", { blob: await chiffrer(lireCoffre(), ph) });
+    try { localStorage.setItem(CLE_PHRASE, ph); } catch (_) {}
+  }, "Activer");
+ACTIONS.cfrest = () => fenetre("Récupérer mon coffre", `
+    <p class="s">Tapez la phrase secrète choisie quand vous avez activé la sauvegarde.</p>
     <label>Phrase secrète</label><input id="cf-ph" type="password" required>`, async () => {
-    const t = $("#cf-txt").value.trim().split("."); if (t[0] !== "SELENA-COFFRE-1" || t.length !== 4) throw new Error("Ce texte n'est pas une sauvegarde du coffre.");
-    let C; try { C = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: deb64(t[2]) }, await cleDe($("#cf-ph").value, deb64(t[1])), deb64(t[3])))); }
-    catch (_) { throw new Error("Phrase secrète incorrecte."); }
+    const r = await app("coffre_coffret", {}); if (!r || !r.blob) throw new Error("Aucune sauvegarde trouvée.");
+    const C = await dechiffrer(r.blob, $("#cf-ph").value);
     if (lireCoffre() && !confirm("Remplacer le coffre de ce téléphone par la sauvegarde ?")) return;
-    ecrireCoffre(C);
-  }, "Restaurer");
+    try { localStorage.setItem(CLE_PHRASE, $("#cf-ph").value); localStorage.setItem(CLE_COFFRE, JSON.stringify(C)); } catch (_) {}
+  }, "Récupérer");
 ACTIONS.compter = () => {
   const premier = !lireCoffre();
   fenetre("Compter le coffre", `
