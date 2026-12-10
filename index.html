@@ -12,7 +12,10 @@
    ne connaît qu'une personne et ne montre jamais le choix des autres comptes. */
 (function () {
   var p = new URLSearchParams(location.search).get("pour");
-  if (p === "mohammed" || p === "coffre") {
+  if (/^at\d+$/.test(p || "")) {
+    var m = document.getElementById("manif"); m.parentNode.removeChild(m);
+    document.write('<meta name="apple-mobile-web-app-title" content="Selena Atelier">');
+  } else if (p === "mohammed" || p === "coffre") {
     document.getElementById("manif").href = "manifest-" + p + ".webmanifest";
     document.write('<meta name="apple-mobile-web-app-title" content="' + (p === "mohammed" ? "Selena Mohammed" : "Selena Coffre") + '">');
   }
@@ -78,7 +81,7 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 11h45</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 12h30</div>
 </form></div>
 
 <header class="tete"><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -90,6 +93,7 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <section class="vue" id="v-coffre"></section>
   <section class="vue" id="v-avance"></section>
   <section class="vue" id="v-atelier"></section>
+  <section class="vue" id="v-atelier_moi"></section>
   <section class="vue" id="v-bilan"></section>
   <section class="vue" id="v-reglages"></section>
 </main>
@@ -137,7 +141,7 @@ function dire(e) { $("#erreur").innerHTML = `<div class="err">${esc(e && e.messa
 /* ------------------------------------------------------------ verrou / connexion */
 let modeActiv = false;
 /* Personne fixe : donnée par le lien personnel, puis retenue sur ce téléphone. */
-const POUR = { mohammed: "mohammed", coffre: "epouse" }[new URLSearchParams(location.search).get("pour")] || null;
+const POUR = (() => { const p = new URLSearchParams(location.search).get("pour"); return { mohammed: "mohammed", coffre: "epouse" }[p] || (/^at\d+$/.test(p || "") ? p : null); })();
 try { if (POUR) localStorage.setItem("selena.fixe", POUR); else if (new URLSearchParams(location.search).get("pour") === "tous") localStorage.removeItem("selena.fixe"); } catch (_) {}
 const FIXE = POUR || (() => { try { return localStorage.getItem("selena.fixe"); } catch (_) { return null; } })();
 async function preparerVerrou() {
@@ -147,6 +151,7 @@ async function preparerVerrou() {
   $("#v-qui").innerHTML = liste.map((p) => `<option value="${esc(p.id)}"${p.id === dernier ? " selected" : ""}>${esc(p.nom)}</option>`).join("");
   $("#v-qui").classList.toggle("cache", !!FIXE);
   if (FIXE && liste[0]) $("#verrou h1").textContent = "Selena · " + (FIXE === "epouse" ? "Coffre" : liste[0].nom);
+  if (FIXE && !liste[0]) $("#v-texte").textContent = "Accès pas encore ouvert : demandez le code d'activation à la direction.";
   pasActive();
   majVerrou();
 }
@@ -221,7 +226,7 @@ const ONGLETS = {
 };
 let vueActive = null;
 function demarrer() {
-  const o = ONGLETS[MOI.personne] || [];
+  const o = ONGLETS[MOI.personne] || (/^at\d+$/.test(MOI.personne) ? [["atelier_moi", "Mon atelier"], ["reglages", "Réglages"]] : []);
   $("#nav").innerHTML = o.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join("");
   montrer(o[0][0]);
 }
@@ -238,7 +243,7 @@ async function rafraichir() {
   if (!JETON || occupe || !vueActive) return;
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, coffre: vCoffre, avance: vAvance, reglages: vReglages }[vueActive])(); }
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages }[vueActive])(); }
   catch (e) { dire(e); }
   occupe = false;
 }
@@ -510,10 +515,12 @@ const resteAt = (p) => Number(p.du) - Number(p.paye) - Number(p.retenu || 0);
 const STAT = { "en cours": "En cours", prete: "Prête", livree: "Livrée", annulee: "Annulée" };
 const coutTot = (c) => Number(c.cout_tissu) + Number(c.cout_main) + Number(c.cout_autres);
 async function vAtelier() {
-  const onglets = `<div class="duo" style="margin-bottom:12px"><button type="button" data-action="sousat" data-s="commandes" class="${sousAt === "commandes" ? "p" : ""}">Commandes couture</button>
+  let onglets = `<div class="duo" style="margin-bottom:12px"><button type="button" data-action="sousat" data-s="commandes" class="${sousAt === "commandes" ? "p" : ""}">Commandes couture</button>
     <button type="button" data-action="sousat" data-s="equipe" class="${sousAt === "equipe" ? "p" : ""}">Équipe et paiements</button></div>`;
   let PL; [AT, PL] = await Promise.all([app("atelier_commandes", {}), app("atelier_personnes", {})]);
+  const nAv = Number((PL && PL.a_valider) || 0);
   AT = AT || []; ATP = (PL && PL.personnes) || []; PRIXPERSO = (PL && PL.prix_perso) || "achat";
+  if (nAv) onglets = onglets.replace("Équipe et paiements</button>", `Équipe et paiements <span class="n">${nAv}</span></button>`);
   const enCours = AT.filter((c) => c.statut === "en cours" || c.statut === "prete");
   const reste = (c) => Math.max(0, Number(c.montant) - Number(c.verse));
   const dues = ATP.reduce((s, p) => s + Math.max(0, resteAt(p)), 0);
@@ -582,6 +589,7 @@ async function fenetreTravail(cmd, apres, personneId) {
   const noms = [...new Set(TARIFS.map((t) => t.quoi))];
   fenetre(cmd ? "Travail sur " + cmd.titre : "Pièces faites", `
     <label>Qui ?</label><select id="m-pers">${act.map((p) => `<option value="${p.id}" ${String(p.id) === String(personneId) ? "selected" : ""}>${esc(p.nom)}${p.code ? " (" + esc(p.code) + ")" : ""}${p.type === "sous_traitant" ? " · sous-traitance" : ""}</option>`).join("")}</select>
+    <div id="m-grz"></div>
     <label>Quel travail ?</label><input id="m-lib" list="m-trav" placeholder="Ex. montage caftan, sder blouza oranaise, perlage" required autocomplete="off">
     <datalist id="m-trav">${noms.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
     <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
@@ -602,12 +610,22 @@ async function fenetreTravail(cmd, apres, personneId) {
     const t = TARIFS.find((x) => x.quoi.toLowerCase() === l && String(x.personne_id) === $("#m-pers").value) || TARIFS.find((x) => x.quoi.toLowerCase() === l);
     if (t && !$("#m-pu").value) { $("#m-pu").value = Math.round(t.montant); maj(); } };
   $("#m-lib").addEventListener("change", propose); $("#m-lib").addEventListener("blur", propose);
+  /* Sa grille de prix : un clic remplit le travail et le prix. */
+  const grille = async () => {
+    $("#m-grz").innerHTML = "";
+    try { const D = await app("atelier_personne", { id: $("#m-pers").value }); const G = D.grille || [];
+      if (G.length) $("#m-grz").innerHTML = `<label>Sa grille</label><div style="margin-bottom:4px">${G.map((g) => `<button type="button" class="petit" data-gr="${esc(g.article)}|${g.prix}" style="margin:2px 4px 2px 0;min-height:34px">${esc(g.article)} · ${da(g.prix)}</button>`).join("")}</div>`;
+    } catch (_) {}
+  };
+  $("#m-grz").onclick = (e) => { const b = e.target.closest("[data-gr]"); if (!b) return; const [a, p] = b.dataset.gr.split("|"); $("#m-lib").value = a; $("#m-pu").value = p; maj(); };
+  $("#m-pers").addEventListener("change", grille); grille();
   $("#m-nb").addEventListener("input", maj); $("#m-pu").addEventListener("input", maj);
 }
 
 /* Equipe : qui travaille pour l'atelier, ce qu'on lui doit, ce qu'on lui a paye. */
-function vEquipeAt(onglets) {
-  $("#v-atelier").innerHTML = onglets + `
+async function vEquipeAt(onglets) {
+  const av = await blocAValider();
+  $("#v-atelier").innerHTML = onglets + av + `
     <div class="duo" style="margin:0 0 10px"><button type="button" data-action="atpers">+ Ajouter une personne (atelier ou sous-traitance)</button></div>
     <div class="carte"><div class="tag">Tissu pris pour soi (usage personnel)</div>
       <p class="s">Quand une vendeuse envoie un tissu à l'atelier en « Usage personnel » et écrit le code de la personne (ex. NC), il est retenu sur ce qu'on lui doit.</p>
@@ -617,7 +635,7 @@ function vEquipeAt(onglets) {
         <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.nom)}${p.code ? ` <span class="s">(${esc(p.code)})</span>` : ""}</b><span class="s">${p.type === "sous_traitant" ? "Sous-traitance" : "Atelier"}${p.specialite ? " · " + esc(p.specialite) : ""}</span></div>
         <table style="margin-top:6px"><tr><td class="s">Dû au total</td><td class="r">${da(p.du)}</td><td class="s">Payé</td><td class="r">${da(p.paye)}</td></tr>
           ${Number(p.retenu) ? `<tr><td class="s">Tissu pris</td><td class="r">− ${da(p.retenu)}</td><td></td><td></td></tr>` : ""}</table>
-        <div>Reste à payer : <b class="${r > 0 ? "rouge" : "vert"}">${da(r)}</b>${p.salaire_mensuel ? ` <span class="s">· salaire ${da(p.salaire_mensuel)}/mois</span>` : ""}</div>
+        <div>Reste à payer : <b class="${r > 0 ? "rouge" : "vert"}">${da(r)}</b>${Number(p.a_valider) ? ` <span class="s">· <b>${p.a_valider} à valider</b></span>` : ""}${p.appli ? ` <span class="s">· a l'appli</span>` : ""}</div>
         ${p.dernier_paiement ? `<div class="s">Dernier paiement le ${esc(new Date(p.dernier_paiement + "T12:00:00").toLocaleDateString("fr-FR"))}</div>` : ""}</div>`; }).join("")
       : `<p class="vide">Personne pour l'instant. Ajoutez votre sœur, votre maman, les couturières et les sous-traitants (sder, perlage…).</p>`}`;
 }
@@ -639,7 +657,7 @@ function fenetrePersonne(p) {
 ACTIONS.atpdet = async (b) => {
   try {
     const D = await app("atelier_personne", { id: b.dataset.id }), P = D.personne;
-    const du = (D.travaux || []).reduce((s, t) => s + Number(t.montant), 0), pa = (D.paiements || []).reduce((s, t) => s + Number(t.montant), 0),
+    const du = (D.travaux || []).filter((t) => t.statut === "valide").reduce((s, t) => s + Number(t.montant), 0), pa = (D.paiements || []).reduce((s, t) => s + Number(t.montant), 0),
       re = (D.retenues || []).reduce((s, t) => s + Number(t.montant), 0);
     const mois = new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
     $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>${esc(P.nom)}${P.code ? " · " + esc(P.code) : ""}</h2>
@@ -649,15 +667,42 @@ ACTIONS.atpdet = async (b) => {
         <tr><td><b>Reste à payer</b></td><td class="r"><b class="${du - pa - re > 0 ? "rouge" : "vert"}">${da(du - pa - re)}</b></td></tr></table></div>
       <div class="duo">${P.salaire_mensuel ? `<button type="button" id="at-sal">+ Salaire de ${esc(mois)} (${da(P.salaire_mensuel)})</button>` : ""}
         <button type="button" id="at-du">+ Pièces faites</button><button type="button" class="p" id="at-pay">Payer</button></div>
-      <div class="tag" style="margin-top:10px">Ce qu'on lui doit</div>
-      <table>${(D.travaux || []).map((t) => `<tr><td>${esc(new Date(t.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(t.quoi)}${t.commande_no ? `<div class="s">Commande ${esc(t.commande_no)} · ${esc(t.cliente || "")}</div>` : ""}</td><td class="r">${da(t.montant)}</td></tr>`).join("") || `<tr><td class="s">Rien.</td></tr>`}</table>
+      <div class="tag" style="margin-top:10px">Sa grille de prix</div>
+      <table>${(D.grille || []).map((g) => `<tr><td>${esc(g.article)}</td><td class="r">${da(g.prix)} <button type="button" class="non" data-grsup="${g.id}" style="min-height:28px;font-size:12px">×</button></td></tr>`).join("") || `<tr><td class="s">Aucun prix. Ajoutez veste, pantalon, robe corset…</td></tr>`}</table>
+      <div class="duo"><button type="button" id="at-gr">+ Article et prix</button></div>
+      <div class="tag" style="margin-top:10px">Pièces faites</div>
+      <table>${(D.travaux || []).map((t) => `<tr${t.nature === "ajustement" ? ' style="opacity:.7"' : ""}><td>${esc(new Date(t.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(t.quoi)}${t.commande_no ? `<div class="s">Commande ${esc(t.commande_no)} · ${esc(t.cliente || "")}${t.commande_statut === "livree" ? " · livrée" : ""}</div>` : ""}${t.details && t.details.bobines ? `<div class="s">${esc(t.details.bobines)} bobine(s) de fetla${t.details.detail ? " · " + esc(t.details.detail) : ""}</div>` : ""}${t.statut === "a_valider" ? `<div class="s"><b>à valider</b> (onglet Équipe)</div>` : ""}</td><td class="r">${da(t.montant)}</td></tr>`).join("") || `<tr><td class="s">Rien.</td></tr>`}</table>
       ${(D.retenues || []).length ? `<div class="tag" style="margin-top:10px">Tissu pris pour elle (${PRIXPERSO === "vente" ? "prix de vente" : "prix d'achat"})</div>
       <table>${D.retenues.map((t) => `<tr><td>${esc(new Date(t.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(t.des || "")}<div class="s">${esc(t.qte)} ${esc(t.unite || "m")} · ${esc(nb(t.boutique))}${t.note ? " · « " + esc(t.note) + " »" : ""}</div></td><td class="r">− ${da(t.montant)}</td></tr>`).join("")}</table>` : ""}
       <div class="tag" style="margin-top:10px">Paiements</div>
       <table>${(D.paiements || []).map((x) => `<tr><td>${esc(new Date(x.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }))}<div class="s">${{ poche: "de ma poche", coffre: "du coffre", banque: "banque", carte: "carte", autre: "autre" }[x.paye_via] || esc(x.paye_via)}${x.note ? " · " + esc(x.note) : ""}</div></td>
         <td class="r">${da(x.montant)}<div><button type="button" class="non" data-annpay="${x.id}" style="min-height:28px;font-size:12px">Annuler</button></div></td></tr>`).join("") || `<tr><td class="s">Aucun paiement.</td></tr>`}</table>
+      <div class="tag" style="margin-top:10px">Son appli</div>
+      <p class="s">${D.appli && D.appli.active ? "Elle a l'appli : elle déclare ses travaux, vous validez." : "Elle n'a pas encore l'appli."}</p>
+      <div class="duo"><button type="button" id="at-acc">${D.appli && D.appli.active ? "Nouveau code d'activation" : "Lui donner l'appli"}</button>
+        <button type="button" class="non" id="at-zero">Remettre son solde à zéro</button></div>
       <div class="duo"><button type="button" id="at-mod">Modifier la fiche</button><button type="button" id="m-x" class="p">Fermer</button></div></div></div>`;
     const rouvrir = () => ACTIONS.atpdet(b);
+    $("#at-gr").onclick = () => fenetre("Article et prix · " + P.nom, `<label>Article</label><input id="m-lib" placeholder="Ex. veste karakou, pantalon, robe corset, badroun" required>
+      <label>Prix de la pièce (DA)</label><input id="m-mt" inputmode="decimal" required>`, async () => {
+        const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Prix invalide.");
+        await app("atelier_ecrire", { quoi: "grille", personne_id: P.id, article: $("#m-lib").value, prix: m }); setTimeout(rouvrir, 50); });
+    document.querySelectorAll("[data-grsup]").forEach((x) => x.onclick = async () => { try { await app("atelier_ecrire", { quoi: "grille", personne_id: P.id, id: x.dataset.grsup, supprimer: true }); rouvrir(); } catch (e) { dire(e); } });
+    $("#at-zero").onclick = async () => {
+      const s = Number(D.solde || 0);
+      if (!confirm(`Remettre le solde de ${P.nom} à zéro ? Aujourd'hui : ${da(s)} ${s >= 0 ? "dû à elle" : "d'avance prise"}. L'historique est gardé.`)) return;
+      try { await app("atelier_ecrire", { quoi: "zero", personne_id: P.id, note: "départ propre" }); rouvrir(); } catch (e) { dire(e); }
+    };
+    $("#at-acc").onclick = async () => {
+      try {
+        const r = await app("atelier_ecrire", { quoi: "acces", personne_id: P.id, reinitialiser: !!(D.appli && D.appli.active) });
+        $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Appli de ${esc(P.nom)}</h2>
+          <p>Lien : <b>${esc(r.lien)}</b></p><p>Code d'activation : <b style="font-size:22px;letter-spacing:2px">${esc(r.activation)}</b></p>
+          <p class="s">Valable une fois, 48 h. Elle ouvre le lien, tape ce code, puis choisit son propre code à 6 chiffres. Elle ne voit que ses travaux, ses prix et son solde.</p>
+          <div class="duo"><button id="m-x" class="p">Fermer</button></div></div></div>`;
+        $("#m-x").onclick = rouvrir;
+      } catch (e) { dire(e); }
+    };
     $("#m-x").onclick = () => { $("#modal").innerHTML = ""; vAtelier(); };
     $("#at-mod").onclick = () => fenetrePersonne(P);
     $("#at-du").onclick = () => fenetreTravail(null, rouvrir, P.id);
@@ -681,6 +726,74 @@ ACTIONS.atpdet = async (b) => {
     });
   } catch (e) { dire(e); }
 };
+
+/* ------------------------------------------------------------ ouvriere de l'atelier : sa page */
+let MOIAT = null;
+async function vAtelierMoi() {
+  MOIAT = await app("atelier_moi", {});
+  const M = MOIAT, s = Number(M.solde || 0);
+  $("#t-titre").textContent = da(s); $("#t-sous").textContent = s >= 0 ? "Ce que Selena vous doit" : "Avance à rattraper";
+  const ST = { a_valider: ["en attente de validation", ""], valide: ["validé", "vert"], refuse: ["refusé", "rouge"] };
+  $("#v-atelier_moi").innerHTML = `
+    <div class="duo" style="margin-bottom:12px"><button type="button" class="p" data-action="atdecl">+ Déclarer un travail</button></div>
+    ${(M.grille || []).length ? `<div class="carte"><div class="tag">Mes prix</div><table>${M.grille.map((g) => `<tr><td>${esc(g.article)}</td><td class="r">${da(g.prix)}</td></tr>`).join("")}</table></div>` : ""}
+    <div class="carte"><div class="tag">Mes travaux</div>
+      ${(M.travaux || []).length ? `<table>${M.travaux.map((t) => { const st = ST[t.statut] || [t.statut, ""];
+        return `<tr><td>${esc(new Date(t.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(t.quoi)}
+          ${t.commande_no ? `<div class="s">N° ${esc(t.commande_no)} · ${esc(t.cliente || "")}</div>` : ""}
+          <div class="s ${st[1]}">${esc(st[0])}${t.statut === "valide" && t.propose != null && Number(t.propose) !== Number(t.montant) ? " · prix corrigé (proposé " + da(t.propose) + ")" : ""}${t.note_direction ? " · " + esc(t.note_direction) : ""}</div></td>
+          <td class="r">${da(t.montant)}</td></tr>`; }).join("")}</table>` : `<p class="s">Rien pour l'instant.</p>`}</div>
+    ${(M.retenues || []).length ? `<div class="carte"><div class="tag">Tissu pris pour moi</div><table>${M.retenues.map((r) => `<tr><td>${esc(new Date(r.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(r.des || "")}<div class="s">${esc(r.qte)} ${esc(r.unite || "m")}</div></td><td class="r">− ${da(r.montant)}</td></tr>`).join("")}</table></div>` : ""}
+    <div class="carte"><div class="tag">Paiements reçus</div>
+      ${(M.paiements || []).length ? `<table>${M.paiements.map((x) => `<tr><td>${esc(new Date(x.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}</td><td class="r">${da(x.montant)}</td></tr>`).join("")}</table>` : `<p class="s">Aucun.</p>`}</div>`;
+}
+ACTIONS.atdecl = () => {
+  const M = MOIAT || {}, G = M.grille || [], T = M.tenues || [];
+  fenetre("Déclarer un travail", `
+    <label>Pour quelle tenue ?</label><select id="m-ten"><option value="">Sans tenue précise</option>${T.map((t) => `<option value="${esc(t.boutique)}|${esc(t.id)}">N° ${esc(t.no)} · ${esc(t.cliente || "")} · ${esc(t.designation || "")}</option>`).join("")}</select>
+    <label>Quel travail ?</label><select id="m-art">${G.map((g) => `<option value="${esc(g.article)}" data-p="${g.prix}">${esc(g.article)} · ${da(g.prix)}</option>`).join("")}<option value="">Autre travail (perlage, broderie chargée…)</option></select>
+    <div id="m-grille"><label>Nombre de pièces</label><input id="m-nb" inputmode="numeric" value="1"></div>
+    <div id="m-autre" class="cache">
+      <label>Décrivez le travail</label><input id="m-lib" placeholder="Ex. perlage veste karakou chargée">
+      <label>Bobines de fetla utilisées</label><input id="m-bob" inputmode="numeric" placeholder="Ex. 6">
+      <label>Détail (facultatif)</label><input id="m-det" placeholder="Ex. broderie devant + manches">
+      <label>Prix proposé pour la main d'œuvre (DA)</label><input id="m-pro" inputmode="decimal"></div>
+    <p class="s" id="m-tot"></p>
+    <p class="s">La direction vérifie, peut corriger le prix, puis valide : votre compte est alors mis à jour.</p>`, async () => {
+    const [boutique, id] = ($("#m-ten").value || "|").split("|"), art = $("#m-art").value;
+    await app("atelier_declarer", art ? { boutique: boutique || null, commande_id: id || null, article: art, nombre: $("#m-nb").value }
+      : { boutique: boutique || null, commande_id: id || null, libelle: $("#m-lib").value, propose: nombre($("#m-pro").value), bobines: $("#m-bob").value, detail: $("#m-det").value });
+  }, "Envoyer");
+  const maj = () => { const o = $("#m-art").selectedOptions[0], autre = !$("#m-art").value;
+    $("#m-autre").classList.toggle("cache", !autre); $("#m-grille").classList.toggle("cache", autre);
+    $("#m-tot").textContent = autre ? "" : "Total : " + da(Number(o.dataset.p) * Math.max(1, Math.round(nombre($("#m-nb").value) || 1))); };
+  $("#m-art").onchange = maj; $("#m-nb").oninput = maj; maj();
+};
+
+/* ------------------------------------------------------------ direction : validation, grille, zero, acces */
+async function blocAValider() {
+  let L = []; try { L = await app("atelier_a_valider", {}) || []; } catch (_) {}
+  if (!L.length) return "";
+  return `<div class="carte decider"><div class="tag">À valider · ${L.length}</div>${L.map((t) => `<div style="border-top:1px solid var(--line);padding:8px 0">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(t.personne)}</b><b>${da(t.propose != null ? t.propose : t.montant)}</b></div>
+      <div>${esc(t.quoi)}</div>
+      ${t.commande_no ? `<div class="s">N° ${esc(t.commande_no)} · ${esc(t.cliente || "")} · ${esc(t.designation || "")}</div>` : ""}
+      ${t.details && (t.details.bobines || t.details.detail) ? `<div class="s">${t.details.bobines ? esc(t.details.bobines) + " bobine(s) de fetla" : ""}${t.details.detail ? " · " + esc(t.details.detail) : ""}</div>` : ""}
+      ${t.details && t.details.grille ? `<div class="s">Prix de sa grille</div>` : `<div class="s">Prix proposé par elle</div>`}
+      <div class="duo"><button type="button" class="oui" data-atval="${t.id}|1">Valider</button><button type="button" data-atval="${t.id}|m">Changer le prix</button><button type="button" class="non" data-atval="${t.id}|0">Refuser</button></div></div>`).join("")}</div>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-atval]"); if (!b) return;
+  e.stopPropagation();
+  const [id, k] = b.dataset.atval.split("|");
+  if (k === "m") return fenetre("Changer le prix", `<label>Prix validé (DA)</label><input id="m-mt" inputmode="decimal" required>
+      <label>Note pour elle (facultatif)</label><input id="m-not" placeholder="Ex. perlage moins chargé que prévu">`, async () => {
+      const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Montant invalide.");
+      await app("atelier_ecrire", { quoi: "valider", id, ok: true, montant: m, note: $("#m-not").value });
+    }, "Valider à ce prix");
+  if (k === "0" && !confirm("Refuser ce travail ?")) return;
+  try { await app("atelier_ecrire", { quoi: "valider", id, ok: k === "1" }); await rafraichir(); } catch (er) { dire(er); }
+}, true);
 
 /* ------------------------------------------------------------ direction : bilan (caisses passees, inventaire) */
 let sousBilan = "caisses", bilanSale = false;
@@ -943,6 +1056,7 @@ ACTIONS.depmoh = () => fenetreDepense(false);
 /* ------------------------------------------------------------ reglages : notifications, acces */
 const TYPES_NOTIF = { direction: [["vente", "Chaque vente"], ["versement", "Versements sur commandes"], ["cloture", "Clôtures de caisse"], ["demande", "Demandes des vendeuses"], ["coffre", "Mouvements du coffre (maison)"], ["depense", "Dépenses de Mohammed"]],
   epouse: [], mohammed: [["depense", "Avances reçues"]] };
+TYPES_NOTIF.direction.push(["atelier", "Atelier : travaux à valider, tenues livrées"]);
 async function vReglages() {
   $("#t-titre").textContent = MOI.nom; $("#t-sous").textContent = "Réglages";
   const installee = window.navigator.standalone || matchMedia("(display-mode: standalone)").matches;
