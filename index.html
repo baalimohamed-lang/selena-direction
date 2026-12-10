@@ -78,7 +78,7 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 7h45</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 8h30</div>
 </form></div>
 
 <header class="tete"><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -89,6 +89,7 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <section class="vue" id="v-ventes"></section>
   <section class="vue" id="v-coffre"></section>
   <section class="vue" id="v-avance"></section>
+  <section class="vue" id="v-bilan"></section>
   <section class="vue" id="v-reglages"></section>
 </main>
 <nav id="nav"></nav>
@@ -213,7 +214,7 @@ document.addEventListener("visibilitychange", () => {
 
 /* ------------------------------------------------------------ navigation par role */
 const ONGLETS = {
-  direction: [["accueil", "Accueil"], ["tresor", "Trésorerie"], ["ventes", "Ventes"], ["reglages", "Réglages"]],
+  direction: [["accueil", "Accueil"], ["tresor", "Trésorerie"], ["ventes", "Ventes"], ["bilan", "Bilan"], ["reglages", "Réglages"]],
   epouse: [["coffre", "Coffre"], ["reglages", "Réglages"]],
   mohammed: [["avance", "Mes dépenses"], ["reglages", "Réglages"]],
 };
@@ -236,7 +237,7 @@ async function rafraichir() {
   if (!JETON || occupe || !vueActive) return;
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, coffre: vCoffre, avance: vAvance, reglages: vReglages }[vueActive])(); }
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, coffre: vCoffre, avance: vAvance, reglages: vReglages }[vueActive])(); }
   catch (e) { dire(e); }
   occupe = false;
 }
@@ -501,6 +502,216 @@ async function vVentes() {
         <div class="s" style="display:flex;justify-content:space-between;gap:8px"><span>Rouiba ${da(r.rouiba)} · Alger ${da(r.lyre)}</span>${e != null && r.mois !== aujourdhui().slice(0, 7) ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</div></div>`; }).join("")}
     <p class="s">Ventes + acomptes encaissés. Comparaisons détaillées et classement : appli complète, en attendant qu'ils arrivent ici.</p></div>`;
 }
+
+/* ------------------------------------------------------------ direction : bilan (caisses passees, inventaire) */
+let sousBilan = "caisses", bilanSale = false;
+const BQ = { rouiba: "Rouiba", lyre: "Alger" };
+let chB = { boutique: "rouiba", mois: (Number(aujourdhui().slice(0, 4)) - 1) + "-01" };
+let anInv = Number(aujourdhui().slice(0, 4));
+const champ = "font:inherit;font-size:16px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box";
+async function vBilan() {
+  if (bilanSale) return; // une saisie est en cours : on ne recharge pas sous les doigts
+  $("#t-titre").textContent = sousBilan === "caisses" ? "Caisses passées" : "Inventaire " + anInv;
+  $("#t-sous").textContent = sousBilan === "caisses" ? "Total de caisse par jour, pour comparer les années" : "Actif, passif et zakat";
+  const onglets = `<div class="duo" style="margin-bottom:12px"><button type="button" data-action="sousbilan" data-s="caisses" class="${sousBilan === "caisses" ? "p" : ""}">Caisses passées</button>
+    <button type="button" data-action="sousbilan" data-s="inventaire" class="${sousBilan === "inventaire" ? "p" : ""}">Inventaire de fin d'année</button></div>`;
+  if (sousBilan === "caisses") return vCaisses(onglets);
+  return vInventaire(onglets);
+}
+ACTIONS.sousbilan = (b) => { if (bilanSale && !confirm("Des montants ne sont pas enregistrés. Quitter quand même ?")) return; bilanSale = false; sousBilan = b.dataset.s; vBilan(); };
+
+/* --- caisses passees : un mois, jour par jour */
+async function vCaisses(onglets) {
+  const [M, A] = await Promise.all([app("caisse_hist_mois", { boutique: chB.boutique, mois: chB.mois + "-01" }), app("caisse_hist_annees", {})]);
+  const J = M.jours || [], dj = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" });
+  const totS = J.reduce((s, j) => s + (Number(j.saisi) || 0), 0), totN = J.reduce((s, j) => s + (Number(j.navette) || 0), 0);
+  const parMois = {}; (A || []).forEach((r) => { parMois[r.mois] = r; });
+  const annees = [...new Set((A || []).map((r) => r.mois.slice(0, 4)))].sort().reverse();
+  const pct = (a, b) => (b ? Math.round((a - b) / b * 100) : null);
+  $("#v-bilan").innerHTML = onglets + `
+    <div class="carte"><div class="tag">Saisir les caisses</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">
+        <select id="cb-b" style="${champ}">${Object.entries(BQ).map(([k, n]) => `<option value="${k}" ${k === chB.boutique ? "selected" : ""}>${n}</option>`).join("")}</select>
+        <input id="cb-m" type="month" value="${chB.mois}" max="${aujourdhui().slice(0, 7)}" style="${champ}"></div>
+      <div class="duo" style="margin:0 0 8px"><button type="button" data-action="cbmois" data-d="-1">◀ Mois précédent</button><button type="button" data-action="cbmois" data-d="1">Mois suivant ▶</button></div>
+      <p class="s">Tapez le total de caisse de chaque jour (laissez vide si fermé). En gris : ce que Navette connaît déjà pour ce jour.</p>
+      <table id="cb-t">${J.map((j) => `<tr><td style="white-space:nowrap">${esc(dj(j.jour))}</td>
+        <td><input data-jour="${j.jour}" inputmode="decimal" value="${j.saisi != null ? Math.round(j.saisi) : ""}" placeholder="—" style="${champ};text-align:right" ${j.jour > aujourdhui() ? "disabled" : ""}></td>
+        <td class="r s" style="white-space:nowrap">${j.navette != null ? da(j.navette) : ""}</td></tr>`).join("")}</table>
+      <div class="s" style="margin-top:8px">Total saisi : <b id="cb-tot">${da(totS)}</b>${totN ? ` · Navette : ${da(totN)}` : ""}</div>
+      <details style="margin-top:8px"><summary class="s">Coller une colonne (Excel, notes)</summary>
+        <p class="s">Un montant par ligne, à partir du 1er du mois. Une ligne vide = jour fermé.</p>
+        <textarea id="cb-coller" rows="6" style="width:100%;box-sizing:border-box;font:inherit"></textarea>
+        <div class="duo"><button type="button" data-action="cbcoller">Remplir le mois</button></div></details>
+      <div class="duo"><button type="button" class="p" data-action="cbenr">Enregistrer ${esc(nomMois(chB.mois))}</button></div>
+      <div class="s" id="cb-msg"></div></div>
+    <div class="carte"><div class="tag">Comparaison des années</div>
+      ${annees.length ? `<table><tr><td class="s">Mois</td>${annees.slice(0, 3).map((a) => `<td class="r s">${a}</td>`).join("")}<td class="r s">Évol.</td></tr>
+        ${["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"].map((m) => {
+          const v = annees.slice(0, 3).map((a) => parMois[a + "-" + m]);
+          if (!v.some(Boolean)) return "";
+          const e = v[0] && v[1] ? pct(Number(v[0].total), Number(v[1].total)) : null;
+          return `<tr><td>${esc(new Date("2000-" + m + "-15").toLocaleDateString("fr-FR", { month: "short" }))}</td>${v.map((x) => `<td class="r">${x ? da(x.total) : "—"}${x && x.jours_saisis < x.jours ? "" : ""}</td>`).join("")}
+            <td class="r">${e != null ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</td></tr>`; }).join("")}
+        <tr><td><b>Année</b></td>${annees.slice(0, 3).map((a) => `<td class="r"><b>${da((A || []).filter((r) => r.mois.startsWith(a)).reduce((s, r) => s + Number(r.total), 0))}</b></td>`).join("")}<td></td></tr></table>
+        <p class="s">Chaque jour compte la caisse saisie ici, sinon le chiffre de Navette. Évolution : ${esc(annees[0])} par rapport à ${esc(annees[1] || "—")}.</p>`
+        : `<p class="s">Rien encore. Commencez par saisir un mois ci-dessus.</p>`}</div>`;
+  $("#cb-b").onchange = (e) => { if (bilanSale && !confirm("Des montants ne sont pas enregistrés. Changer quand même ?")) { e.target.value = chB.boutique; return; } bilanSale = false; chB.boutique = e.target.value; vBilan(); };
+  $("#cb-m").onchange = (e) => { if (!e.target.value) return; if (bilanSale && !confirm("Des montants ne sont pas enregistrés. Changer quand même ?")) { e.target.value = chB.mois; return; } bilanSale = false; chB.mois = e.target.value; vBilan(); };
+  const majTot = () => { $("#cb-tot").textContent = da([...document.querySelectorAll("#cb-t input")].reduce((s, i) => s + (nombre(i.value) || 0), 0)); };
+  document.querySelectorAll("#cb-t input").forEach((i) => i.addEventListener("input", () => { bilanSale = true; majTot(); }));
+}
+ACTIONS.cbmois = (b) => {
+  if (bilanSale && !confirm("Des montants ne sont pas enregistrés. Changer quand même ?")) return;
+  const d = new Date(chB.mois + "-15T12:00:00"); d.setMonth(d.getMonth() + Number(b.dataset.d));
+  const m = d.toISOString().slice(0, 7); if (m > aujourdhui().slice(0, 7)) return;
+  bilanSale = false; chB.mois = m; vBilan();
+};
+ACTIONS.cbcoller = () => {
+  const l = $("#cb-coller").value.replace(/\r/g, "").split("\n"); const ins = [...document.querySelectorAll("#cb-t input:not([disabled])")];
+  if (l.length && l[l.length - 1] === "") l.pop();
+  ins.forEach((i, k) => { if (k < l.length) i.value = l[k].replace(/[^\d,.]/g, ""); });
+  bilanSale = true; ins[0] && ins[0].dispatchEvent(new Event("input"));
+};
+ACTIONS.cbenr = async (b) => {
+  b.disabled = true;
+  try {
+    const lignes = [...document.querySelectorAll("#cb-t input:not([disabled])")].map((i) => ({ boutique: chB.boutique, date: i.dataset.jour, montant: i.value.trim() }));
+    for (const l of lignes) if (l.montant && !(nombre(l.montant) >= 0)) throw new Error("Montant invalide le " + l.date + ".");
+    await app("caisse_hist_ecrire", { lignes });
+    bilanSale = false; await vBilan(); $("#cb-msg").textContent = "Enregistré.";
+  } catch (e) { dire(e); }
+  b.disabled = false;
+};
+
+/* --- inventaire de fin d'annee */
+const RUB = {
+  actif: [["banque", "Banque (comptes)", true], ["caisses", "Caisses des boutiques (fond, enveloppes)", true], ["or", "Or, devises, argent placé", true],
+          ["route", "Marchandise en route / chez le transitaire", true], ["creance", "On me doit (prêts, créances)", true],
+          ["avance_four", "Avances versées aux fournisseurs", true], ["materiel", "Matériel, mobilier, machines, voiture pro", false], ["autre", "Autre", true]],
+  passif: [["salaires", "Salaires dus", true], ["loyers", "Loyers dus", true], ["impots", "Impôts, CASNOS dus", true],
+           ["dette", "Dettes (prêts, famille)", true], ["autre", "Autre", true]],
+};
+let INV = null;
+async function vInventaire(onglets) {
+  INV = await app("inventaire", { annee: anInv });
+  const I = INV, R = I.reglages || {}, base = R.base_stock || "achat", pv = Number(R.pct_vente || 60), taux = Number(R.taux_zakat || 2.5);
+  const st = I.stock || [], sv = (b) => (b === "vente" ? "vente" : "achat_total");
+  const valStock = (s, b = base) => (b === "pourcentage" ? Number(s.vente) * pv / 100 : Number(s[sv(b)]));
+  const lg = I.lignes || [], man = (c) => lg.filter((l) => l.cote === c);
+  const avance = Number((I.avance_mohammed || {}).en_main || 0);
+  const autoA = [...st.map((s) => ({ lib: "Stock " + BQ[s.boutique], val: valStock(s), z: true, d: `${s.lignes} articles · prix d'achat connu ${da(s.achat_connu)}${s.sans_prix ? `, ${s.sans_prix} sans prix estimés à ${da(s.achat_estime)}` : ""} · valeur de vente ${da(s.vente)}` })),
+    { lib: "Coffre (maison)", val: Number(I.coffre || 0), z: true }, { lib: "Avance chez Mohammed", val: avance, z: true },
+    { lib: "Clientes : reste à payer sur commandes", val: Number(I.creances_clientes || 0), z: true, d: `${I.nb_commandes} commandes en cours` }];
+  const autoP = [{ lib: "Fournisseurs : reste à payer (DA)", val: Number(I.dettes_fournisseurs || 0), z: true },
+    { lib: "Acomptes reçus des clientes (marchandise encore due)", val: Number(I.acomptes_recus || 0), z: true, d: "Argent déjà encaissé pour des commandes pas encore livrées" }];
+  const tA = autoA.reduce((s, x) => s + x.val, 0) + man("actif").reduce((s, l) => s + Number(l.montant), 0);
+  const tP = autoP.reduce((s, x) => s + x.val, 0) + man("passif").reduce((s, l) => s + Number(l.montant), 0);
+  const assiette = (b) => autoA.reduce((s, x, k) => s + (k < st.length ? valStock(st[k], b) : x.val), 0) + man("actif").filter((l) => l.zakat).reduce((s, l) => s + Number(l.montant), 0)
+    - autoP.reduce((s, x) => s + x.val, 0) - man("passif").filter((l) => l.zakat).reduce((s, l) => s + Number(l.montant), 0);
+  const nisab = R.prix_or_gramme ? 85 * Number(R.prix_or_gramme) : null;
+  const ligneAuto = (x) => `<tr><td>${esc(x.lib)}${x.d ? `<div class="s">${esc(x.d)}</div>` : ""}</td><td class="r">${da(x.val)}</td></tr>`;
+  const ligneMan = (l) => `<tr><td>${esc(l.libelle)}<div class="s">${esc((RUB[l.cote].find((r) => r[0] === l.rubrique) || [, l.rubrique])[1])}${l.zakat ? "" : " · hors zakat"}${l.note ? " · " + esc(l.note) : ""}</div></td>
+    <td class="r">${da(l.montant)}<div><button type="button" data-action="invmod" data-id="${l.id}" style="min-height:30px;font-size:13px">Modifier</button></div></td></tr>`;
+  const zk = (b, nom) => { const a = assiette(b); const due = nisab != null && a >= nisab; return `<tr${b === base ? ' style="font-weight:700"' : ""}><td>${nom}</td><td class="r">${da(a)}</td><td class="r">${nisab == null ? "?" : due ? da(a * taux / 100) : "0 (sous le nisab)"}</td></tr>`; };
+  $("#v-bilan").innerHTML = onglets + `
+    <div class="carte"><div class="tag">Réglages de l'inventaire</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+        <label class="s">Année<select id="iv-an" style="${champ}">${[anInv + 1, anInv, anInv - 1, anInv - 2].filter((a) => a <= Number(aujourdhui().slice(0, 4))).map((a) => `<option ${a === anInv ? "selected" : ""}>${a}</option>`).join("")}</select></label>
+        <label class="s">Date de l'inventaire<input id="iv-date" type="date" value="${esc(R.date_inventaire || anInv + "-12-31")}" style="${champ}"></label>
+        <label class="s">Prix de l'or 24 carats (DA le gramme)<input id="iv-or" inputmode="decimal" value="${R.prix_or_gramme != null ? Math.round(R.prix_or_gramme) : ""}" placeholder="à saisir" style="${champ}"></label>
+        <label class="s">Taux de zakat (%)<input id="iv-taux" inputmode="decimal" value="${taux}" style="${champ}"></label>
+        <label class="s" style="grid-column:1/-1">Valeur du stock retenue<select id="iv-base" style="${champ}">
+          <option value="achat" ${base === "achat" ? "selected" : ""}>Prix d'achat (coût)</option>
+          <option value="vente" ${base === "vente" ? "selected" : ""}>Prix de vente en boutique</option>
+          <option value="pourcentage" ${base === "pourcentage" ? "selected" : ""}>Pourcentage du prix de vente (prix de revente rapide)</option></select></label>
+        ${base === "pourcentage" ? `<label class="s">Pourcentage<input id="iv-pct" inputmode="decimal" value="${pv}" style="${champ}"></label>` : ""}
+      </div>
+      <div class="duo"><button type="button" data-action="invregl">Enregistrer les réglages</button></div>
+      <p class="s">Prix d'achat manquants : repris du même code dans l'autre boutique, sinon estimés à ${Math.round(Number(I.ratio_achat || 0.4) * 100)} % du prix de vente.</p></div>
+
+    <div class="carte"><div class="tag">Actif · ce que Selena possède · ${da(tA)}</div>
+      <table>${autoA.map(ligneAuto).join("")}${man("actif").map(ligneMan).join("")}</table>
+      <div class="duo"><button type="button" data-action="invaj" data-cote="actif">+ Ajouter (banque, or, matériel…)</button></div></div>
+
+    <div class="carte"><div class="tag">Passif · ce que Selena doit · ${da(tP)}</div>
+      <table>${autoP.map(ligneAuto).join("")}${man("passif").map(ligneMan).join("")}</table>
+      ${(I.dettes_fournisseurs_devises || []).length ? `<p class="s">Dettes en devises (non comptées ici) : ${I.dettes_fournisseurs_devises.map((d) => `${esc(d.nom)} ${Math.round(d.reste)} ${esc(d.devise)}`).join(" · ")}. Ajoutez-les converties en DA avec « + Ajouter ».</p>` : ""}
+      <div class="duo"><button type="button" data-action="invaj" data-cote="passif">+ Ajouter (salaires, loyers, dettes…)</button></div></div>
+
+    <div class="carte"><div class="tag">Situation nette</div>
+      <div class="grand">${da(tA - tP)}</div><p class="s">Actif ${da(tA)} − passif ${da(tP)}.</p></div>
+
+    <div class="carte"><div class="tag">Zakat</div>
+      <p class="s">Assiette = stock + coffre + avance + créances + lignes « zakat » de l'actif − dettes à payer. Le matériel n'est pas compté.</p>
+      <p>Nisab (85 g d'or) : <b>${nisab != null ? da(nisab) : "saisissez le prix de l'or"}</b></p>
+      <table><tr><td class="s">Stock compté au</td><td class="r s">Assiette</td><td class="r s">Zakat ${taux} %</td></tr>
+        ${zk("achat", "Prix d'achat")}${zk("vente", "Prix de vente")}${zk("pourcentage", pv + " % du prix de vente")}</table>
+      <p class="s">La ligne en gras est celle retenue dans les réglages. La façon de compter le stock varie selon les avis : à confirmer avec votre cheikh.</p></div>
+
+    <div class="carte"><div class="tag">Résultat de l'année ${anInv}</div>
+      <table><tr><td>Chiffre d'affaires (caisses)</td><td class="r">${da(I.ca_annee)}</td></tr>
+        <tr><td>Dépenses Selena enregistrées</td><td class="r">− ${da(I.depenses_selena)}</td></tr>
+        <tr><td>Dépenses Maison</td><td class="r s">${da(I.depenses_maison)}</td></tr></table>
+      <p class="s">Le chiffre d'affaires compte les caisses saisies dans « Caisses passées », sinon Navette. Les dépenses ne comptent que ce qui est saisi dans la trésorerie.</p></div>
+
+    <div class="carte"><div class="tag">Figer l'inventaire</div>
+      <p class="s">Enregistre une photo de cet inventaire à cette date, pour le comparer l'année prochaine. Le stock, lui, continue de bouger.</p>
+      <div class="duo"><button type="button" class="p" data-action="invfiger">Figer l'inventaire ${anInv}</button></div>
+      ${(I.figes || []).map((f) => `<div class="s" style="margin-top:6px">Figé le ${esc(new Date(f.le).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }))} <button type="button" data-action="invvoir" data-id="${f.id}" style="min-height:30px;font-size:13px">Voir</button></div>`).join("")}</div>`;
+  $("#iv-an").onchange = (e) => { anInv = Number(e.target.value); vBilan(); };
+  $("#iv-base").onchange = async (e) => { try { await app("inventaire_ecrire", { annee: anInv, quoi: "reglages", base_stock: e.target.value }); vBilan(); } catch (er) { dire(er); } };
+  INV.__resume = { actif: [...autoA.map((x) => [x.lib, x.val]), ...man("actif").map((l) => [l.libelle, Number(l.montant)])],
+    passif: [...autoP.map((x) => [x.lib, x.val]), ...man("passif").map((l) => [l.libelle, Number(l.montant)])],
+    total_actif: tA, total_passif: tP, net: tA - tP, base, assiette: assiette(base), nisab, taux, zakat: nisab != null && assiette(base) >= nisab ? assiette(base) * taux / 100 : 0,
+    prix_or: R.prix_or_gramme, ca: I.ca_annee, depenses_selena: I.depenses_selena };
+}
+ACTIONS.invregl = async (b) => {
+  b.disabled = true;
+  try {
+    await app("inventaire_ecrire", { annee: anInv, quoi: "reglages", date_inventaire: $("#iv-date").value, prix_or_gramme: $("#iv-or").value.replace(/\s/g, ""),
+      taux_zakat: $("#iv-taux").value.replace(",", "."), base_stock: $("#iv-base").value, pct_vente: $("#iv-pct") ? $("#iv-pct").value.replace(",", ".") : "" });
+    await vBilan();
+  } catch (e) { dire(e); }
+  b.disabled = false;
+};
+function fenetreLigneInv(cote, l) {
+  fenetre(l ? "Modifier la ligne" : (cote === "actif" ? "Ajouter à l'actif" : "Ajouter au passif"), `
+    <label>Rubrique</label><select id="m-rub">${RUB[cote].map(([k, n, z]) => `<option value="${k}" data-z="${z ? 1 : 0}" ${l && l.rubrique === k ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+    <label>Libellé</label><input id="m-lib" value="${l ? esc(l.libelle) : ""}" placeholder="${cote === "actif" ? "Ex. Compte AGB, machine à coudre" : "Ex. Salaire Sanaa décembre"}" required>
+    <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" value="${l ? Math.round(l.montant) : ""}" required>
+    <label><input type="checkbox" id="m-zk" ${!l || l.zakat ? "checked" : ""} style="width:auto;min-height:0"> ${cote === "actif" ? "Compte dans la zakat" : "Se déduit de la zakat (dette à payer dans l'année)"}</label>
+    <label>Note (facultatif)</label><input id="m-not" value="${l && l.note ? esc(l.note) : ""}">
+    ${l ? `<div class="duo"><button type="button" class="non" id="m-sup">Supprimer cette ligne</button></div>` : ""}`, async () => {
+    const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Montant invalide.");
+    await app("inventaire_ecrire", { annee: anInv, quoi: "ligne", id: l ? l.id : null, cote, rubrique: $("#m-rub").value, libelle: $("#m-lib").value, montant: m, zakat: $("#m-zk").checked, note: $("#m-not").value });
+  });
+  $("#m-rub").onchange = (e) => { $("#m-zk").checked = e.target.selectedOptions[0].dataset.z === "1"; };
+  if (!l) $("#m-rub").dispatchEvent(new Event("change"));
+  if (l) $("#m-sup").onclick = async () => { if (!confirm("Supprimer « " + l.libelle + " » ?")) return; try { await app("inventaire_ecrire", { annee: anInv, quoi: "supprimer", id: l.id }); $("#modal").innerHTML = ""; vBilan(); } catch (e) { dire(e); } };
+}
+ACTIONS.invaj = (b) => fenetreLigneInv(b.dataset.cote, null);
+ACTIONS.invmod = (b) => { const l = (INV.lignes || []).find((x) => String(x.id) === b.dataset.id); if (l) fenetreLigneInv(l.cote, l); };
+ACTIONS.invfiger = async (b) => {
+  if (!confirm("Figer l'inventaire " + anInv + " tel qu'il est maintenant ?")) return;
+  b.disabled = true;
+  try { await app("inventaire_ecrire", { annee: anInv, quoi: "figer", contenu: { ...INV.__resume, annee: anInv, date: $("#iv-date").value } }); await vBilan(); }
+  catch (e) { dire(e); }
+  b.disabled = false;
+};
+ACTIONS.invvoir = async (b) => {
+  try {
+    const c = await app("inventaire_ecrire", { annee: anInv, quoi: "fige", id: b.dataset.id });
+    $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Inventaire ${esc(c.annee)} figé</h2>
+      <p class="s">Date de l'inventaire : ${esc(c.date || "")}</p>
+      <div class="tag">Actif · ${da(c.total_actif)}</div><table>${(c.actif || []).map(([n, v]) => `<tr><td>${esc(n)}</td><td class="r">${da(v)}</td></tr>`).join("")}</table>
+      <div class="tag" style="margin-top:10px">Passif · ${da(c.total_passif)}</div><table>${(c.passif || []).map(([n, v]) => `<tr><td>${esc(n)}</td><td class="r">${da(v)}</td></tr>`).join("")}</table>
+      <p><b>Situation nette : ${da(c.net)}</b></p>
+      <p>Zakat (${esc(c.taux)} %, stock au ${c.base === "vente" ? "prix de vente" : c.base === "pourcentage" ? "pourcentage du prix de vente" : "prix d'achat"}) : <b>${da(c.zakat)}</b> · assiette ${da(c.assiette)} · nisab ${c.nisab != null ? da(c.nisab) : "?"}</p>
+      <div class="duo"><button id="m-x" class="p">Fermer</button></div></div></div>`;
+    $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
+  } catch (e) { dire(e); }
+};
 
 /* ------------------------------------------------------------ epouse : coffre */
 async function vCoffre() {
