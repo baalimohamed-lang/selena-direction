@@ -39,7 +39,12 @@ input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);bo
 textarea{padding:10px 12px;min-height:70px}
 label{display:block;font-size:13.5px;color:var(--soft);margin:10px 0 4px}
 .tete{background:var(--plum);color:#fbf3fb;padding:calc(14px + env(safe-area-inset-top)) 18px 18px}
-.tete .s{color:#fbf3fb;opacity:.8}
+.tete .s{color:#fbf3fb;opacity:.8}.tete{position:relative}
+#cloche{position:absolute;z-index:2;right:12px;top:calc(10px + env(safe-area-inset-top));min-height:44px;width:44px;padding:0;border-radius:50%;background:rgba(255,255,255,.14);border:0;font-size:20px;color:#fff}
+#cloche-n{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:var(--cu);color:#fff;font-size:12px;font-weight:700;line-height:20px;padding:0 5px;border:2px solid var(--plum)}
+.notif{display:flex;gap:10px;width:100%;text-align:left;padding:12px;margin:0 0 8px;border-radius:14px;min-height:0;align-items:flex-start}
+.notif.nl{border-color:var(--plum);background:#faf3fa}.notif .pt{width:9px;height:9px;border-radius:50%;background:var(--cu);margin-top:7px;flex:none}.notif.lu .pt{background:transparent}
+.notif .ic{font-size:20px;flex:none}.notif .tx{flex:1;display:flex;flex-direction:column;gap:2px}.notif .va{font-size:13px;color:var(--plum);font-weight:600;white-space:nowrap;align-self:center}
 .tete h1{font-size:30px;margin-top:4px}
 main{padding:14px 16px;max-width:720px;margin:0 auto}
 .carte{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px}
@@ -66,6 +71,32 @@ nav button.on{color:var(--plum);font-weight:700}
 .modal .boite{background:var(--card);width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .vert{color:var(--ok)}.rouge{color:var(--red)}
 img.photo{width:100%;border-radius:12px;margin-top:8px}
+.solde{background:linear-gradient(135deg,var(--plum),#7a3d7d);color:#fbf3fb;border-radius:20px;padding:18px 20px;margin:0 0 12px}
+.solde .s{color:#fbf3fb;opacity:.85}.solde-n{font-family:Georgia,serif;font-size:38px;font-weight:600;line-height:1.15;margin:2px 0}
+.solde-n.rouge{color:#ffd2cc}
+button.geant{width:100%;min-height:60px;font-size:18px;border-radius:16px;margin:0 0 14px;box-shadow:0 6px 16px rgba(91,42,94,.25)}
+.ligne{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.ligne:first-of-type{border-top:0}
+.ligne-g{flex:1}.ligne-d{text-align:right;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:20px;padding:2px 10px;background:var(--line);color:var(--soft)}
+.pill.att{background:#fbecd9;color:#9a5a12}.pill.ok{background:#e1f0e6;color:var(--ok)}.pill.ko{background:#fde8e4;color:var(--red)}
+.pas-a-pas{min-height:70vh}.pas-tete{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px;margin-bottom:6px}.pas-tete h2{text-align:center;margin:0}
+button.rond{min-height:44px;width:44px;padding:0;border-radius:50%;font-size:22px;line-height:1}
+.tenue{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px;margin:8px 0;border-radius:14px;min-height:64px}
+.tenue-n{font-weight:700;color:var(--plum);white-space:nowrap;padding-top:1px}.tenue-c{display:flex;flex-direction:column;flex:1}
+.faits{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.faits i{font-style:normal;font-size:12px;background:var(--bg);border-radius:10px;padding:1px 8px;color:var(--soft)}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+.tuile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;min-height:72px;padding:10px 12px;border-radius:14px;gap:2px}
+.tuile span{font-size:14px;color:var(--cu);font-weight:600}.tuile:disabled{opacity:.45}.tuile:disabled span{color:var(--soft)}
+.tuile.neuve{border-style:dashed;border-color:var(--plum)}.tuile.neuve b{color:var(--plum)}.tuile.neuve span{color:var(--soft);font-weight:400}
+.prix-fixe{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:14px;padding:12px 14px;margin:10px 0}.prix-fixe b{font-size:20px;color:var(--cu)}
+.pas{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.pas>div{display:flex;align-items:center;gap:14px}.pas b{min-width:28px;text-align:center;font-size:20px}
+.bascule{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;margin:14px 0 4px}.bascule input{width:22px;min-height:22px;margin-top:2px;accent-color:var(--plum)}
+.total-barre{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-top:1px solid var(--line);padding:12px 0 0;margin-top:16px}
+.total-barre>div{display:flex;flex-direction:column}.total-barre b{font-family:Georgia,serif;font-size:26px;color:var(--plum)}.total-barre button{min-width:140px;min-height:52px;font-size:17px}
+.coche{width:64px;height:64px;border-radius:50%;background:var(--ok);color:#fff;font-size:34px;line-height:64px;margin:8px auto}
+.aval{border-top:1px solid var(--line);padding:12px 0}.aval-t{display:flex;gap:10px;align-items:center}.aval-m{font-size:18px}
+.ava{width:38px;height:38px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
+.aval-c{margin:8px 0 0 48px}.aval-b{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:10px}.aval-b button{padding:0 8px}
 </style></head><body>
 
 <div class="ecran" id="verrou"><form class="boite" id="f-code" autocomplete="off">
@@ -81,10 +112,10 @@ img.photo{width:100%;border-radius:12px;margin-top:8px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 12h30</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 13h45</div>
 </form></div>
 
-<header class="tete"><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
+<header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
 <main>
   <div id="erreur"></div>
   <section class="vue" id="v-accueil"></section>
@@ -208,7 +239,7 @@ function verrouiller(texte) {
   if (JETON) rpc("app_deconnexion", { j: JETON }).catch(() => {});
   JETON = null; MOI = null;
   document.querySelectorAll(".vue").forEach((v) => { v.innerHTML = ""; });
-  $("#modal").innerHTML = ""; $("#nav").innerHTML = "";
+  $("#modal").innerHTML = ""; $("#nav").innerHTML = ""; $("#cloche").classList.add("cache");
   $("#verrou").classList.remove("cache");
   preparerVerrou().then(() => { if (texte) $("#v-msg").textContent = texte; });
 }
@@ -229,6 +260,7 @@ function demarrer() {
   const o = ONGLETS[MOI.personne] || (/^at\d+$/.test(MOI.personne) ? [["atelier_moi", "Mon atelier"], ["reglages", "Réglages"]] : []);
   $("#nav").innerHTML = o.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join("");
   montrer(o[0][0]);
+  if (NOTIF_A_OUVRIR) { NOTIF_A_OUVRIR = false; history.replaceState(null, "", location.pathname + location.search); setTimeout(ouvrirNotifs, 400); }
 }
 $("#nav").onclick = (e) => { const b = e.target.closest("button"); if (b) montrer(b.dataset.v); };
 function montrer(v) {
@@ -243,11 +275,53 @@ async function rafraichir() {
   if (!JETON || occupe || !vueActive) return;
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  majCloche();
   try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages }[vueActive])(); }
   catch (e) { dire(e); }
   occupe = false;
 }
 setInterval(() => { if (!document.hidden) rafraichir(); }, 90000);
+
+/* ------------------------------------------------------------ cloche : toutes les notifications restent ici */
+const NOTIF_VUE = { vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
+const NOTIF_IC = { vente: "🛍️", versement: "💵", cloture: "🔒", depense: "🧾", coffre: "🏠", atelier: "🧵", demande: "📝", avance: "💼" };
+let NOTIFS = { non_lues: 0, liste: [] };
+async function majCloche() {
+  if (!JETON) return;
+  $("#cloche").classList.remove("cache");
+  try { NOTIFS = await app("notifs", {}) || NOTIFS; } catch (_) { return; }
+  const n = Number(NOTIFS.non_lues || 0);
+  $("#cloche-n").textContent = n > 99 ? "99+" : n; $("#cloche-n").classList.toggle("cache", !n);
+}
+function vuePourNotif(type) {
+  const v = MOI && /^at\d+$/.test(MOI.personne) ? "atelier_moi" : MOI && MOI.personne === "epouse" ? "coffre" : MOI && MOI.personne === "mohammed" ? "avance" : NOTIF_VUE[type];
+  return v && document.querySelector(`#nav button[data-v="${v}"]`) ? v : null;
+}
+async function ouvrirNotifs() {
+  await majCloche();
+  const L = NOTIFS.liste || [];
+  const quand = (d) => { const m = (Date.now() - new Date(d)) / 6e4;
+    return m < 1 ? "à l'instant" : m < 60 ? `il y a ${Math.round(m)} min` : m < 24 * 60 && new Date(d).toDateString() === new Date().toDateString() ? "aujourd'hui " + new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+      : new Date(d).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+  $("#modal").innerHTML = `<div class="modal"><div class="boite pas-a-pas">
+    <div class="pas-tete"><span></span><h2>Notifications</h2><button type="button" class="rond" id="n-x" aria-label="Fermer">×</button></div>
+    ${L.some((n) => !n.lu) ? `<div class="duo" style="margin:0 0 10px"><button type="button" id="n-tout">Tout marquer comme lu</button></div>` : ""}
+    ${L.length ? L.map((n) => { const v = vuePourNotif(n.type);
+      return `<button type="button" class="notif ${n.lu ? "lu" : "nl"}" data-n="${n.id}" data-v="${v || ""}"><span class="pt"></span><span class="ic">${NOTIF_IC[n.type] || "🔔"}</span>
+        <span class="tx"><b>${esc(n.titre || "")}</b><span>${esc(n.corps || "")}</span><span class="s">${esc(quand(n.le))}</span></span>${v ? `<span class="va">Voir ›</span>` : ""}</button>`; }).join("")
+      : `<p class="vide">Aucune notification pour l'instant. Elles s'afficheront ici, même si vous les manquez sur le téléphone.</p>`}</div></div>`;
+  $("#n-x").onclick = () => { $("#modal").innerHTML = ""; };
+  if ($("#n-tout")) $("#n-tout").onclick = async () => { try { await app("notifs_lu", {}); } catch (_) {} ouvrirNotifs(); };
+  document.querySelectorAll("[data-n]").forEach((b) => b.onclick = async () => {
+    try { await app("notifs_lu", { id: b.dataset.n }); } catch (_) {}
+    $("#modal").innerHTML = "";
+    if (b.dataset.v) montrer(b.dataset.v); else majCloche();
+  });
+}
+$("#cloche").onclick = ouvrirNotifs;
+/* Toucher une notification du telephone ouvre la liste dans l'appli. */
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.notifs && JETON) ouvrirNotifs(); });
+let NOTIF_A_OUVRIR = location.hash === "#notifs";
 
 /* ------------------------------------------------------------ fenetres de saisie */
 function fenetre(titre, html, onOk, bouton = "Enregistrer") {
@@ -613,19 +687,19 @@ async function fenetreTravail(cmd, apres, personneId) {
   /* Sa grille de prix : un clic remplit le travail et le prix. */
   const grille = async () => {
     $("#m-grz").innerHTML = "";
-    try { const D = await app("atelier_personne", { id: $("#m-pers").value }); const G = D.grille || [];
-      if (G.length) $("#m-grz").innerHTML = `<label>Sa grille</label><div style="margin-bottom:4px">${G.map((g) => `<button type="button" class="petit" data-gr="${esc(g.article)}|${g.prix}" style="margin:2px 4px 2px 0;min-height:34px">${esc(g.article)} · ${da(g.prix)}</button>`).join("")}</div>`;
+    try { const G = await app("atelier_articles", {}) || [];
+      if (G.length) $("#m-grz").innerHTML = `<label>Prix de l'atelier</label><div style="margin-bottom:4px">${G.map((g) => `<button type="button" class="petit" data-gr="${esc(g.article)}|${g.prix}" style="margin:2px 4px 2px 0;min-height:34px">${esc(g.article)} · ${da(g.prix)}</button>`).join("")}</div>`;
     } catch (_) {}
   };
   $("#m-grz").onclick = (e) => { const b = e.target.closest("[data-gr]"); if (!b) return; const [a, p] = b.dataset.gr.split("|"); $("#m-lib").value = a; $("#m-pu").value = p; maj(); };
-  $("#m-pers").addEventListener("change", grille); grille();
+  grille();
   $("#m-nb").addEventListener("input", maj); $("#m-pu").addEventListener("input", maj);
 }
 
 /* Equipe : qui travaille pour l'atelier, ce qu'on lui doit, ce qu'on lui a paye. */
 async function vEquipeAt(onglets) {
-  const av = await blocAValider();
-  $("#v-atelier").innerHTML = onglets + av + `
+  const [av, ar] = await Promise.all([blocAValider(), blocArticles()]);
+  $("#v-atelier").innerHTML = onglets + av + ar + `
     <div class="duo" style="margin:0 0 10px"><button type="button" data-action="atpers">+ Ajouter une personne (atelier ou sous-traitance)</button></div>
     <div class="carte"><div class="tag">Tissu pris pour soi (usage personnel)</div>
       <p class="s">Quand une vendeuse envoie un tissu à l'atelier en « Usage personnel » et écrit le code de la personne (ex. NC), il est retenu sur ce qu'on lui doit.</p>
@@ -667,9 +741,6 @@ ACTIONS.atpdet = async (b) => {
         <tr><td><b>Reste à payer</b></td><td class="r"><b class="${du - pa - re > 0 ? "rouge" : "vert"}">${da(du - pa - re)}</b></td></tr></table></div>
       <div class="duo">${P.salaire_mensuel ? `<button type="button" id="at-sal">+ Salaire de ${esc(mois)} (${da(P.salaire_mensuel)})</button>` : ""}
         <button type="button" id="at-du">+ Pièces faites</button><button type="button" class="p" id="at-pay">Payer</button></div>
-      <div class="tag" style="margin-top:10px">Sa grille de prix</div>
-      <table>${(D.grille || []).map((g) => `<tr><td>${esc(g.article)}</td><td class="r">${da(g.prix)} <button type="button" class="non" data-grsup="${g.id}" style="min-height:28px;font-size:12px">×</button></td></tr>`).join("") || `<tr><td class="s">Aucun prix. Ajoutez veste, pantalon, robe corset…</td></tr>`}</table>
-      <div class="duo"><button type="button" id="at-gr">+ Article et prix</button></div>
       <div class="tag" style="margin-top:10px">Pièces faites</div>
       <table>${(D.travaux || []).map((t) => `<tr${t.nature === "ajustement" ? ' style="opacity:.7"' : ""}><td>${esc(new Date(t.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(t.quoi)}${t.commande_no ? `<div class="s">Commande ${esc(t.commande_no)} · ${esc(t.cliente || "")}${t.commande_statut === "livree" ? " · livrée" : ""}</div>` : ""}${t.details && t.details.bobines ? `<div class="s">${esc(t.details.bobines)} bobine(s) de fetla${t.details.detail ? " · " + esc(t.details.detail) : ""}</div>` : ""}${t.statut === "a_valider" ? `<div class="s"><b>à valider</b> (onglet Équipe)</div>` : ""}</td><td class="r">${da(t.montant)}</td></tr>`).join("") || `<tr><td class="s">Rien.</td></tr>`}</table>
       ${(D.retenues || []).length ? `<div class="tag" style="margin-top:10px">Tissu pris pour elle (${PRIXPERSO === "vente" ? "prix de vente" : "prix d'achat"})</div>
@@ -683,11 +754,6 @@ ACTIONS.atpdet = async (b) => {
         <button type="button" class="non" id="at-zero">Remettre son solde à zéro</button></div>
       <div class="duo"><button type="button" id="at-mod">Modifier la fiche</button><button type="button" id="m-x" class="p">Fermer</button></div></div></div>`;
     const rouvrir = () => ACTIONS.atpdet(b);
-    $("#at-gr").onclick = () => fenetre("Article et prix · " + P.nom, `<label>Article</label><input id="m-lib" placeholder="Ex. veste karakou, pantalon, robe corset, badroun" required>
-      <label>Prix de la pièce (DA)</label><input id="m-mt" inputmode="decimal" required>`, async () => {
-        const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Prix invalide.");
-        await app("atelier_ecrire", { quoi: "grille", personne_id: P.id, article: $("#m-lib").value, prix: m }); setTimeout(rouvrir, 50); });
-    document.querySelectorAll("[data-grsup]").forEach((x) => x.onclick = async () => { try { await app("atelier_ecrire", { quoi: "grille", personne_id: P.id, id: x.dataset.grsup, supprimer: true }); rouvrir(); } catch (e) { dire(e); } });
     $("#at-zero").onclick = async () => {
       const s = Number(D.solde || 0);
       if (!confirm(`Remettre le solde de ${P.nom} à zéro ? Aujourd'hui : ${da(s)} ${s >= 0 ? "dû à elle" : "d'avance prise"}. L'historique est gardé.`)) return;
@@ -729,71 +795,172 @@ ACTIONS.atpdet = async (b) => {
 
 /* ------------------------------------------------------------ ouvriere de l'atelier : sa page */
 let MOIAT = null;
+const jourC = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "");
+const initiales = (n) => String(n || "?").trim().split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
 async function vAtelierMoi() {
   MOIAT = await app("atelier_moi", {});
-  const M = MOIAT, s = Number(M.solde || 0);
-  $("#t-titre").textContent = da(s); $("#t-sous").textContent = s >= 0 ? "Ce que Selena vous doit" : "Avance à rattraper";
-  const ST = { a_valider: ["en attente de validation", ""], valide: ["validé", "vert"], refuse: ["refusé", "rouge"] };
+  const M = MOIAT, s = Number(M.solde || 0), T = M.travaux || [];
+  const att = T.filter((t) => t.statut === "a_valider"), val = T.filter((t) => t.statut !== "a_valider");
+  const totAtt = att.reduce((x, t) => x + Number(t.montant), 0);
+  $("#t-titre").textContent = "Bonjour " + ((M.personne && M.personne.nom) || "");
+  $("#t-sous").textContent = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const ligne = (t) => {
+    const st = { a_valider: ["En attente", "pill att"], valide: ["Validé", "pill ok"], refuse: ["Refusé", "pill ko"] }[t.statut] || [t.statut, "pill"];
+    const corr = t.statut === "valide" && t.propose != null && Number(t.propose) !== Number(t.montant);
+    return `<div class="ligne"><div class="ligne-g"><b>${esc(t.quoi)}</b>
+        <div class="s">${esc(jourC(t.date))}${t.commande_no ? ` · N° ${esc(t.commande_no)} ${esc(t.cliente || "")}` : ""}</div>
+        ${corr ? `<div class="s">Prix corrigé (vous aviez proposé ${da(t.propose)})</div>` : ""}${t.note_direction ? `<div class="s">« ${esc(t.note_direction)} »</div>` : ""}</div>
+      <div class="ligne-d"><b>${da(t.montant)}</b><span class="${st[1]}">${st[0]}</span></div></div>`;
+  };
   $("#v-atelier_moi").innerHTML = `
-    <div class="duo" style="margin-bottom:12px"><button type="button" class="p" data-action="atdecl">+ Déclarer un travail</button></div>
-    ${(M.grille || []).length ? `<div class="carte"><div class="tag">Mes prix</div><table>${M.grille.map((g) => `<tr><td>${esc(g.article)}</td><td class="r">${da(g.prix)}</td></tr>`).join("")}</table></div>` : ""}
-    <div class="carte"><div class="tag">Mes travaux</div>
-      ${(M.travaux || []).length ? `<table>${M.travaux.map((t) => { const st = ST[t.statut] || [t.statut, ""];
-        return `<tr><td>${esc(new Date(t.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(t.quoi)}
-          ${t.commande_no ? `<div class="s">N° ${esc(t.commande_no)} · ${esc(t.cliente || "")}</div>` : ""}
-          <div class="s ${st[1]}">${esc(st[0])}${t.statut === "valide" && t.propose != null && Number(t.propose) !== Number(t.montant) ? " · prix corrigé (proposé " + da(t.propose) + ")" : ""}${t.note_direction ? " · " + esc(t.note_direction) : ""}</div></td>
-          <td class="r">${da(t.montant)}</td></tr>`; }).join("")}</table>` : `<p class="s">Rien pour l'instant.</p>`}</div>
-    ${(M.retenues || []).length ? `<div class="carte"><div class="tag">Tissu pris pour moi</div><table>${M.retenues.map((r) => `<tr><td>${esc(new Date(r.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} · ${esc(r.des || "")}<div class="s">${esc(r.qte)} ${esc(r.unite || "m")}</div></td><td class="r">− ${da(r.montant)}</td></tr>`).join("")}</table></div>` : ""}
-    <div class="carte"><div class="tag">Paiements reçus</div>
-      ${(M.paiements || []).length ? `<table>${M.paiements.map((x) => `<tr><td>${esc(new Date(x.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}</td><td class="r">${da(x.montant)}</td></tr>`).join("")}</table>` : `<p class="s">Aucun.</p>`}</div>`;
+    <div class="solde"><div class="s">Ce que Selena vous doit</div><div class="solde-n ${s < 0 ? "rouge" : ""}">${da(s)}</div>
+      ${att.length ? `<div class="s">+ ${da(totAtt)} en attente de validation</div>` : ""}</div>
+    <button type="button" class="p geant" data-action="atdecl">＋ Déclarer une pièce</button>
+    ${att.length ? `<div class="carte"><div class="tag">En attente de validation · ${att.length}</div>${att.map(ligne).join("")}</div>` : ""}
+    <div class="carte"><div class="tag">Mes pièces</div>${val.length ? val.slice(0, 40).map(ligne).join("") : `<p class="s">Rien pour l'instant. Touchez « Déclarer une pièce » quand vous finissez un travail.</p>`}</div>
+    ${(M.retenues || []).length ? `<div class="carte"><div class="tag">Tissu pris pour moi</div>${M.retenues.map((r) => `<div class="ligne"><div class="ligne-g"><b>${esc(r.des || "")}</b><div class="s">${esc(jourC(r.date))} · ${esc(r.qte)} ${esc(r.unite || "m")}</div></div><div class="ligne-d"><b>− ${da(r.montant)}</b></div></div>`).join("")}</div>` : ""}
+    <div class="carte"><div class="tag">Paiements reçus</div>${(M.paiements || []).length ? M.paiements.map((x) => `<div class="ligne"><div class="ligne-g">${esc(new Date(x.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}</div><div class="ligne-d"><b class="vert">${da(x.montant)}</b></div></div>`).join("") : `<p class="s">Aucun.</p>`}</div>
+    <details class="carte"><summary class="tag" style="cursor:pointer">Les prix de l'atelier</summary>${(M.articles || []).map((g) => `<div class="ligne"><div class="ligne-g">${esc(g.article)}</div><div class="ligne-d">${da(g.prix)}</div></div>`).join("") || `<p class="s">Pas encore de prix.</p>`}</details>`;
 }
+
+/* Declarer une piece en trois etapes : la tenue, la piece, les details. */
 ACTIONS.atdecl = () => {
-  const M = MOIAT || {}, G = M.grille || [], T = M.tenues || [];
-  fenetre("Déclarer un travail", `
-    <label>Pour quelle tenue ?</label><select id="m-ten"><option value="">Sans tenue précise</option>${T.map((t) => `<option value="${esc(t.boutique)}|${esc(t.id)}">N° ${esc(t.no)} · ${esc(t.cliente || "")} · ${esc(t.designation || "")}</option>`).join("")}</select>
-    <label>Quel travail ?</label><select id="m-art">${G.map((g) => `<option value="${esc(g.article)}" data-p="${g.prix}">${esc(g.article)} · ${da(g.prix)}</option>`).join("")}<option value="">Autre travail (perlage, broderie chargée…)</option></select>
-    <div id="m-grille"><label>Nombre de pièces</label><input id="m-nb" inputmode="numeric" value="1"></div>
-    <div id="m-autre" class="cache">
-      <label>Décrivez le travail</label><input id="m-lib" placeholder="Ex. perlage veste karakou chargée">
-      <label>Bobines de fetla utilisées</label><input id="m-bob" inputmode="numeric" placeholder="Ex. 6">
-      <label>Détail (facultatif)</label><input id="m-det" placeholder="Ex. broderie devant + manches">
-      <label>Prix proposé pour la main d'œuvre (DA)</label><input id="m-pro" inputmode="decimal"></div>
-    <p class="s" id="m-tot"></p>
-    <p class="s">La direction vérifie, peut corriger le prix, puis valide : votre compte est alors mis à jour.</p>`, async () => {
-    const [boutique, id] = ($("#m-ten").value || "|").split("|"), art = $("#m-art").value;
-    await app("atelier_declarer", art ? { boutique: boutique || null, commande_id: id || null, article: art, nombre: $("#m-nb").value }
-      : { boutique: boutique || null, commande_id: id || null, libelle: $("#m-lib").value, propose: nombre($("#m-pro").value), bobines: $("#m-bob").value, detail: $("#m-det").value });
-  }, "Envoyer");
-  const maj = () => { const o = $("#m-art").selectedOptions[0], autre = !$("#m-art").value;
-    $("#m-autre").classList.toggle("cache", !autre); $("#m-grille").classList.toggle("cache", autre);
-    $("#m-tot").textContent = autre ? "" : "Total : " + da(Number(o.dataset.p) * Math.max(1, Math.round(nombre($("#m-nb").value) || 1))); };
-  $("#m-art").onchange = maj; $("#m-nb").oninput = maj; maj();
+  const M = MOIAT || {}, A = M.articles || [], T = M.tenues || [];
+  const D = { tenue: null, art: null, nouveau: false, n: 1, charge: false, bob: 0, sup: "", det: "", nom: "", prix: "" };
+  const faitSur = (art) => D.tenue && (D.tenue.faits || []).find((f) => (f.article || "").toLowerCase() === art.toLowerCase());
+  const coque = (titre, retour, corps, pied) => {
+    $("#modal").innerHTML = `<div class="modal"><div class="boite pas-a-pas">
+      <div class="pas-tete">${retour ? `<button type="button" class="rond" id="d-ret" aria-label="Retour">‹</button>` : `<span></span>`}<h2>${titre}</h2><button type="button" class="rond" id="d-x" aria-label="Fermer">×</button></div>
+      <div id="d-err"></div>${corps}${pied || ""}</div></div>`;
+    $("#d-x").onclick = () => { $("#modal").innerHTML = ""; };
+    if (retour) $("#d-ret").onclick = retour;
+  };
+  const etape1 = () => {
+    coque("Pour quelle tenue ?", null, `
+      <p class="s">Choisissez la commande sur laquelle vous avez travaillé.</p>
+      <input id="d-q" placeholder="Chercher : N°, nom de la cliente…" autocomplete="off">
+      <div id="d-liste">${T.map((t, i) => `<button type="button" class="tenue" data-i="${i}">
+          <span class="tenue-n">N° ${esc(t.no)}</span><span class="tenue-c"><b>${esc(t.cliente || "")}</b><span class="s">${esc(t.designation || "")}${t.date_retrait ? " · retrait " + esc(jourC(t.date_retrait)) : ""}</span>
+          ${(t.faits || []).length ? `<span class="faits">${t.faits.map((f) => `<i>${esc(f.article || f.quoi)} · ${esc(f.qui)}</i>`).join("")}</span>` : ""}</span></button>`).join("")}
+        <button type="button" class="tenue" data-i="-1"><span class="tenue-n">—</span><span class="tenue-c"><b>Sans tenue précise</b><span class="s">Travail pour le stock ou l'atelier</span></span></button></div>`);
+    $("#d-q").oninput = () => { const q = $("#d-q").value.trim().toLowerCase();
+      document.querySelectorAll("#d-liste .tenue").forEach((b) => { b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "" : "none"; }); };
+    $("#d-liste").onclick = (e) => { const b = e.target.closest(".tenue"); if (!b) return; const i = Number(b.dataset.i); D.tenue = i >= 0 ? T[i] : null; etape2(); };
+  };
+  const etape2 = () => {
+    coque("Quelle pièce ?", etape1, `
+      ${D.tenue ? `<p class="s">N° ${esc(D.tenue.no)} · ${esc(D.tenue.cliente || "")} · ${esc(D.tenue.designation || "")}</p>` : ""}
+      <input id="d-q" placeholder="Chercher : veste, pantalon, corset…" autocomplete="off">
+      <div class="tuiles" id="d-tu">${A.map((g, i) => { const f = faitSur(g.article);
+        return `<button type="button" class="tuile" data-i="${i}" ${f ? "disabled" : ""}><b>${esc(g.article)}</b><span>${f ? "déjà fait · " + esc(f.qui) : da(g.prix)}</span></button>`; }).join("")}
+        <button type="button" class="tuile neuve" data-i="-1"><b>＋ Nouvel article</b><span>vous proposez le prix</span></button></div>`);
+    $("#d-q").oninput = () => { const q = $("#d-q").value.trim().toLowerCase();
+      document.querySelectorAll("#d-tu .tuile:not(.neuve)").forEach((b) => { b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "" : "none"; }); };
+    $("#d-tu").onclick = (e) => { const b = e.target.closest(".tuile"); if (!b || b.disabled) return; const i = Number(b.dataset.i);
+      D.nouveau = i < 0; D.art = i >= 0 ? A[i] : null; if (D.nouveau) D.nom = $("#d-q").value.trim(); etape3(); };
+  };
+  const etape3 = () => {
+    const pas = (id, v, lib) => `<div class="pas"><span>${lib}</span><div><button type="button" class="rond" data-pas="${id}|-1">−</button><b id="${id}">${v}</b><button type="button" class="rond" data-pas="${id}|1">＋</button></div></div>`;
+    coque(D.nouveau ? "Nouvel article" : esc(D.art.article), etape2, `
+      ${D.tenue ? `<p class="s">N° ${esc(D.tenue.no)} · ${esc(D.tenue.cliente || "")}</p>` : ""}
+      ${D.nouveau ? `<label>Nom de l'article</label><input id="d-nom" value="${esc(D.nom)}" placeholder="Ex. gilet brodé, cape, sarouel">
+        <label>Prix que vous proposez pour une pièce (DA)</label><input id="d-prix" inputmode="numeric" value="${esc(D.prix)}" placeholder="Ex. 8000">` : `<div class="prix-fixe"><span>Prix de la pièce</span><b>${da(D.art.prix)}</b></div>`}
+      ${pas("d-n", D.n, "Nombre de pièces")}
+      <label class="bascule"><input type="checkbox" id="d-ch" ${D.charge ? "checked" : ""}> <span>Travail plus chargé que d'habitude (perlage, broderie, fetla…)</span></label>
+      <div id="d-chz" class="${D.charge ? "" : "cache"}">
+        ${pas("d-bob", D.bob, "Bobines de fetla")}
+        <label>Main d'œuvre en plus que vous proposez (DA)</label><input id="d-sup" inputmode="numeric" value="${esc(D.sup)}" placeholder="Ex. 4000">
+        <label>Détail (facultatif)</label><input id="d-det" value="${esc(D.det)}" placeholder="Ex. broderie devant et manches"></div>`,
+      `<div class="total-barre"><div><span class="s">Total proposé</span><b id="d-tot"></b></div><button type="button" class="p" id="d-ok">Envoyer</button></div>
+       <p class="s" style="text-align:center;margin:8px 0 0">La direction vérifie, peut corriger le prix, puis valide. Votre solde se met alors à jour.</p>`);
+    const lire = () => { if (D.nouveau) { D.nom = $("#d-nom").value; D.prix = $("#d-prix").value; } D.charge = $("#d-ch").checked;
+      if ($("#d-sup")) { D.sup = $("#d-sup").value; D.det = $("#d-det").value; } };
+    const tot = () => { lire(); const pu = D.nouveau ? nombre(D.prix) || 0 : Number(D.art.prix);
+      $("#d-tot").textContent = da(pu * D.n + (D.charge ? nombre(D.sup) || 0 : 0)); };
+    $("#modal .boite").oninput = tot;
+    $("#d-ch").onchange = () => { $("#d-chz").classList.toggle("cache", !$("#d-ch").checked); tot(); };
+    document.querySelectorAll("[data-pas]").forEach((b) => b.onclick = () => { const [id, d] = b.dataset.pas.split("|");
+      if (id === "d-n") D.n = Math.max(1, D.n + Number(d)); else D.bob = Math.max(0, D.bob + Number(d));
+      $("#" + id).textContent = id === "d-n" ? D.n : D.bob; tot(); });
+    tot();
+    $("#d-ok").onclick = async () => {
+      lire(); $("#d-ok").disabled = true;
+      try {
+        await app("atelier_declarer", { boutique: D.tenue ? D.tenue.boutique : null, commande_id: D.tenue ? D.tenue.id : null,
+          article: D.nouveau ? D.nom : D.art.article, prix: D.nouveau ? nombre(D.prix) : null, nombre: D.n,
+          supplement: D.charge ? nombre(D.sup) || 0 : 0, bobines: D.charge && D.bob ? String(D.bob) : "", detail: D.charge ? D.det : "" });
+        $("#modal").innerHTML = `<div class="modal"><div class="boite" style="text-align:center"><div class="coche">✓</div><h2>Envoyé</h2><p class="s">Vous verrez la pièce passer à « Validé » dès que la direction l'aura vérifiée.</p><div class="duo"><button type="button" class="p" id="d-fin">OK</button></div></div></div>`;
+        $("#d-fin").onclick = () => { $("#modal").innerHTML = ""; };
+        await rafraichir();
+      } catch (er) { $("#d-err").innerHTML = `<div class="err">${esc(er.message)}</div>`; $("#d-ok").disabled = false; }
+    };
+  };
+  etape1();
 };
 
-/* ------------------------------------------------------------ direction : validation, grille, zero, acces */
+/* ------------------------------------------------------------ direction : validation, catalogue des prix */
 async function blocAValider() {
   let L = []; try { L = await app("atelier_a_valider", {}) || []; } catch (_) {}
   if (!L.length) return "";
-  return `<div class="carte decider"><div class="tag">À valider · ${L.length}</div>${L.map((t) => `<div style="border-top:1px solid var(--line);padding:8px 0">
-      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(t.personne)}</b><b>${da(t.propose != null ? t.propose : t.montant)}</b></div>
-      <div>${esc(t.quoi)}</div>
-      ${t.commande_no ? `<div class="s">N° ${esc(t.commande_no)} · ${esc(t.cliente || "")} · ${esc(t.designation || "")}</div>` : ""}
-      ${t.details && (t.details.bobines || t.details.detail) ? `<div class="s">${t.details.bobines ? esc(t.details.bobines) + " bobine(s) de fetla" : ""}${t.details.detail ? " · " + esc(t.details.detail) : ""}</div>` : ""}
-      ${t.details && t.details.grille ? `<div class="s">Prix de sa grille</div>` : `<div class="s">Prix proposé par elle</div>`}
-      <div class="duo"><button type="button" class="oui" data-atval="${t.id}|1">Valider</button><button type="button" data-atval="${t.id}|m">Changer le prix</button><button type="button" class="non" data-atval="${t.id}|0">Refuser</button></div></div>`).join("")}</div>`;
+  return `<div class="carte decider"><div class="tag">À valider · ${L.length}</div>${L.map((t) => {
+    const d = t.details || {}, q = Number(t.quantite || 1), pu = t.prix_unitaire != null ? Number(t.prix_unitaire) : null;
+    return `<div class="aval"><div class="aval-t"><span class="ava">${esc(initiales(t.personne))}</span><div style="flex:1"><b>${esc(t.personne)}</b><div class="s">${esc(jourC(t.date))}${t.commande_no ? ` · N° ${esc(t.commande_no)} ${esc(t.cliente || "")}` : ""}</div></div><b class="aval-m">${da(t.montant)}</b></div>
+      <div class="aval-c"><b>${esc(t.article || t.quoi)}</b>${d.nouveau ? ` <span class="pill att">Nouvel article</span>` : ""}
+        ${pu != null ? `<div class="s">${q} × ${da(pu)}${d.nouveau ? " (prix proposé)" : " (prix de l'atelier)"}</div>` : ""}
+        ${t.supplement ? `<div class="s">+ ${da(t.supplement)} travail chargé${d.bobines ? " · " + esc(d.bobines) + " bobine(s) de fetla" : ""}${d.detail ? " · " + esc(d.detail) : ""}</div>` : (d.bobines || d.detail ? `<div class="s">${d.bobines ? esc(d.bobines) + " bobine(s) de fetla" : ""}${d.detail ? " · " + esc(d.detail) : ""}</div>` : "")}
+        ${t.designation ? `<div class="s">${esc(t.designation)}</div>` : ""}</div>
+      <div class="aval-b"><button type="button" class="ok" data-atval="${t.id}|1">✓ Valider</button><button type="button" data-atval="${t.id}|m">Modifier</button><button type="button" class="non" data-atval="${t.id}|0">Refuser</button></div></div>`; }).join("")}</div>`;
 }
+let AVL = [];
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-atval]"); if (!b) return;
   e.stopPropagation();
   const [id, k] = b.dataset.atval.split("|");
-  if (k === "m") return fenetre("Changer le prix", `<label>Prix validé (DA)</label><input id="m-mt" inputmode="decimal" required>
-      <label>Note pour elle (facultatif)</label><input id="m-not" placeholder="Ex. perlage moins chargé que prévu">`, async () => {
-      const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Montant invalide.");
-      await app("atelier_ecrire", { quoi: "valider", id, ok: true, montant: m, note: $("#m-not").value });
+  if (k === "m") {
+    let L = []; try { L = await app("atelier_a_valider", {}) || []; } catch (_) {}
+    const t = L.find((x) => String(x.id) === id) || {}, q = Number(t.quantite || 1);
+    const avecPu = t.prix_unitaire != null;
+    fenetre("Modifier · " + (t.article || t.quoi || ""), avecPu ? `
+      <p class="s">${esc(t.personne || "")} · ${q} pièce(s)</p>
+      <label>Prix d'une pièce (DA)</label><input id="m-pu" inputmode="numeric" value="${Math.round(t.prix_unitaire)}" required>
+      <label>Travail chargé, en plus (DA)</label><input id="m-su" inputmode="numeric" value="${t.supplement ? Math.round(t.supplement) : ""}" placeholder="0">
+      <p class="s" id="m-tt"></p>
+      ${t.details && t.details.nouveau ? `<p class="s">Ce prix d'une pièce entrera dans les prix de l'atelier : la prochaine fois, il sera rempli tout seul.</p>` : ""}
+      <label>Note pour elle (facultatif)</label><input id="m-not" placeholder="Ex. perlage moins chargé que prévu">` : `
+      <label>Montant validé (DA)</label><input id="m-mt" inputmode="numeric" value="${Math.round(t.montant || 0)}" required>
+      <label>Note pour elle (facultatif)</label><input id="m-not">`, async () => {
+      if (avecPu) { const pu = nombre($("#m-pu").value), su = nombre($("#m-su").value) || 0; if (!(pu >= 0)) throw new Error("Prix invalide.");
+        await app("atelier_ecrire", { quoi: "valider", id, ok: true, prix_unitaire: pu, supplement: su, note: $("#m-not").value }); }
+      else { const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Montant invalide.");
+        await app("atelier_ecrire", { quoi: "valider", id, ok: true, montant: m, note: $("#m-not").value }); }
     }, "Valider à ce prix");
+    if (avecPu) { const tt = () => { $("#m-tt").textContent = "Total : " + da((nombre($("#m-pu").value) || 0) * q + (nombre($("#m-su").value) || 0)); };
+      $("#m-pu").oninput = tt; $("#m-su").oninput = tt; tt(); }
+    return;
+  }
   if (k === "0" && !confirm("Refuser ce travail ?")) return;
   try { await app("atelier_ecrire", { quoi: "valider", id, ok: k === "1" }); await rafraichir(); } catch (er) { dire(er); }
 }, true);
+
+/* Les prix de l'atelier : un seul prix par article, pour tout le monde. */
+let ARTS = [];
+async function blocArticles() {
+  try { ARTS = await app("atelier_articles", {}) || []; } catch (_) { ARTS = []; }
+  return `<div class="carte"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="tag" style="margin:0">Prix de l'atelier · ${ARTS.length} article(s)</div><button type="button" class="petit" data-action="atart" style="min-height:36px">＋ Article</button></div>
+    <p class="s">Le même prix pour toutes. Quand elles déclarent une pièce connue, le prix se remplit tout seul. Un nouvel article qu'elles proposent s'ajoute ici quand vous le validez.</p>
+    <div class="tuiles">${ARTS.map((g) => `<button type="button" class="tuile" data-action="atart" data-id="${g.id}"><b>${esc(g.article)}</b><span>${da(g.prix)}</span></button>`).join("") || `<p class="s">Aucun prix. Ajoutez veste, pantalon, robe corset, badroun, karakou…</p>`}</div></div>`;
+}
+ACTIONS.atart = (b) => {
+  const g = ARTS.find((x) => String(x.id) === b.dataset.id);
+  fenetre(g ? "Modifier le prix" : "Nouvel article", `<label>Article</label><input id="m-lib" value="${g ? esc(g.article) : ""}" placeholder="Ex. veste karakou, pantalon, robe corset, badroun" required>
+    <label>Prix d'une pièce (DA)</label><input id="m-mt" inputmode="numeric" value="${g ? Math.round(g.prix) : ""}" required>
+    ${g ? `<div class="duo"><button type="button" class="non" id="m-sup">Retirer cet article</button></div>` : ""}`, async () => {
+    const m = nombre($("#m-mt").value); if (!(m >= 0)) throw new Error("Prix invalide.");
+    await app("atelier_ecrire", { quoi: "article", id: g ? g.id : null, article: $("#m-lib").value, prix: m });
+  });
+  if (g) $("#m-sup").onclick = async () => { if (!confirm("Retirer « " + g.article + " » des prix ?")) return;
+    try { await app("atelier_ecrire", { quoi: "article", id: g.id, supprimer: true }); $("#modal").innerHTML = ""; await rafraichir(); } catch (e) { dire(e); } };
+};
 
 /* ------------------------------------------------------------ direction : bilan (caisses passees, inventaire) */
 let sousBilan = "caisses", bilanSale = false;

@@ -16,7 +16,7 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil((async () => {
     const tous = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const c of tous) { if ("focus" in c) return c.focus(); }
-    return self.clients.openWindow("./");
+    for (const c of tous) { if ("focus" in c) { c.postMessage({ notifs: true }); return c.focus(); } }
+    return self.clients.openWindow("./#notifs");
   })());
 });
