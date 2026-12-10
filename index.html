@@ -122,7 +122,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 16h45</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 10-12 · 17h15</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -539,6 +539,7 @@ async function vTresor() {
     <div class="carte"><div class="tag">Coffre <span class="s">· calculé sur ce téléphone</span></div><div class="grand">${CL ? da(CL.solde) : "—"}</div><div id="decoupe"></div>
       <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
       <div id="cpt"></div></div>
+    <div id="caisses"></div>
     <div id="engag"></div>
     <div class="carte"><div class="tag">Avance de Mohammed${aValider.length ? `<span class="badge">${aValider.length} à valider</span>` : ""}</div>
       <div class="grand">${da(av.en_main)}</div><div class="s">encore entre ses mains · remis ${da(av.remis)} · justifié ${da(av.justifie)} · rendu ${da(av.rendu)}</div>
@@ -565,7 +566,7 @@ async function vTresor() {
     <div class="carte" id="bilan"><div class="tag">Bilan des dépenses</div><p class="s">Chargement…</p></div>
     <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
     <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
-  chargerBilan(); chargerComptages(); chargerEngagements(); if (CL) chargerDecoupe(CL.solde);
+  chargerBilan(); chargerComptages(); chargerEngagements(); chargerCaisses(CL); if (CL) chargerDecoupe(CL.solde);
 }
 function tableMouvements(M, direction) {
   const l = [
@@ -1375,6 +1376,25 @@ async function chargerDecoupe(solde) {
       ${ech ? `<div class="ligne"><div class="ligne-g s">· mis de côté pour les échéances</div><div class="ligne-d">${da(ech)}</div></div>` : ""}
       <div class="ligne"><div class="ligne-g"><b>Libre pour toi</b></div><div class="ligne-d"><b class="${libre >= 0 ? "vert" : "rouge"}">${da(libre)}</b></div></div></div>`;
   } catch (_) { el.innerHTML = ""; }
+}
+
+/* Argent des boutiques : fond de caisse + especes depuis la derniere cloture, et enveloppes pas encore
+   rentrees au coffre (clotures depuis le comptage de depart - entrees « caisse » notees au coffre). */
+async function chargerCaisses(CL) {
+  const el = $("#caisses"); if (!el) return;
+  let L; try { L = await app("caisses_etat", { depuis: CL ? CL.le : "" }) || []; } catch (_) { el.innerHTML = ""; return; }
+  const quand = (x) => x ? new Date(x).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "jamais";
+  let tCaisse = 0, tRoute = 0;
+  const blocs = L.map((b) => {
+    const enCaisse = Number(b.fond) + Number(b.ventes_especes) + Number(b.acomptes_especes), route = b.enveloppes == null ? 0 : Math.max(0, Number(b.enveloppes) - Number(b.rentre_coffre));
+    tCaisse += enCaisse; tRoute += route;
+    return `<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nb(b.boutique))}</b><b>${da(enCaisse)}</b></div>
+      <div class="s">dans la caisse : fond ${da(b.fond)} + espèces depuis la clôture du ${esc(quand(b.derniere_cloture))} : ventes ${da(b.ventes_especes)}${Number(b.acomptes_especes) ? `, acomptes ${da(b.acomptes_especes)}` : ""}</div>
+      ${route ? `<div class="s"><b class="rouge">Enveloppe(s) pas encore rentrée(s) au coffre : ${da(route)}</b></div>` : ""}</div>`; }).join("");
+  el.innerHTML = `<div class="carte"><div class="tag">Argent des boutiques</div>${blocs}
+    ${CL ? `<div class="prix-fixe" style="flex-wrap:wrap;gap:4px"><span>Tout l'argent liquide<br><span class="s">coffre + caisses${tRoute ? " + enveloppes en route" : ""}</span></span><b>${da(CL.solde + tCaisse + tRoute)}</b></div>`
+      : `<p class="s">Comptez le coffre pour voir le total de tout l'argent liquide.</p>`}
+    <p class="s">Les caisses sont estimées d'après Navette (le PC de la boutique doit être allumé et synchronisé). Au coffre, notez chaque enveloppe en choisissant « caisse Rouiba » ou « caisse Alger » : sinon elle reste « pas encore rentrée ».</p></div>`;
 }
 
 /* Echeances */
