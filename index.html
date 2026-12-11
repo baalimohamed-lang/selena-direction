@@ -44,7 +44,7 @@ label{display:block;font-size:13.5px;color:var(--soft);margin:10px 0 4px}
 #cloche-n{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:var(--cu);color:#fff;font-size:12px;font-weight:700;line-height:20px;padding:0 5px;border:2px solid var(--plum)}
 .notif{display:flex;gap:10px;width:100%;text-align:left;padding:12px;margin:0 0 8px;border-radius:14px;min-height:0;align-items:flex-start}
 .notif.nl{border-color:var(--plum);background:#fbf3e4}.notif .pt{width:9px;height:9px;border-radius:50%;background:var(--cu);margin-top:7px;flex:none}.notif.lu .pt{background:transparent}
-.notif .ic{font-size:20px;flex:none}.notif .tx{flex:1;display:flex;flex-direction:column;gap:2px}.notif .va{font-size:13px;color:var(--plum);font-weight:600;white-space:nowrap;align-self:center}
+.notif .ic{font-size:20px;flex:none;color:var(--cu);display:flex}.notif .tx{flex:1;display:flex;flex-direction:column;gap:2px}.notif .va{font-size:13px;color:var(--plum);font-weight:600;white-space:nowrap;align-self:center}
 .tete h1{font-size:30px;margin-top:4px}
 main{padding:14px 16px;max-width:720px;margin:0 auto}
 .carte{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px}
@@ -105,7 +105,7 @@ button.art-l.plus{background:transparent;color:var(--plum);font-size:14px}
 .cpt-l{display:grid;grid-template-columns:1fr 90px 92px;align-items:center;gap:8px;margin:0;padding:6px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:15px}
 .cpt-l input{min-height:42px;text-align:center}.cpt-l i{font-style:normal;text-align:right;color:var(--soft);font-size:13.5px}
 .choix3{display:grid;gap:10px;margin-top:10px}.choix3 button{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;min-height:76px;padding:10px 14px;border-radius:16px}
-.choix3 span{grid-row:1/3;font-size:28px;align-self:center}.choix3 b{font-size:17px;align-self:end}.choix3 i{font-style:normal;font-size:13px;color:var(--soft);align-self:start}
+.choix3 span{grid-row:1/3;font-size:26px;align-self:center;color:var(--cu);display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:#f6ecdc}.choix3 b{font-size:17px;align-self:end}.choix3 i{font-style:normal;font-size:13px;color:var(--soft);align-self:start}
 .recu{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}.recu-t{font-family:Georgia,serif;font-weight:700;color:var(--plum);margin-bottom:8px}
 .recu input{min-height:40px;margin:4px 0}.sig{width:100%;height:170px;border:1.5px dashed var(--plum);border-radius:12px;touch-action:none;background:#fffcf6;margin-top:6px}
 details.tk{border-top:1px solid var(--line);padding:8px 0}details.tk summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;list-style:none}details.tk summary::-webkit-details-marker{display:none}
@@ -113,6 +113,7 @@ details.tk{border-top:1px solid var(--line);padding:8px 0}details.tk summary{dis
 .ava{width:38px;height:38px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
 .aval-c{margin:8px 0 0 48px}.aval-b{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:10px}.aval-b button{padding:0 8px}
 #impression{display:none}
+.ico{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}button .ico{margin-inline-end:4px}.pastille{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px;vertical-align:1px}.pastille.r{background:var(--red)}.pastille.o{background:var(--cu)}
 html[dir=rtl] body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif}html[dir=rtl] .ligne-g,html[dir=rtl] .trav-n,html[dir=rtl] .tenue-c{text-align:right}
 html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{font-size:17px}html[dir=rtl] .geant{font-size:21px}html[dir=rtl] #t-date{visibility:hidden}
 @media print{body>*:not(#impression){display:none!important}#impression{display:block}body{background:#fff;padding:0}
@@ -136,10 +137,10 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 20h30</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 21h00</div>
 </form></div>
 
-<header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
+<header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
 <main>
   <div id="erreur"></div>
   <section class="vue" id="v-accueil"></section>
@@ -182,9 +183,9 @@ const AR = {
   "En attente": "تستنى", "Validé": "مقبول ✓", "Refusé": "مرفوض",
   "Prix corrigé (vous aviez proposé ": "السوم تبدل (قلتي ",
   "Quelle tenue ?": "أي لبسة ؟", "Choisissez la commande de la cliente.": "اختاري الطلبية تاع الزبونة.",
-  "Chercher : N°, nom de la cliente…": "🔍 رقم ولا اسم الزبونة", "Sans tenue précise": "بلا طلبية",
+  "Chercher : N°, nom de la cliente…": "رقم ولا اسم الزبونة", "Sans tenue précise": "بلا طلبية",
   "Travail pour le stock ou l'atelier": "خدمة للمحل ولا للأتولي", "retrait ": "تتدّى ",
-  "Quel article ?": "واش خدمتي ؟", "Chercher : veste, jupe, pantalon, corset…": "🔍 جاكيت، جيبة، سروال…",
+  "Quel article ?": "واش خدمتي ؟", "Chercher : veste, jupe, pantalon, corset…": "جاكيت، جيبة، سروال…",
   "＋ Autre article": "＋ حاجة أخرى", "pas encore dans la liste": "ماهيش في القائمة", "Autre article": "حاجة أخرى",
   "Nom de l'article": "واش هي ؟", "Ex. gilet, cape, sarouel": "مثلا : جيلي، كاب، سروال",
   "Votre travail": "خدمتك", "déjà déclaré · ": "مكتوبة من قبل · ", "Bobines de fetla": "بكرات الفتلة", "Nombre de pièces": "شحال من قطعة",
@@ -199,12 +200,12 @@ const AR = {
   "Cochez au moins un travail.": "اختاري خدمة وحدة على الأقل.", "Expliquez le travail en plus et proposez un montant.": "قولي علاش زيادة وشحال.",
   "Envoyé": "تبعثت ✓", "Vous verrez votre travail passer à « Validé » dès que la direction l'aura vérifié.": "كي يوافق المدير، تولي « مقبول ».",
   "OK": "مليح", "Notifications sur ce téléphone": "التنبيهات في هاد التيليفون", "Notifications activées.": "التنبيهات خدامة ✓",
-  "Activer les notifications": "🔔 شعلي التنبيهات", "Envoyer une notification d'essai": "جربي تنبيه",
+  "Activer les notifications": "شعلي التنبيهات", "Envoyer une notification d'essai": "جربي تنبيه",
   "Fermer la session": "اخرجي", "L'appli se verrouille seule après 3 minutes en arrière-plan.": "التطبيق يتسكر وحدو من بعد 3 دقايق.",
   "Langue": "اللغة", " bobine": " بكرة", " / bobine": " / بكرة",
   // travaux
-  "couture": "🧵 خياطة", "broderie fetla": "🪡 طرز الفتلة", "chaara": "✨ الشعرة", "perlage": "💎 تحجير", "broderie": "🌸 طرز",
-  "montage": "🔧 تركيب", "finitions": "✂️ تشطيب", "sder": "سدر",
+  "couture": "خياطة", "broderie fetla": "طرز الفتلة", "chaara": "الشعرة", "perlage": "تحجير", "broderie": "طرز",
+  "montage": "تركيب", "finitions": "تشطيب", "sder": "سدر",
   // articles
   "veste": "جاكيت", "jupe": "جيبة", "pantalon": "سروال", "sarouel": "سروال", "corset": "كورسي", "karakou": "كاراكو", "robe": "روبة",
   "robe de soirée": "روبة سهرة", "gilet": "جيلي", "cape": "كاب", "blouza": "بلوزة", "blouza oranaise": "بلوزة وهرانية", "badroun": "بدرون",
@@ -364,7 +365,32 @@ setInterval(() => { if (!document.hidden) rafraichir(); }, 90000);
 
 /* ------------------------------------------------------------ cloche : toutes les notifications restent ici */
 const NOTIF_VUE = { paiement: "tresor", enveloppe: "tresor", vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
-const NOTIF_IC = { paiement: "📦", enveloppe: "✉️", vente: "🛍️", versement: "💵", cloture: "🔒", depense: "🧾", coffre: "🏠", atelier: "🧵", demande: "📝", avance: "💼" };
+const ICO = {
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  package: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7.6 12 12.5l8.7-4.9"/><path d="M12 22v-9.5"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.2"/>',
+  receipt: '<path d="M5 2v20l2-1.5L9 22l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5V2l-2 1.5L15 2l-2 1.5L11 2 9 3.5 7 2z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/>',
+  store: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v9h14v-9"/><path d="M10 21v-5h4v5"/>',
+  printer: '<path d="M6 9V2h12v7"/><rect x="2" y="9" width="20" height="9" rx="2"/><path d="M6 14h12v8H6z"/>',
+  pen: '<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
+  calc: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',
+  tag: '<path d="M12 2H2v10l9.3 9.3a2 2 0 0 0 2.8 0l7.2-7.2a2 2 0 0 0 0-2.8z"/><circle cx="7" cy="7" r="1.5"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  needle: '<path d="M4 20 18 6"/><path d="M16 4a2.8 2.8 0 0 1 4 4l-2 2-4-4z"/><path d="M14 10c3 1 5 4 4 7"/>',
+};
+const ic = (n) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n] || ""}</svg>`;
+const NOTIF_IC = { paiement: ic("package"), enveloppe: ic("mail"), vente: ic("bag"), versement: ic("cash"), cloture: ic("lock"), depense: ic("receipt"), coffre: ic("shield"), atelier: ic("scissors"), demande: ic("file"), avance: ic("briefcase") };
 let NOTIFS = { non_lues: 0, liste: [] };
 async function majCloche() {
   if (!JETON) return;
@@ -387,7 +413,7 @@ async function ouvrirNotifs() {
     <div class="pas-tete"><span></span><h2>Notifications</h2><button type="button" class="rond" id="n-x" aria-label="Fermer">×</button></div>
     ${L.some((n) => !n.lu) ? `<div class="duo" style="margin:0 0 10px"><button type="button" id="n-tout">Tout marquer comme lu</button></div>` : ""}
     ${L.length ? L.map((n) => { const v = vuePourNotif(n.type);
-      return `<button type="button" class="notif ${n.lu ? "lu" : "nl"}" data-n="${n.id}" data-v="${v || ""}"><span class="pt"></span><span class="ic">${NOTIF_IC[n.type] || "🔔"}</span>
+      return `<button type="button" class="notif ${n.lu ? "lu" : "nl"}" data-n="${n.id}" data-v="${v || ""}"><span class="pt"></span><span class="ic">${NOTIF_IC[n.type] || ic("bell")}</span>
         <span class="tx"><b>${esc(n.titre || "")}</b><span>${esc(n.corps || "")}</span><span class="s">${esc(quand(n.le))}</span></span>${v ? `<span class="va">Voir ›</span>` : ""}</button>`; }).join("")
       : `<p class="vide">Aucune notification pour l'instant. Elles s'afficheront ici, même si vous les manquez sur le téléphone.</p>`}</div></div>`;
   $("#n-x").onclick = () => { $("#modal").innerHTML = ""; };
@@ -466,9 +492,9 @@ async function fenetreDepense(direction) {
   $("#modal").innerHTML = `<div class="modal"><div class="boite"><div class="pas-tete"><span></span><h2>${direction ? "Nouvelle dépense" : "Nouvelle dépense (avance)"}</h2><button type="button" class="rond" id="d-x">×</button></div>
     <p class="s" style="text-align:center">C'est pour quoi ?</p>
     <div class="choix3">
-      <button type="button" data-g="maison"><span>🏠</span><b>Maison</b><i>famille, marché, enfants, école, factures</i></button>
-      <button type="button" data-g="selena"><span>🏪</span><b>Selena</b><i>boutiques, atelier : transport, fournitures, loyer…</i></button>
-      <button type="button" data-g="four"><span>📦</span><b>Payer un fournisseur</b><i>marchandise, tissus</i></button></div></div></div>`;
+      <button type="button" data-g="maison"><span>${ic("home")}</span><b>Maison</b><i>famille, marché, enfants, école, factures</i></button>
+      <button type="button" data-g="selena"><span>${ic("store")}</span><b>Selena</b><i>boutiques, atelier : transport, fournitures, loyer…</i></button>
+      <button type="button" data-g="four"><span>${ic("package")}</span><b>Payer un fournisseur</b><i>marchandise, tissus</i></button></div></div></div>`;
   $("#d-x").onclick = () => { $("#modal").innerHTML = ""; VIA_DEFAUT = "coffre"; };
   document.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => formDepense(direction, b.dataset.g));
 }
@@ -488,8 +514,8 @@ function formDepense(direction, g) {
       ${!FOURN.length && !direction ? `<p class="s">Aucun fournisseur enregistré : demandez à la direction de l'ajouter.</p>` : ""}
       ${commun}<label>Pour quoi ? (facultatif)</label><input id="m-lib" placeholder="Ex. solde facture novembre, avance commande">
       <p class="s">Le paiement s'inscrit au compte du fournisseur${direction ? "" : " une fois validé par la direction"}. C'est de la marchandise : il ne compte pas dans les frais.</p>${fin}
-      ${direction ? `<label>Preuve du paiement</label><select id="m-preuve"><option value="bon">🖨️ Bon imprimé à faire signer (avec mon logo)</option><option value="sig">✍️ Reçu signé sur le téléphone</option><option value="">Rien</option></select>` : ""}`;
-  fenetre({ maison: "🏠 Dépense maison", selena: "🏪 Dépense Selena", four: "📦 Payer un fournisseur" }[g], corps, async () => {
+      ${direction ? `<label>Preuve du paiement</label><select id="m-preuve"><option value="bon">Bon imprimé à faire signer (avec mon logo)</option><option value="sig">Reçu signé sur le téléphone</option><option value="">Rien</option></select>` : ""}`;
+  fenetre({ maison: "Dépense maison", selena: "Dépense Selena", four: "Payer un fournisseur" }[g], corps, async () => {
     const photo = await lirePhoto($("#m-photo"));
     if (!direction && !photo) throw new Error("Prenez la photo du reçu.");
     const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
@@ -1411,12 +1437,12 @@ async function chargerComptages() {
   let distant = null; if (!C) { try { distant = await app("coffre_coffret", {}); } catch (_) {} }
   const quand = (x) => new Date(x).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   el.innerHTML = `<div class="cpt-b">
-    ${!C && distant ? `<p class="s"><b>Une sauvegarde chiffrée de votre coffre existe.</b> Nouveau téléphone ? Récupérez-la avec votre phrase secrète.</p><button type="button" class="p" data-action="cfrest" style="width:100%;margin-bottom:4px">🔓 Récupérer mon coffre</button>`
+    ${!C && distant ? `<p class="s"><b>Une sauvegarde chiffrée de votre coffre existe.</b> Nouveau téléphone ? Récupérez-la avec votre phrase secrète.</p><button type="button" class="p" data-action="cfrest" style="width:100%;margin-bottom:4px">${ic("unlock")} Récupérer mon coffre</button>`
       : !C ? `<p class="s"><b>Pour commencer :</b> comptez tout le coffre, billet par billet. Ce comptage devient le point de départ. Ni votre épouse ni personne d'autre ne voit le montant.</p>`
       : `<div class="s">Dernier comptage : ${esc(quand(d.le))} · ${d.depart ? "point de départ" : d.ecart == 0 ? '<b class="vert">juste au dinar près</b>' : `<b class="rouge">écart ${Number(d.ecart) > 0 ? "+" : ""}${da(d.ecart)}</b>`}</div>`}
-    <button type="button" class="p" data-action="compter" style="width:100%;margin-top:8px">🧮 Compter le coffre</button>
-    ${C ? (lirePhrase() ? `<p class="s" style="margin-top:8px">🔐 Sauvegarde chiffrée à jour : sur un nouveau téléphone, vous la récupérez avec votre phrase secrète.</p>`
-      : `<div class="duo"><button type="button" data-action="cfsauve">🔐 Activer la sauvegarde chiffrée</button></div><p class="s">Sans elle, si vous changez de téléphone, il faudra recompter le coffre.</p>`) : ""}
+    <button type="button" class="p" data-action="compter" style="width:100%;margin-top:8px">${ic("calc")} Compter le coffre</button>
+    ${C ? (lirePhrase() ? `<p class="s" style="margin-top:8px">${ic("shield")} Sauvegarde chiffrée à jour : sur un nouveau téléphone, vous la récupérez avec votre phrase secrète.</p>`
+      : `<div class="duo"><button type="button" data-action="cfsauve">${ic("shield")} Activer la sauvegarde chiffrée</button></div><p class="s">Sans elle, si vous changez de téléphone, il faudra recompter le coffre.</p>`) : ""}
     ${L.length > 1 ? `<details style="margin-top:8px"><summary class="s" style="cursor:pointer">Comptages précédents</summary>${L.slice(1).map((c) => `<div class="ligne"><div class="ligne-g">${esc(quand(c.le))}${c.note ? `<div class="s">${esc(c.note)}</div>` : ""}</div><div class="ligne-d"><b>${da(c.total)}</b><span class="s">${c.depart ? "départ" : c.ecart == 0 ? "juste" : "écart " + da(c.ecart)}</span></div></div>`).join("")}</details>` : ""}</div>`;
 }
 /* Sauvegarde chiffree avec une phrase secrete que Jack seul connait : un texte a garder ou il veut
@@ -1528,7 +1554,7 @@ async function chargerCaisses(CL) {
     return `<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nb(b.boutique))}</b><b>${da(enCaisse)}</b></div>
       <div class="s">dans la caisse : fond ${da(b.fond)} + espèces depuis la clôture du ${esc(quand(b.derniere_cloture))} : ventes ${da(b.ventes_especes)}${Number(b.acomptes_especes) ? `, acomptes ${da(b.acomptes_especes)}` : ""}</div>
       ${ev.map((x) => { const h = (Date.now() - new Date(x.fin)) / 36e5;
-        return `<div class="s" style="margin-top:4px">${h >= 24 ? "🔴" : "🟠"} Enveloppe du ${esc(quand(x.fin))} (${esc(x.par || "?")}) pas arrivée au coffre : <b class="${h >= 24 ? "rouge" : ""}">${da(x.manque)}</b>${Number(x.couvert) ? ` sur ${da(x.enveloppe)}` : ""}${h >= 24 ? " · depuis plus d'un jour" : ""}</div>`; }).join("")}</div>`; }).join("");
+        return `<div class="s" style="margin-top:4px"><span class="pastille ${h >= 24 ? "r" : "o"}"></span>Enveloppe du ${esc(quand(x.fin))} (${esc(x.par || "?")}) pas arrivée au coffre : <b class="${h >= 24 ? "rouge" : ""}">${da(x.manque)}</b>${Number(x.couvert) ? ` sur ${da(x.enveloppe)}` : ""}${h >= 24 ? " · depuis plus d'un jour" : ""}</div>`; }).join("")}</div>`; }).join("");
   el.innerHTML = `<div class="carte"><div class="tag">Argent des boutiques</div>${blocs}
     ${CL ? `<div class="prix-fixe" style="flex-wrap:wrap;gap:4px"><span>Tout l'argent liquide<br><span class="s">coffre + caisses${tRoute ? " + enveloppes en route" : ""}</span></span><b>${da(CL.solde + tCaisse + tRoute)}</b></div>`
       : `<p class="s">Comptez le coffre pour voir le total de tout l'argent liquide.</p>`}
@@ -1882,8 +1908,8 @@ async function vEquipe() {
 /* ---------------------------------------------------------------- menu « Plus » */
 async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
-  const it = [["atelier", "🧵", "Atelier", "commandes couture, équipe, prix"], ["equipe", "👥", "Équipe", "demandes, programme, pointages"], ["fourn", "📦", "Fournisseurs", "soldes, réceptions, paiements"],
-    ["bilan", "📊", "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", "🏷️", "Codes d'achat", "tissus sans code"], ["reglages", "⚙️", "Réglages", "notifications, accès, logo"]];
+  const it = [["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
+    ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"]];
   $("#v-plus").innerHTML = `<div class="choix3">${it.map(([v, ic, t, s]) => `<button type="button" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
 }
@@ -2077,7 +2103,7 @@ async function vAvance() {
   $("#t-titre").textContent = da(av.en_main) + " en main"; $("#t-sous").textContent = "à justifier avec les reçus";
   $("#v-avance").innerHTML = `<div class="carte"><div class="tag">Mon avance</div><div class="grand">${da(av.en_main)}</div>
       <div class="s">reçu ${da(av.remis)} · justifié ${da(av.justifie)} · rendu ${da(av.rendu)}</div>
-      <div class="duo"><button type="button" class="p" data-action="depmoh">+ Nouvelle dépense</button><button type="button" data-action="dpnouv">📦 Demander un paiement fournisseur</button></div>
+      <div class="duo"><button type="button" class="p" data-action="depmoh">+ Nouvelle dépense</button><button type="button" data-action="dpnouv">${ic("package")} Demander un paiement fournisseur</button></div>
       <p class="s">Chaque dépense demande la photo du reçu. La direction la valide ensuite.</p></div>
     <div id="dpaie"></div>
     <div class="carte"><div class="tag">Mes dépenses</div>${(M.depenses || []).length ? `<table>${M.depenses.map((d) => `<tr style="${d.annule ? "opacity:.45;text-decoration:line-through" : ""}"><td>${esc(jourFr(d.date))}</td>
@@ -2102,14 +2128,14 @@ async function chargerDemandesPaiement(role) {
     const enBoutique = d.ou && d.ou !== "mohammed";
     if (role === "direction" && d.statut === "demande") btn = `<div class="duo"><button type="button" class="ok" data-dp="ok|${d.id}">✓ Valider</button><button type="button" class="non" data-dp="non|${d.id}">Refuser</button></div>`;
     if (role === "epouse" && d.statut === "valide") btn = enBoutique
-      ? `<div class="duo"><button type="button" data-dp="bon|${d.id}">🖨️ Imprimer le bon</button><button type="button" class="p" data-dp="remis|${d.id}">✓ Enveloppe partie pour ${esc(nb(d.ou))}</button></div><p class="s">Mettez ${da(d.a_payer)} et le bon dans la même enveloppe.</p>`
+      ? `<div class="duo"><button type="button" data-dp="bon|${d.id}">${ic("printer")} Imprimer le bon</button><button type="button" class="p" data-dp="remis|${d.id}">✓ Enveloppe partie pour ${esc(nb(d.ou))}</button></div><p class="s">Mettez ${da(d.a_payer)} et le bon dans la même enveloppe.</p>`
       : `<div class="duo"><button type="button" class="p" data-dp="remis|${d.id}">✓ J'ai remis ${da(d.a_payer)} à Mohammed</button></div>`;
-    if (role === "direction" && ["valide", "remis"].includes(d.statut) && enBoutique) btn += `<div class="duo"><button type="button" data-dp="bon|${d.id}">🖨️ Imprimer le bon</button></div>`;
+    if (role === "direction" && ["valide", "remis"].includes(d.statut) && enBoutique) btn += `<div class="duo"><button type="button" data-dp="bon|${d.id}">${ic("printer")} Imprimer le bon</button></div>`;
     if (role === "epouse" && d.statut === "remis" && enBoutique) btn = `<div class="duo"><button type="button" class="p" data-dp="retour|${d.id}">✓ Le bon signé est revenu avec les caisses</button></div>`;
-    if (role === "mohammed" && d.statut === "remis" && !enBoutique) btn = `<div class="duo"><button type="button" class="p" data-dp="paye|${d.id}">✍️ Payer · faire signer le reçu</button></div>`;
+    if (role === "mohammed" && d.statut === "remis" && !enBoutique) btn = `<div class="duo"><button type="button" class="p" data-dp="paye|${d.id}">${ic("pen")} Payer · faire signer le reçu</button></div>`;
     if (role === "direction" && d.statut === "remis" && enBoutique) btn += `<div class="duo"><button type="button" data-dp="recup|${d.id}">✓ Le fournisseur a récupéré (sans attendre le bon)</button></div>`;
     if ((role === "mohammed" && d.statut === "demande") || (role === "direction" && ["demande", "valide"].includes(d.statut))) btn += `<div class="duo"><button type="button" class="non petit" data-dp="ann|${d.id}" style="min-height:34px">Annuler la demande</button></div>`;
-    return `<div class="aval"><div style="display:flex;justify-content:space-between;gap:8px"><b>📦 ${esc(d.fournisseur)}</b><b>${da(d.a_payer)}</b></div>
+    return `<div class="aval"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(d.fournisseur)}</b><b>${da(d.a_payer)}</b></div>
       ${Number(d.a_payer) !== Number(d.montant) ? `<div class="s">demandé ${da(d.montant)}</div>` : ""}
       <div class="s">${esc(q(d.le))}${d.note ? " · " + esc(d.note) : ""}${role !== "epouse" ? `${d.bon ? ` · <a href="#" data-photo="${d.bon}">voir le bon</a>` : ""}${d.recu ? ` · <a href="#" data-photo="${d.recu}">voir le reçu</a>` : ""}${d.photo_plus ? ` · <a href="#" data-photo="${d.photo_plus}">photo</a>` : ""}` : ""}</div>
       ${d.note_direction ? `<div class="s">« ${esc(d.note_direction)} »</div>` : ""}
@@ -2178,9 +2204,9 @@ async function imprimerBon(d) {
     <p>${d.ou ? `À récupérer à la boutique de <b>${esc(nb(d.ou))}</b>` : `Remis par <b>${esc(d.par || "Selena")}</b>`} · le ${esc(jour)}</p>
     <p style="margin-top:14px">Je reconnais avoir reçu la somme ci-dessus.</p>
     <div class="bon-sig"><div>Nom :<br><br></div><div>Date :<br><br></div><div>Signature :<br><br><br></div></div>
-    ${retour && d.ou ? `<p class="bon-n">⚠ Ce bon, signé, revient avec la caisse du soir.</p>` : ""}</div>`;
+    ${retour && d.ou ? `<p class="bon-n">Important : ce bon, signé, revient avec la caisse du soir.</p>` : ""}</div>`;
   let z = $("#impression"); if (!z) { z = document.createElement("div"); z.id = "impression"; document.body.appendChild(z); }
-  z.innerHTML = ex(d.ou ? "Exemplaire Selena — à rapporter signé" : "Exemplaire Selena — à garder signé", true) + `<div class="bon-coupe">✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>` + ex("Exemplaire fournisseur", false);
+  z.innerHTML = ex(d.ou ? "Exemplaire Selena — à rapporter signé" : "Exemplaire Selena — à garder signé", true) + `<div class="bon-coupe">- - - - découper ici - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>` + ex("Exemplaire fournisseur", false);
   setTimeout(() => window.print(), 50);
 }
 /* Recu prepare par l'appli : le fournisseur (ou celui qui prend l'argent) ecrit son nom et signe sur l'ecran.
@@ -2239,7 +2265,7 @@ function recuSigne(d, enregistrer) {
 ACTIONS.dpnouv = async () => {
   try { FOURN = await app("fournisseurs_noms") || []; } catch (_) { FOURN = FOURN || []; }
   if (!FOURN.length) return dire(new Error("Aucun fournisseur enregistré : demandez à la direction de l'ajouter."));
-  fenetre("📦 Demander un paiement", `
+  fenetre("Demander un paiement", `
     <label>Quel fournisseur ?</label><select id="m-four" required><option value="">— choisir —</option>${FOURN.map((f) => `<option value="${esc(f.id)}">${esc(f.nom)}</option>`).join("")}</select>
     <label>Montant à payer (DA)</label><input id="m-mt" inputmode="decimal" required>
     <label>Pour quoi ?</label><input id="m-not" placeholder="Ex. tissus pris le 8 décembre, solde novembre">
