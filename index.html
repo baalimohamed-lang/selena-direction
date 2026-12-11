@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "11-12-2120";
+  const ici = "11-12-2200";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -152,7 +152,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version 11-12 · 21h20</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version 11-12 · 22h00</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -171,6 +171,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <section class="vue" id="v-fourn"></section>
   <section class="vue" id="v-equipe"></section>
   <section class="vue" id="v-plus"></section>
+  <section class="vue" id="v-formation"></section>
 </main>
 <nav id="nav"></nav>
 <div id="modal"></div>
@@ -372,7 +373,7 @@ async function rafraichir() {
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   majCloche();
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus }[vueActive])(); }
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation }[vueActive])(); }
   catch (e) { dire(e); }
   occupe = false;
 }
@@ -402,6 +403,7 @@ const ICO = {
   tag: '<path d="M12 2H2v10l9.3 9.3a2 2 0 0 0 2.8 0l7.2-7.2a2 2 0 0 0 0-2.8z"/><circle cx="7" cy="7" r="1.5"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   needle: '<path d="M4 20 18 6"/><path d="M16 4a2.8 2.8 0 0 1 4 4l-2 2-4-4z"/><path d="M14 10c3 1 5 4 4 7"/>',
 };
 const ic = (n) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n] || ""}</svg>`;
@@ -1923,11 +1925,81 @@ async function vEquipe() {
 /* ---------------------------------------------------------------- menu « Plus » */
 async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
-  const it = [["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
+  const it = [["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["formation", ic("book"), "Formation des vendeuses", "fiches, quiz, qui a lu quoi"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
     ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"]];
   $("#v-plus").innerHTML = `<div class="choix3">${it.map(([v, ic, t, s]) => `<button type="button" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
 }
+
+
+/* Formation des vendeuses : comptes, suivi de lecture et des quiz, fiches */
+const LIEN_FORMATION = "direction.maison-selena.com/formation/";
+const RUB_F = { navette: "Navette", vente: "Vente", produits: "Tissus et métrage", maison: "La maison" };
+async function vFormation() {
+  $("#t-titre").textContent = "Formation"; $("#t-sous").textContent = "Le site de formation des vendeuses";
+  const [S, Q, FI] = await Promise.all([app("formation_suivi", {}), app("formation_questions", {}), app("formation_fiches", {})]);
+  const E = S.eleves || [], nb = Number(S.fiches) || 0;
+  const quand = (d) => d ? new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "jamais";
+  $("#v-formation").innerHTML = `
+    <div class="carte"><div class="tag">Le lien à envoyer</div><div style="font-weight:600;word-break:break-all">${esc(LIEN_FORMATION)}</div>
+      <p class="s">Chaque vendeuse entre avec son prénom et son propre code. Sans compte, on ne voit rien.</p>
+      <div class="duo"><button type="button" class="p" data-action="fnouv">＋ Ajouter une vendeuse</button></div></div>
+    <div class="carte"><div class="tag">Les vendeuses · ${nb} fiches publiées</div>
+      ${E.length ? E.map((x) => { const pct = nb ? Math.round(Number(x.lues) / nb * 100) : 0;
+        return `<div style="margin:12px 0;padding-bottom:10px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.nom)}</b><span class="s">${esc(BQ[x.boutique] || "")}</span></div>
+          ${x.active ? `<div class="barre" style="margin:6px 0"><i style="width:${pct}%"></i></div>
+            <div class="s">${x.lues}/${nb} fiches lues · ${x.quiz_faits} quiz faits${x.moyenne != null ? ` · moyenne <b class="${x.moyenne >= 80 ? "vert" : x.moyenne < 50 ? "rouge" : ""}">${x.moyenne} %</b>` : ""} · dernière visite : ${esc(quand(x.vu))}</div>`
+            : `<div class="s">${x.activation_en_cours ? "Code d'activation donné, pas encore utilisé." : "Pas encore activée."}</div>`}
+          <div class="duo"><button type="button" data-action="fdet" data-id="${x.id}" data-nom="${esc(x.nom)}">Détail</button><button type="button" data-action="fcode" data-id="${x.id}" data-nom="${esc(x.nom)}">Nouveau code</button><button type="button" class="non" data-action="fret" data-id="${x.id}">Retirer</button></div></div>`; }).join("")
+        : `<p class="s">Aucune vendeuse pour l'instant. Ajoutez-les une par une : chacune reçoit un code d'activation.</p>`}</div>
+    ${(Q || []).length ? `<div class="carte"><div class="tag">Les questions les plus ratées</div><table>${Q.slice(0, 8).map((q) => `<tr><td>${esc(q.q)}<div class="s">${esc(q.titre)} · ${q.faits} réponse${q.faits > 1 ? "s" : ""}</div></td><td class="r"><b class="${q.taux < 50 ? "rouge" : ""}">${q.taux} %</b></td></tr>`).join("")}</table><p class="s">À reprendre avec elles en boutique.</p></div>` : ""}
+    <div class="carte"><div class="tag">Les fiches</div>
+      ${["navette", "vente", "produits", "maison"].map((r) => { const L = (FI || []).filter((x) => x.rubrique === r); return L.length ? `<div class="s" style="margin-top:10px;font-weight:600">${RUB_F[r]}</div>` + L.map((x) => `
+        <div class="ligne"><div class="ligne-g">${esc(x.titre)}<div class="s">${x.publie ? "visible" : "<b class='rouge'>cachée · à valider</b>"} · ${(x.quiz || []).length} question${(x.quiz || []).length > 1 ? "s" : ""}</div></div>
+          <div class="ligne-d"><button type="button" class="petit" data-action="ffiche" data-id="${x.id}">Modifier</button></div></div>`).join("") : ""; }).join("")}
+      <div class="duo"><button type="button" data-action="ffiche" data-id="">＋ Nouvelle fiche</button></div></div>`;
+  vFormation.FI = FI;
+}
+const montrerCodeFormation = (nom, r) => {
+  const msg = `Bonjour ${nom}, voici ton accès à la formation Selena :\n${"https://" + LIEN_FORMATION}\nChoisis ton prénom, touche « Première fois ? », tape ce code d'activation : ${r.activation}\npuis choisis ton propre code à 6 chiffres. Ne le donne à personne.`;
+  $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Accès de ${esc(nom)}</h2>
+    <div class="grand" style="letter-spacing:4px;text-align:center;margin:14px 0">${esc(r.activation)}</div>
+    <p class="s">Code d'activation, valable une fois jusqu'au ${esc(new Date(r.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}.</p>
+    <p style="white-space:pre-line;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px">${esc(msg)}</p>
+    <div class="duo"><button type="button" id="m-cp">Copier le message</button><button type="button" class="p" id="m-x">Terminé</button></div></div></div>`;
+  $("#m-cp").onclick = async () => { try { await navigator.clipboard.writeText(msg); $("#m-cp").textContent = "Copié ✓"; } catch (_) { $("#m-cp").textContent = "Copie impossible"; } };
+  $("#m-x").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); };
+};
+Object.assign(ACTIONS, {
+  fnouv: () => { let r = null, nom = "";
+    fenetre("Ajouter une vendeuse", `<label>Prénom</label><input id="m-nom" required placeholder="Ex. Kamélia">
+      <label>Boutique</label><select id="m-bq"><option value="rouiba">Rouiba</option><option value="lyre">Alger</option><option value="">Les deux</option></select>`, async () => {
+      nom = $("#m-nom").value.trim(); if (nom.length < 2) throw new Error("Prénom trop court.");
+      r = await app("formation_creer", { nom, boutique: $("#m-bq").value });
+      setTimeout(() => montrerCodeFormation(nom, r), 50);
+    }, "Créer son accès"); },
+  fcode: async (b) => { if (!confirm("Donner un nouveau code d'activation ? Son code actuel ne marchera plus.")) return;
+    try { montrerCodeFormation(b.dataset.nom, await app("formation_inviter", { id: Number(b.dataset.id) })); } catch (e) { dire(e); } },
+  fret: (b) => { if (confirm("Retirer son accès à la formation ?")) app("formation_retirer", { id: Number(b.dataset.id) }).then(rafraichir).catch(dire); },
+  fdet: async (b) => {
+    let D; try { D = await app("formation_eleve", { id: Number(b.dataset.id) }); } catch (e) { return dire(e); }
+    const j = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "";
+    $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>${esc(b.dataset.nom)}</h2><table>${(D.fiches || []).map((x) => `<tr><td>${esc(x.titre)}<div class="s">${x.lu ? "lue le " + j(x.lu) : x.ouvert ? "ouverte, pas finie" : "pas ouverte"}${x.vues > 1 ? " · " + x.vues + " fois" : ""}</div></td>
+      <td class="r">${x.quiz ? (x.meilleur != null ? `<b class="${x.meilleur === x.quiz ? "vert" : x.meilleur < x.quiz / 2 ? "rouge" : ""}">${x.meilleur}/${x.quiz}</b><div class="s">${x.essais} essai${x.essais > 1 ? "s" : ""}</div>` : `<span class="s">quiz pas fait</span>`) : ""}</td></tr>`).join("")}</table>
+      <div class="duo"><button type="button" class="p" id="m-x">Fermer</button></div></div></div>`;
+    $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
+  },
+  ffiche: (b) => { const x = (vFormation.FI || []).find((y) => String(y.id) === b.dataset.id) || { rubrique: "vente", titre: "", resume: "", contenu: "", publie: true, quiz: [] };
+    fenetre(x.id ? "Modifier la fiche" : "Nouvelle fiche", `
+      <label>Partie</label><select id="m-rub">${Object.entries(RUB_F).map(([k, t]) => `<option value="${k}"${k === x.rubrique ? " selected" : ""}>${t}</option>`).join("")}</select>
+      <label>Titre</label><input id="m-tit" value="${esc(x.titre)}" required>
+      <label>Résumé (une ligne)</label><input id="m-res" value="${esc(x.resume || "")}">
+      <label>Texte</label><textarea id="m-txt" rows="14" style="width:100%;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px">${esc(x.contenu)}</textarea>
+      <p class="s">« ## » titre · « - » liste · « > » conseil · « ! » attention · **gras** · tableau : | colonne | colonne |</p>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-pub" style="width:auto;min-height:0"${x.publie ? " checked" : ""}> Visible par les vendeuses</label>`, async () => {
+      await app("formation_fiche_ecrire", { id: x.id || "", rubrique: $("#m-rub").value, titre: $("#m-tit").value, resume: $("#m-res").value, contenu: $("#m-txt").value, publie: $("#m-pub").checked });
+    }); },
+});
 
 /* Poche de Jack : l'argent pris au coffre reste a lui ; seules les depenses « de ma poche » le diminuent. */
 async function chargerPoche() {

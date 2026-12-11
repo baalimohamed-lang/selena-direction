@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#4a3122">
+<title>Selena · Formation</title>
+<style>
+:root{--bg:#f5ede1;--card:#fffbf4;--ink:#2b2018;--soft:#7b6a58;--line:#e7d9c4;--brun:#4a3122;--or:#b8893b;--orc:#f6ecdc;--ok:#2f6b4a;--red:#a3261c}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.titre{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:.2px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-weight:600}
+button.p{background:var(--brun);color:#f8eedd;border-color:var(--brun)}
+button.or{background:var(--or);color:#fff;border-color:var(--or)}
+button:disabled{opacity:.5}.choix:disabled{opacity:1}
+input,select{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:#fff;font-size:17px}
+.cache{display:none!important}
+.s{color:var(--soft);font-size:14px}
+.ico{width:1.2em;height:1.2em;vertical-align:-.22em;flex:none}
+
+/* connexion */
+#verrou{position:fixed;inset:0;background:var(--brun);color:#f8eedd;display:flex;align-items:center;justify-content:center;padding:24px;z-index:9}
+#verrou .boite{width:100%;max-width:380px;text-align:center}
+#verrou h1{font-size:34px;margin:0 0 4px}
+#verrou .sous{color:#d9c3a3;margin:0 0 26px;letter-spacing:2px;text-transform:uppercase;font-size:12px}
+#verrou label{display:block;text-align:left;font-size:13px;color:#d9c3a3;margin:12px 0 4px}
+#verrou input,#verrou select{color:var(--ink)}
+#verrou .code{text-align:center;letter-spacing:8px;font-size:24px}
+#verrou button{width:100%;margin-top:18px}
+#verrou a{color:#e9d3ad;font-size:14px;display:inline-block;margin-top:16px}
+#v-msg{color:#ffd8c8;min-height:22px;margin-top:10px;font-size:14px}
+.trait{width:40px;height:2px;background:var(--or);margin:10px auto 6px}
+
+/* en-tete */
+header{background:var(--brun);color:#f8eedd;padding:calc(16px + env(safe-area-inset-top)) 20px 22px}
+header .ligne{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h1{margin:0;font-size:26px}
+header .s{color:#d9c3a3}
+header button{min-height:36px;background:rgba(255,255,255,.1);border:0;color:#f8eedd;font-weight:500;font-size:14px}
+.prog{margin-top:14px}.prog .barre{height:6px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden}.prog .barre i{display:block;height:100%;background:var(--or)}
+main{max-width:720px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+
+/* rubriques */
+.rubs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.rubs::-webkit-scrollbar{display:none}
+.rubs button{flex:none;min-height:40px;border-radius:20px;font-weight:500;font-size:15px;display:flex;align-items:center;gap:6px}
+.rubs button.on{background:var(--brun);color:#f8eedd;border-color:var(--brun)}
+.cherche{position:relative;margin-bottom:14px}.cherche input{padding-left:42px;min-height:46px;font-size:16px}.cherche .ico{position:absolute;left:14px;top:13px;color:var(--soft)}
+
+/* cartes */
+.carte{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 10px;font-weight:400;min-height:0}
+.carte .num{flex:none;width:38px;height:38px;border-radius:10px;background:var(--orc);color:var(--or);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-weight:700}
+.carte.lu .num{background:#e3efe7;color:var(--ok)}
+.carte b{display:block;font-size:17px;margin-bottom:2px}
+.etat{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.pastille{border-radius:20px;padding:2px 10px;background:var(--orc);color:#7a5636}
+.pastille.ok{background:#e3efe7;color:var(--ok)}
+.vide{text-align:center;color:var(--soft);padding:30px 0}
+
+/* fiche */
+.retour{background:none;border:0;padding:0;min-height:36px;color:var(--soft);font-weight:500;display:flex;align-items:center;gap:6px}
+.fiche{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 20px 10px}
+.fiche h1{font-size:26px;margin:4px 0 14px;line-height:1.25}
+.fiche h2{font-size:19px;margin:22px 0 8px;color:var(--brun)}
+.fiche h3{font-size:17px;margin:16px 0 6px}
+.fiche p{margin:0 0 12px}
+.fiche ul,.fiche ol{margin:0 0 12px;padding-left:22px}.fiche li{margin:4px 0}
+.fiche .astuce,.fiche .alerte{border-radius:12px;padding:12px 14px;margin:14px 0;display:flex;gap:10px}
+.fiche .astuce{background:var(--orc);border-left:4px solid var(--or)}
+.fiche .alerte{background:#fbe9e4;border-left:4px solid var(--red)}
+.fiche table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:15px}
+.fiche td{border-bottom:1px solid var(--line);padding:9px 6px}.fiche tr:first-child td{font-weight:700;color:var(--brun);border-bottom:2px solid var(--or)}
+.fiche td:last-child{text-align:right;white-space:nowrap}
+.rub-tag{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--or);font-weight:700}
+
+/* quiz */
+.quiz{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.quiz h2{margin:0 0 4px;font-size:21px}
+.q{margin:18px 0}.q .qt{font-weight:600;margin-bottom:8px}
+.choix{display:block;width:100%;text-align:left;font-weight:400;margin:6px 0;min-height:48px;padding:10px 14px;line-height:1.35}
+.choix.on{border-color:var(--brun);background:#f3e9da;box-shadow:inset 0 0 0 1px var(--brun)}
+.choix.bon{border-color:var(--ok);background:#e3efe7}
+.choix.faux{border-color:var(--red);background:#fbe9e4}
+.expl{font-size:14px;color:var(--soft);margin-top:6px}
+.score{text-align:center;padding:10px 0 4px}.score .grand{font-family:Georgia,serif;font-size:40px;font-weight:700;color:var(--brun)}
+.duo{display:flex;gap:10px;margin-top:14px}.duo button{flex:1}
+.bas{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.err{background:#fbe9e4;color:var(--red);border-radius:12px;padding:10px 14px;margin:10px 0}
+</style>
+</head>
+<body>
+<div id="verrou">
+  <form class="boite" id="f-code" autocomplete="off">
+    <h1>Selena</h1><div class="trait"></div><p class="sous">Formation</p>
+    <label for="v-qui">Votre prénom</label><select id="v-qui"></select>
+    <div id="bloc-code"><label for="v-code">Votre code à 6 chiffres</label><input id="v-code" class="code" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+    <div id="bloc-activ" class="cache">
+      <label for="v-act">Code d'activation reçu</label><input id="v-act" class="code" style="letter-spacing:4px" maxlength="8" autocapitalize="characters" autocomplete="off">
+      <label for="v-n1">Choisissez votre code (6 chiffres)</label><input id="v-n1" class="code" inputmode="numeric" maxlength="6" autocomplete="off">
+      <label for="v-n2">Retapez-le</label><input id="v-n2" class="code" inputmode="numeric" maxlength="6" autocomplete="off">
+    </div>
+    <button class="or" id="v-ok">Entrer</button>
+    <div id="v-msg"></div>
+    <a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a>
+  </form>
+</div>
+
+<header>
+  <div class="ligne"><div><div class="s" id="h-bonjour"></div><h1>Formation Selena</h1></div><button type="button" id="b-sortir">Quitter</button></div>
+  <div class="prog"><div class="s" id="h-prog"></div><div class="barre"><i id="h-barre" style="width:0"></i></div></div>
+</header>
+<main id="main"></main>
+
+<script>
+const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
+const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
+const ORG = "379811cb-5c3a-4e5e-9736-5f2f7c4612e7";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ICO = {
+  navette: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  vente: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  produits: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  maison: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  tout: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  cherche: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  retour: '<path d="M15 18l-6-6 6-6"/>',
+  astuce: '<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/>',
+  alerte: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  ok: '<path d="M20 6 9 17l-5-5"/>',
+};
+const ic = (n) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n] || ""}</svg>`;
+const RUBS = [["tout", "Tout"], ["navette", "Navette"], ["vente", "Vente"], ["produits", "Tissus et métrage"], ["maison", "La maison"]];
+const NOM_RUB = { navette: "Utiliser Navette", vente: "Techniques de vente", produits: "Tissus et métrage", maison: "La maison Selena" };
+
+let JETON = null, SOM = null, rub = "tout", PERS = [], activ = false;
+try { JETON = localStorage.getItem("selena.formation.jeton"); } catch (_) {}
+
+async function rpc(nom, corps) {
+  const r = await fetch(`${URL_BASE}/rest/v1/rpc/${nom}`, { method: "POST", headers: { apikey: CLE, Authorization: "Bearer " + CLE, "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+  const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch (_) { d = t; }
+  if (!r.ok) { const m = (d && d.message) || t || "Erreur"; if (/session|accès retiré/i.test(m)) { sortir(true); } throw new Error(m); }
+  return typeof d === "string" ? JSON.parse(d) : d;
+}
+const f = (fn, a = {}) => rpc("formation", { j: JETON, fn, a });
+async function empreinte(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+const hCode = (id, code) => empreinte(`selena-formation:${ORG}:${id}:${code}`);
+
+/* ---------- texte des fiches : ## titre, - liste, 1. liste, > astuce, ! attention, | tableau |, **gras** */
+function rendu(src) {
+  const inl = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const L = String(src || "").split("\n"); let h = "", i = 0;
+  while (i < L.length) {
+    const l = L[i].trimEnd();
+    if (!l.trim()) { i++; continue; }
+    if (l.startsWith("### ")) { h += `<h3>${inl(l.slice(4))}</h3>`; i++; continue; }
+    if (l.startsWith("## ")) { h += `<h2>${inl(l.slice(3))}</h2>`; i++; continue; }
+    if (l.startsWith("> ")) { h += `<div class="astuce">${ic("astuce")}<div>${inl(l.slice(2))}</div></div>`; i++; continue; }
+    if (l.startsWith("! ")) { h += `<div class="alerte">${ic("alerte")}<div>${inl(l.slice(2))}</div></div>`; i++; continue; }
+    if (l.startsWith("|")) { let t = ""; while (i < L.length && L[i].trim().startsWith("|")) { t += "<tr>" + L[i].trim().replace(/^\||\|$/g, "").split("|").map((c) => `<td>${inl(c.trim())}</td>`).join("") + "</tr>"; i++; } h += `<table>${t}</table>`; continue; }
+    if (/^- /.test(l)) { let t = ""; while (i < L.length && /^- /.test(L[i].trim())) { t += `<li>${inl(L[i].trim().slice(2))}</li>`; i++; } h += `<ul>${t}</ul>`; continue; }
+    if (/^\d+\. /.test(l)) { let t = ""; while (i < L.length && /^\d+\. /.test(L[i].trim())) { t += `<li>${inl(L[i].trim().replace(/^\d+\. /, ""))}</li>`; i++; } h += `<ol>${t}</ol>`; continue; }
+    h += `<p>${inl(l)}</p>`; i++;
+  }
+  return h;
+}
+
+/* ---------- connexion */
+async function preparer() {
+  $("#verrou").classList.remove("cache");
+  try { PERS = await rpc("formation_personnes", { o: ORG }) || []; } catch (e) { $("#v-msg").textContent = "Pas de connexion Internet."; return; }
+  let der = null; try { der = localStorage.getItem("selena.formation.qui"); } catch (_) {}
+  $("#v-qui").innerHTML = `<option value="">— Choisissez —</option>` + PERS.map((p) => `<option value="${p.id}"${String(p.id) === der ? " selected" : ""}>${esc(p.nom)}</option>`).join("");
+  majMode();
+}
+function majMode() {
+  const p = PERS.find((x) => String(x.id) === $("#v-qui").value);
+  if (p && !p.active) activ = true;
+  $("#bloc-activ").classList.toggle("cache", !activ); $("#bloc-code").classList.toggle("cache", activ);
+  $("#v-ok").textContent = activ ? "Activer mon accès" : "Entrer";
+  $("#v-lien").textContent = activ ? "J'ai déjà mon code" : "Première fois ? J'ai un code d'activation";
+}
+$("#v-qui").onchange = () => { activ = false; majMode(); };
+$("#v-lien").onclick = (e) => { e.preventDefault(); activ = !activ; majMode(); };
+$("#f-code").onsubmit = async (e) => {
+  e.preventDefault(); const msg = (t) => { $("#v-msg").textContent = t; };
+  const id = Number($("#v-qui").value); if (!id) return msg("Choisissez votre prénom.");
+  $("#v-ok").disabled = true; msg("");
+  try {
+    let r;
+    if (activ) {
+      const c1 = $("#v-n1").value.trim(), c2 = $("#v-n2").value.trim();
+      if (!/^\d{6}$/.test(c1)) throw new Error("Le code fait 6 chiffres.");
+      if (c1 !== c2) throw new Error("Les deux codes sont différents.");
+      if (/^(\d)\1{5}$|^123456$|^654321$/.test(c1)) throw new Error("Code trop simple : choisissez-en un autre.");
+      r = await rpc("formation_activer", { o: ORG, eleve: id, activation: $("#v-act").value.trim().toUpperCase(), h: await hCode(id, c1) });
+    } else {
+      const c = $("#v-code").value.trim(); if (!/^\d{6}$/.test(c)) throw new Error("Le code fait 6 chiffres.");
+      r = await rpc("formation_connexion", { o: ORG, eleve: id, h: await hCode(id, c) });
+    }
+    if (!r || !r.jeton) {
+      if (r && r.bloque_jusqua) throw new Error("Trop d'essais : réessayez après " + new Date(r.bloque_jusqua).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".");
+      if (r && r.raison === "pas encore active") throw new Error("Première connexion : utilisez le code d'activation donné par la direction.");
+      throw new Error((r && r.raison) || "Code incorrect.");
+    }
+    JETON = r.jeton;
+    try { localStorage.setItem("selena.formation.jeton", JETON); localStorage.setItem("selena.formation.qui", String(id)); } catch (_) {}
+    ["#v-code", "#v-act", "#v-n1", "#v-n2"].forEach((x) => { $(x).value = ""; }); activ = false;
+    $("#verrou").classList.add("cache"); accueil();
+  } catch (er) { msg(er.message); }
+  $("#v-ok").disabled = false;
+};
+function sortir(silence) {
+  if (!silence && JETON) f("sortir").catch(() => {});
+  JETON = null; try { localStorage.removeItem("selena.formation.jeton"); } catch (_) {}
+  preparer();
+}
+$("#b-sortir").onclick = () => sortir(false);
+
+/* ---------- sommaire */
+async function accueil(garderDefil) {
+  try { SOM = await f("sommaire"); } catch (e) { return; }
+  const F = SOM.fiches || [], lues = F.filter((x) => x.lu).length;
+  $("#h-bonjour").textContent = "Bonjour " + SOM.nom;
+  $("#h-prog").textContent = `${lues} fiche${lues > 1 ? "s" : ""} lue${lues > 1 ? "s" : ""} sur ${F.length}`;
+  $("#h-barre").style.width = (F.length ? lues / F.length * 100 : 0) + "%";
+  liste(); if (!garderDefil) scrollTo(0, 0);
+}
+function liste() {
+  const F = SOM.fiches || [], q = ($("#q") && $("#q").value || "").trim().toLowerCase();
+  const vis = F.filter((x) => (rub === "tout" || x.rubrique === rub) && (!q || (x.titre + " " + (x.resume || "")).toLowerCase().includes(q)));
+  const rubsDispo = RUBS.filter(([k]) => k === "tout" || F.some((x) => x.rubrique === k));
+  const n = {}; let k = 0;
+  $("#main").innerHTML = `
+    <div class="rubs">${rubsDispo.map(([k2, t]) => `<button type="button" data-r="${k2}" class="${rub === k2 ? "on" : ""}">${ic(k2)}${t}</button>`).join("")}</div>
+    <div class="cherche">${ic("cherche")}<input id="q" placeholder="Chercher : clôture, remise, velours, caftan…" value="${esc(q)}"></div>
+    <div id="lst">${vis.map((x) => { n[x.rubrique] = (n[x.rubrique] || 0) + 1; return `
+      <button type="button" class="carte ${x.lu ? "lu" : ""}" data-f="${x.id}"><span class="num">${x.lu ? ic("ok") : n[x.rubrique]}</span>
+        <span><span class="rub-tag">${esc(NOM_RUB[x.rubrique] || "")}</span><b>${esc(x.titre)}</b><span class="s">${esc(x.resume || "")}</span>
+        <span class="etat">${x.lu ? `<span class="pastille ok">Lue</span>` : x.ouvert ? `<span class="pastille">Commencée</span>` : ""}${x.quiz ? (x.meilleur != null ? `<span class="pastille ${x.meilleur === x.quiz ? "ok" : ""}">Quiz ${x.meilleur}/${x.quiz}</span>` : `<span class="pastille">Quiz à faire</span>`) : ""}</span></span></button>`; }).join("") || `<div class="vide">Aucune fiche ne correspond.</div>`}</div>`;
+  document.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => { rub = b.dataset.r; liste(); });
+  document.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => ouvrir(Number(b.dataset.f)));
+  const inp = $("#q"); inp.oninput = () => { const pos = inp.selectionStart; liste(); const i2 = $("#q"); i2.focus(); i2.setSelectionRange(pos, pos); };
+}
+
+/* ---------- une fiche */
+let FI = null, REP = [];
+async function ouvrir(id) {
+  try { FI = await f("fiche", { id }); } catch (e) { return; }
+  REP = FI.quiz.map(() => null);
+  $("#main").innerHTML = `
+    <button type="button" class="retour" id="b-ret">${ic("retour")} Toutes les fiches</button>
+    <article class="fiche"><span class="rub-tag">${esc(NOM_RUB[FI.rubrique] || "")}</span><h1>${esc(FI.titre)}</h1>${rendu(FI.contenu)}</article>
+    ${FI.quiz.length ? `<section class="quiz" id="quiz"></section>` : `<div class="bas"><button type="button" class="p" id="b-lu">${FI.lu ? "Fiche lue ✓" : "J'ai lu cette fiche"}</button></div>`}
+    <div class="bas"><button type="button" id="b-ret2">Retour aux fiches</button></div>`;
+  $("#b-ret").onclick = $("#b-ret2").onclick = () => accueil();
+  if ($("#b-lu")) $("#b-lu").onclick = async () => { await f("lu", { id: FI.id }).catch(() => {}); $("#b-lu").textContent = "Fiche lue ✓"; };
+  if (FI.quiz.length) quiz();
+  scrollTo(0, 0);
+}
+function quiz(res) {
+  const Q = FI.quiz;
+  $("#quiz").innerHTML = `<h2>Vérifiez vos connaissances</h2><div class="s">${Q.length} question${Q.length > 1 ? "s" : ""}${FI.meilleur != null ? ` · votre meilleur score : ${FI.meilleur}/${Q.length}` : ""}</div>
+    ${res ? `<div class="score"><div class="grand">${res.score}/${res.total}</div><div class="s">${res.score === res.total ? "Parfait, bravo !" : res.score >= res.total / 2 ? "Bien. Relisez les explications ci-dessous." : "Relisez la fiche, puis recommencez."}</div></div>` : ""}
+    ${Q.map((q, i) => `<div class="q"><div class="qt">${i + 1}. ${esc(q.q)}</div>
+      ${q.c.map((c, j) => { let cl = ""; if (res) { const co = res.corrections[i]; cl = j === co.b ? "bon" : (REP[i] === j ? "faux" : ""); } else if (REP[i] === j) cl = "on";
+        return `<button type="button" class="choix ${cl}" data-q="${i}" data-c="${j}" ${res ? "disabled" : ""}>${esc(c)}</button>`; }).join("")}
+      ${res && res.corrections[i].e ? `<div class="expl">${res.corrections[i].ok ? "✓ " : ""}${esc(res.corrections[i].e)}</div>` : ""}</div>`).join("")}
+    <div id="qerr"></div>
+    ${res ? `<div class="duo"><button type="button" id="b-rec">Recommencer</button><button type="button" class="p" id="b-fin">Fiches suivantes</button></div>`
+          : `<button type="button" class="p" id="b-val" style="width:100%">Valider mes réponses</button>`}`;
+  if (!res) {
+    document.querySelectorAll(".choix").forEach((b) => b.onclick = () => { REP[+b.dataset.q] = +b.dataset.c; quiz(); });
+    $("#b-val").onclick = async () => {
+      if (REP.some((x) => x === null)) { $("#qerr").innerHTML = `<div class="err">Répondez à toutes les questions.</div>`; return; }
+      $("#b-val").disabled = true;
+      try { const r = await f("quiz", { id: FI.id, reponses: REP }); FI.meilleur = Math.max(FI.meilleur || 0, r.score); quiz(r); $("#quiz").scrollIntoView({ behavior: "smooth" }); }
+      catch (e) { $("#qerr").innerHTML = `<div class="err">${esc(e.message)}</div>`; $("#b-val").disabled = false; }
+    };
+  } else {
+    $("#b-rec").onclick = () => { REP = FI.quiz.map(() => null); quiz(); $("#quiz").scrollIntoView({ behavior: "smooth" }); };
+    $("#b-fin").onclick = () => accueil();
+  }
+}
+
+if (JETON) { $("#verrou").classList.add("cache"); accueil().then(() => { if (!SOM) preparer(); }); } else preparer();
+</script>
+</body>
+</html>
