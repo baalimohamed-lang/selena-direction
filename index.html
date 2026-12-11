@@ -8,6 +8,20 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest" id="manif">
 <script>
+/* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
+(function () {
+  const ici = "11-12-2120";
+  try {
+    fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
+      t = (t || "").trim();
+      if (!t || t === ici) return;
+      const u = new URL(location.href);
+      if (u.searchParams.get("v") === t) return; // deja essaye : on ne boucle pas
+      u.searchParams.set("v", t); location.replace(u.toString());
+    }).catch(() => {});
+  } catch (_) {}
+})();
+
 /* Lien personnel (…/?pour=mohammed ou …/?pour=coffre) : l'appli installée depuis ce lien
    ne connaît qu'une personne et ne montre jamais le choix des autres comptes. */
 (function () {
@@ -138,7 +152,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 21h10</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version 11-12 · 21h20</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
