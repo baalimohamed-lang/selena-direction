@@ -136,7 +136,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 03h40</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 12h00</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -1506,7 +1506,10 @@ ACTIONS.journee = async (b, jour) => {
   const aEsp = A.filter((a) => /esp/i.test(a.mode || "")).reduce((t, a) => t + Number(a.montant), 0);
   const veille = new Date(new Date(j + "T12:00:00").getTime() - 864e5).toISOString().slice(0, 10), lendemain = new Date(new Date(j + "T12:00:00").getTime() + 864e5).toISOString().slice(0, 10);
   panneau(esc(nb(code)) + " · " + esc(new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })), `
-    <div class="duo" style="margin-top:0"><button type="button" id="jr-av">‹ Veille</button>${j < aujourdhui() ? `<button type="button" id="jr-ap">Lendemain ›</button>` : ""}</div>
+    <div style="display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center"><button type="button" id="jr-av" aria-label="Veille" style="font-size:22px;padding:0">‹</button>
+      <input type="date" id="jr-d" value="${j}" max="${aujourdhui()}" style="text-align:center;font-weight:600;min-height:48px">
+      <button type="button" id="jr-ap" aria-label="Lendemain" style="font-size:22px;padding:0" ${j < aujourdhui() ? "" : "disabled"}>›</button></div>
+    <div class="s" style="text-align:center;margin:6px 0 2px">Touchez la date pour choisir un jour${j < aujourdhui() ? ` · <a href="#" id="jr-auj">revenir à aujourd'hui</a>` : ""}</div>
     <div class="carte"><div class="tag">Résumé</div>
       <div class="ligne"><div class="ligne-g">Ventes (${V.length} ticket${V.length > 1 ? "s" : ""})</div><div class="ligne-d"><b>${da(tv)}</b></div></div>
       ${A.length ? `<div class="ligne"><div class="ligne-g">Versements des commandes (${A.length})</div><div class="ligne-d"><b>${da(ta)}</b></div></div>
@@ -1528,7 +1531,9 @@ ACTIONS.journee = async (b, jour) => {
         ${(v.lignes || []).map((l) => `<div class="s">${esc(l.des)} · ${esc(l.qte)} ${esc(l.unite || "")} × ${da(l.pu)}</div>`).join("")}${Number(v.remise) ? `<div class="s">remise ${da(v.remise)}</div>` : ""}</details>`).join("") || `<p class="s">Aucun ticket.</p>`}</div>
 `);
   $("#jr-av").onclick = () => ACTIONS.journee(code, veille);
-  if ($("#jr-ap")) $("#jr-ap").onclick = () => ACTIONS.journee(code, lendemain);
+  $("#jr-ap").onclick = () => { if (j < aujourdhui()) ACTIONS.journee(code, lendemain); };
+  $("#jr-d").onchange = () => { const d = $("#jr-d").value; if (d && d !== j) ACTIONS.journee(code, d > aujourdhui() ? aujourdhui() : d); };
+  if ($("#jr-auj")) $("#jr-auj").onclick = (e) => { e.preventDefault(); ACTIONS.journee(code, aujourdhui()); };
 };
 
 /* Codes d'achat : propositions automatiques a valider, puis les articles un par un.
