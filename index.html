@@ -113,6 +113,7 @@ details.tk{border-top:1px solid var(--line);padding:8px 0}details.tk summary{dis
 .ava{width:38px;height:38px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
 .aval-c{margin:8px 0 0 48px}.aval-b{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:10px}.aval-b button{padding:0 8px}
 #impression{display:none}
+html:has(#verrou:not(.cache)),html:has(#verrou:not(.cache)) body{background:var(--plum)}#verrou{bottom:calc(-1 * env(safe-area-inset-bottom));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .ico{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}button .ico{margin-inline-end:4px}.pastille{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px;vertical-align:1px}.pastille.r{background:var(--red)}.pastille.o{background:var(--cu)}
 html[dir=rtl] body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif}html[dir=rtl] .ligne-g,html[dir=rtl] .trav-n,html[dir=rtl] .tenue-c{text-align:right}
 html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{font-size:17px}html[dir=rtl] .geant{font-size:21px}html[dir=rtl] #t-date{visibility:hidden}
@@ -137,7 +138,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 21h00</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 21h10</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
