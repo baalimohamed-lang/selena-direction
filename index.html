@@ -136,7 +136,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 12h00</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 14h50</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -473,7 +473,7 @@ async function fenetreDepense(direction) {
   document.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => formDepense(direction, b.dataset.g));
 }
 function formDepense(direction, g) {
-  const via = direction ? `<label>Payé avec</label><select id="m-via"><option value="coffre"${VIA_DEFAUT === "coffre" ? " selected" : ""}>Argent du coffre</option><option value="poche"${VIA_DEFAUT === "poche" ? " selected" : ""}>De ma poche (argent de poche)</option><option value="banque">Banque</option><option value="carte">Carte</option><option value="autre">Autre</option></select>` : "";
+  const via = direction ? `<label>Payé avec</label><select id="m-via"><option value="coffre"${VIA_DEFAUT === "coffre" ? " selected" : ""}>Argent du coffre</option><option value="poche"${VIA_DEFAUT === "poche" ? " selected" : ""}>De ma poche (argent de poche)</option><option value="banque">Banque</option><option value="carte">Carte</option><option value="deja">Déjà payé avant (ne touche ni au coffre ni à ma poche)</option><option value="autre">Autre</option></select>` : "";
   VIA_DEFAUT = "coffre";
   const commun = `<label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>`;
   const fin = `${via}<label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">${champPhoto(!direction)}`;
@@ -500,7 +500,7 @@ function formDepense(direction, g) {
       const nom = fid && $("#m-four").value !== "+" ? $("#m-four").selectedOptions[0].text : $("#m-fnom").value.trim();
       lib = lib ? `Paiement ${nom} · ${lib}` : `Paiement ${nom}`; cat = "marchandise"; por = "selena";
     } else { cat = categorieChoisie(); por = g === "maison" ? "perso" : $("#m-por").value; if (!lib) lib = cat; }
-    const donnees = { montant: m, libelle: lib, categorie: cat, portee: por, paye_via: direction ? $("#m-via").value : "avance", date: $("#m-date").value, photo, fournisseur_id: fid };
+    const donnees = { montant: m, libelle: lib, categorie: cat, portee: por, paye_via: direction ? ($("#m-via").value === "deja" ? "autre" : $("#m-via").value) : "avance", date: $("#m-date").value, photo, fournisseur_id: fid };
     const preuve = g === "four" && $("#m-preuve") ? $("#m-preuve").value : "";
     if (preuve === "bon") {
       const nomF = lib.replace(/^Paiement /, "").split(" · ")[0];
