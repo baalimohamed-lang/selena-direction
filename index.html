@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "11-12-2200";
+  const ici = "11-12-2210";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -152,7 +152,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version 11-12 · 22h00</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version 11-12 · 22h10</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -1996,9 +1996,26 @@ Object.assign(ACTIONS, {
       <label>Résumé (une ligne)</label><input id="m-res" value="${esc(x.resume || "")}">
       <label>Texte</label><textarea id="m-txt" rows="14" style="width:100%;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px">${esc(x.contenu)}</textarea>
       <p class="s">« ## » titre · « - » liste · « > » conseil · « ! » attention · **gras** · tableau : | colonne | colonne |</p>
-      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-pub" style="width:auto;min-height:0"${x.publie ? " checked" : ""}> Visible par les vendeuses</label>`, async () => {
-      await app("formation_fiche_ecrire", { id: x.id || "", rubrique: $("#m-rub").value, titre: $("#m-tit").value, resume: $("#m-res").value, contenu: $("#m-txt").value, publie: $("#m-pub").checked });
-    }); },
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-pub" style="width:auto;min-height:0"${x.publie ? " checked" : ""}> Visible par les vendeuses</label>
+      <div class="tag" style="margin-top:16px">Quiz · la bonne réponse est cochée</div><div id="m-quiz"></div>
+      <button type="button" id="m-qplus" style="width:100%;margin-top:6px">＋ Ajouter une question</button>`, async () => {
+      lireQuiz();
+      const quiz = QZ.filter((q) => q.q.trim() && q.c.filter((c) => c.trim()).length >= 2).map((q) => { const c = q.c.map((t) => t.trim()); const garde = c.map((t, i) => [t, i]).filter(([t]) => t);
+        const b = Math.max(0, garde.findIndex(([, i]) => i === q.b)); return { q: q.q.trim(), c: garde.map(([t]) => t), b, e: (q.e || "").trim() || undefined }; });
+      await app("formation_fiche_ecrire", { id: x.id || "", rubrique: $("#m-rub").value, titre: $("#m-tit").value, resume: $("#m-res").value, contenu: $("#m-txt").value, publie: $("#m-pub").checked, quiz });
+    });
+    let QZ = (x.quiz || []).map((q) => ({ q: q.q, c: [...q.c, "", "", "", ""].slice(0, 4), b: q.b, e: q.e || "" }));
+    const lireQuiz = () => QZ.forEach((q, i) => { q.q = $(`#qq${i}`).value; q.e = $(`#qe${i}`).value; q.c = q.c.map((_, j) => $(`#qc${i}_${j}`).value);
+      const r = document.querySelector(`input[name="qb${i}"]:checked`); q.b = r ? Number(r.value) : 0; });
+    const dessinerQuiz = () => { $("#m-quiz").innerHTML = QZ.length ? QZ.map((q, i) => `<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0">
+        <div style="display:flex;justify-content:space-between;align-items:center"><b>Question ${i + 1}</b><button type="button" class="petit non" data-qx="${i}" style="min-height:30px">Supprimer</button></div>
+        <textarea id="qq${i}" rows="2" style="width:100%;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:6px">${esc(q.q)}</textarea>
+        ${q.c.map((c, j) => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="qb${i}" value="${j}" style="width:auto;min-height:0"${q.b === j ? " checked" : ""}><input id="qc${i}_${j}" value="${esc(c)}" placeholder="Réponse ${j + 1}${j > 1 ? " (facultative)" : ""}" style="flex:1"></label>`).join("")}
+        <input id="qe${i}" value="${esc(q.e)}" placeholder="Explication montrée après la réponse" style="margin-top:4px"></div>`).join("") : `<p class="s">Pas de quiz sur cette fiche.</p>`;
+      document.querySelectorAll("[data-qx]").forEach((bt) => bt.onclick = () => { lireQuiz(); QZ.splice(Number(bt.dataset.qx), 1); dessinerQuiz(); }); };
+    dessinerQuiz();
+    $("#m-qplus").onclick = () => { lireQuiz(); QZ.push({ q: "", c: ["", "", "", ""], b: 0, e: "" }); dessinerQuiz(); };
+  },
 });
 
 /* Poche de Jack : l'argent pris au coffre reste a lui ; seules les depenses « de ma poche » le diminuent. */
