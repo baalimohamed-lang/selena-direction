@@ -134,7 +134,7 @@ details.tk{border-top:1px solid var(--line);padding:8px 0}details.tk summary{dis
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 01h30</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px">version 11-12 · 03h20</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications">🔔<span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -406,7 +406,7 @@ function lierPortee() {
 
 /* Paiement d'un fournisseur : on choisit le nom (jamais les soldes). Une fois la dépense
    validée, le paiement s'inscrit sur le compte du fournisseur. */
-let FOURN = null;
+let FOURN = null, VIA_DEFAUT = "coffre";
 /* Depense en deux temps : d'abord « pour quoi » (Maison, Selena, fournisseur), puis le formulaire qui va avec. */
 async function fenetreDepense(direction) {
   try { FOURN = await app("fournisseurs_noms") || []; } catch (_) { FOURN = FOURN || []; }
@@ -416,11 +416,12 @@ async function fenetreDepense(direction) {
       <button type="button" data-g="maison"><span>🏠</span><b>Maison</b><i>famille, marché, enfants, école, factures</i></button>
       <button type="button" data-g="selena"><span>🏪</span><b>Selena</b><i>boutiques, atelier : transport, fournitures, loyer…</i></button>
       <button type="button" data-g="four"><span>📦</span><b>Payer un fournisseur</b><i>marchandise, tissus</i></button></div></div></div>`;
-  $("#d-x").onclick = () => { $("#modal").innerHTML = ""; };
+  $("#d-x").onclick = () => { $("#modal").innerHTML = ""; VIA_DEFAUT = "coffre"; };
   document.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => formDepense(direction, b.dataset.g));
 }
 function formDepense(direction, g) {
-  const via = direction ? `<label>Payé avec</label><select id="m-via"><option value="coffre">Argent du coffre</option><option value="poche">De ma poche</option><option value="banque">Banque</option><option value="carte">Carte</option><option value="autre">Autre</option></select>` : "";
+  const via = direction ? `<label>Payé avec</label><select id="m-via"><option value="coffre"${VIA_DEFAUT === "coffre" ? " selected" : ""}>Argent du coffre</option><option value="poche"${VIA_DEFAUT === "poche" ? " selected" : ""}>De ma poche (argent de poche)</option><option value="banque">Banque</option><option value="carte">Carte</option><option value="autre">Autre</option></select>` : "";
+  VIA_DEFAUT = "coffre";
   const commun = `<label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>`;
   const fin = `${via}<label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">${champPhoto(!direction)}`;
   let corps;
@@ -469,6 +470,7 @@ function formDepense(direction, g) {
 const POUR_SORTIE = `<option value="maison|perso">La maison (marché, enfants, école, factures…)</option>
   <option value="selena|atelier">L'atelier (maman, sœur)</option><option value="selena|rouiba">Boutique de Rouiba</option>
   <option value="selena|lyre">Boutique d'Alger</option><option value="selena|selena">Selena en général</option>
+  <option value="jack|">Argent de poche de Jack (pas une dépense)</option>
   <option value="mohammed|">Donner à Mohammed (avance à justifier)</option><option value="|">Autre sortie (remise à Jack, banque…)</option>`;
 function fenetreCoffre(sens) {
   const entree = sens === "entree";
@@ -482,14 +484,16 @@ function fenetreCoffre(sens) {
     const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
     let groupe = "", portee = "", categorie = "";
     if (entree) categorie = categorieChoisie();
-    else { [groupe, portee] = $("#m-pourc").value.split("|"); categorie = groupe === "mohammed" ? "avance Mohammed" : categorieChoisie(); }
+    else { [groupe, portee] = $("#m-pourc").value.split("|");
+      if (groupe === "jack") { await app("poche_ecrire", { quoi: "prendre", montant: m, note: $("#m-mot").value, date: $("#m-date").value }); return; }
+      categorie = groupe === "mohammed" ? "avance Mohammed" : categorieChoisie(); }
     await app("tresor_ecrire", { quoi: "coffre", donnees: { sens, montant: m, categorie, groupe, portee, motif: $("#m-mot").value,
       date: $("#m-date").value, photo: await lirePhoto($("#m-photo")) } });
   });
   if (!entree) {
     const p = $("#m-pourc"), c = $("#m-cat");
     const maj = () => { const g = p.value.split("|")[0];
-      $("#m-catz").style.display = g === "mohammed" ? "none" : "";
+      $("#m-catz").style.display = g === "mohammed" || g === "jack" ? "none" : "";
       c.innerHTML = optCats(g === "maison" ? CATS_MAISON : g === "selena" ? CATS_SELENA : ["remise à Jack", "dépôt banque", "autre sortie"]);
       c.dispatchEvent(new Event("change")); };
     p.addEventListener("change", maj); maj();
@@ -568,6 +572,7 @@ async function vTresor() {
     <div class="carte"><div class="tag">Coffre <span class="s">· calculé sur ce téléphone</span></div><div class="grand">${CL ? da(CL.solde) : "—"}</div><div id="decoupe"></div>
       <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
       <div id="cpt"></div></div>
+    <div id="poche"></div>
     <div id="dpaie"></div>
     <div id="caisses"></div>
     <div id="engag"></div>
@@ -596,7 +601,7 @@ async function vTresor() {
     <div class="carte" id="bilan"><div class="tag">Bilan des dépenses</div><p class="s">Chargement…</p></div>
     <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
     <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
-  chargerBilan(); chargerComptages(); chargerEngagements(); chargerDemandesPaiement("direction"); chargerCaisses(CL); if (CL) chargerDecoupe(CL.solde);
+  chargerBilan(); chargerComptages(); chargerEngagements(); chargerDemandesPaiement("direction"); chargerPoche(); chargerCaisses(CL); if (CL) chargerDecoupe(CL.solde);
 }
 function tableMouvements(M, direction) {
   const l = [
@@ -1779,6 +1784,33 @@ async function vPlus() {
   $("#v-plus").innerHTML = `<div class="choix3">${it.map(([v, ic, t, s]) => `<button type="button" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
 }
+
+/* Poche de Jack : l'argent pris au coffre reste a lui ; seules les depenses « de ma poche » le diminuent. */
+async function chargerPoche() {
+  const el = $("#poche"); if (!el) return;
+  let P; try { P = await app("poche", {}); } catch (_) { el.innerHTML = ""; return; }
+  const L = P.lignes || [];
+  el.innerHTML = `<div class="carte"><div class="tag">Ma poche · argent de poche</div>
+    <div class="grand">${da(P.solde)} <span class="s">en main</span></div>
+    <div class="s">Ce mois : pris au coffre ${da(P.pris_mois)} · dépensé ${da(P.depense_mois)}</div>
+    <div class="duo"><button type="button" class="p" data-action="pochedep">＋ Dépense de ma poche</button><button type="button" data-action="pochepr">Prendre au coffre</button></div>
+    <div class="duo" style="margin-top:6px"><button type="button" class="petit" data-action="pochere" style="min-height:36px">Rendre au coffre</button></div>
+    <p class="s">L'argent pris au coffre n'est pas une dépense : il reste à vous. Seules les dépenses notées « de ma poche » le diminuent.</p>
+    ${L.length ? `<details><summary class="s" style="cursor:pointer">Détail</summary>${L.map((x) => `<div class="ligne"><div class="ligne-g">${esc(jourC(x.date))} · ${x.t === "poche" ? (x.sens === "prise" ? "Pris au coffre" : "Rendu au coffre") : esc(x.libelle || "")}${x.categorie ? `<div class="s">${esc(x.categorie)}</div>` : ""}${x.t === "poche" && x.libelle ? `<div class="s">${esc(x.libelle)}</div>` : ""}</div>
+      <div class="ligne-d"><b class="${x.t === "depense" || x.sens === "retour" ? "rouge" : "vert"}">${x.t === "depense" || x.sens === "retour" ? "−" : "+"}${da(x.montant)}</b>${x.t === "poche" ? `<a href="#" class="s" data-pocheann="${x.id}">annuler</a>` : ""}</div></div>`).join("")}</details>` : ""}</div>`;
+  el.querySelectorAll("[data-pocheann]").forEach((a) => a.onclick = async (e) => { e.preventDefault(); if (!confirm("Annuler cette ligne ? Le mouvement du coffre est annulé aussi.")) return;
+    try { await app("poche_ecrire", { quoi: "annuler", id: a.dataset.pocheann }); rafraichir(); } catch (er) { dire(er); } });
+}
+ACTIONS.pochedep = () => { VIA_DEFAUT = "poche"; fenetreDepense(true); };
+const fenPoche = (quoi) => fenetre(quoi === "prendre" ? "Prendre au coffre" : "Rendre au coffre", `
+    <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
+    <label>Note (facultatif)</label><input id="m-not" placeholder="${quoi === "prendre" ? "Ex. pour la semaine" : "Ex. reste de la semaine"}">
+    <p class="s">${quoi === "prendre" ? "Le coffre baisse, votre poche augmente. Ce n'est pas compté comme dépense." : "L'argent revient dans le coffre, votre poche baisse."}</p>`, async () => {
+    const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
+    await app("poche_ecrire", { quoi, montant: m, note: $("#m-not").value });
+  }, quoi === "prendre" ? "Prendre" : "Rendre");
+ACTIONS.pochepr = () => fenPoche("prendre");
+ACTIONS.pochere = () => fenPoche("rendre");
 
 /* Echeances */
 ACTIONS.echeances = async () => {
