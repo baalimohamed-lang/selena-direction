@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "11-12-2210";
+  const ici = "12-12-0330";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -45,6 +45,7 @@ h2{font-size:22px;color:var(--plum);margin:6px 0 12px}
 .s{color:var(--soft);font-size:13.5px}.r{text-align:right;white-space:nowrap}
 button,input,select,textarea{font:inherit;font-size:16px}
 button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+a.bouton{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;text-decoration:none}a.bouton.p{background:var(--plum);color:#fff;border-color:var(--plum)}
 button.p{background:var(--plum);color:#fff;border-color:transparent;font-weight:600}
 button.ok{background:var(--ok);color:#fff;border-color:transparent}
 button.non{color:var(--red);border-color:var(--red);background:transparent}
@@ -152,7 +153,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version 11-12 · 22h10</div>
+  <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version 12-12 · 03h30</div>
 </form></div>
 
 <header class="tete"><button type="button" id="cloche" class="cache" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -172,6 +173,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <section class="vue" id="v-equipe"></section>
   <section class="vue" id="v-plus"></section>
   <section class="vue" id="v-formation"></section>
+  <section class="vue" id="v-site"></section>
 </main>
 <nav id="nav"></nav>
 <div id="modal"></div>
@@ -373,14 +375,14 @@ async function rafraichir() {
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   majCloche();
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation }[vueActive])(); }
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation, site: vSite }[vueActive])(); }
   catch (e) { dire(e); }
   occupe = false;
 }
 setInterval(() => { if (!document.hidden) rafraichir(); }, 90000);
 
 /* ------------------------------------------------------------ cloche : toutes les notifications restent ici */
-const NOTIF_VUE = { paiement: "tresor", enveloppe: "tresor", vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
+const NOTIF_VUE = { site: "site", paiement: "tresor", enveloppe: "tresor", vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
 const ICO = {
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   package: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7.6 12 12.5l8.7-4.9"/><path d="M12 22v-9.5"/>',
@@ -407,7 +409,7 @@ const ICO = {
   needle: '<path d="M4 20 18 6"/><path d="M16 4a2.8 2.8 0 0 1 4 4l-2 2-4-4z"/><path d="M14 10c3 1 5 4 4 7"/>',
 };
 const ic = (n) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n] || ""}</svg>`;
-const NOTIF_IC = { paiement: ic("package"), enveloppe: ic("mail"), vente: ic("bag"), versement: ic("cash"), cloture: ic("lock"), depense: ic("receipt"), coffre: ic("shield"), atelier: ic("scissors"), demande: ic("file"), avance: ic("briefcase") };
+const NOTIF_IC = { site: ic("store"), paiement: ic("package"), enveloppe: ic("mail"), vente: ic("bag"), versement: ic("cash"), cloture: ic("lock"), depense: ic("receipt"), coffre: ic("shield"), atelier: ic("scissors"), demande: ic("file"), avance: ic("briefcase") };
 let NOTIFS = { non_lues: 0, liste: [] };
 async function majCloche() {
   if (!JETON) return;
@@ -1925,12 +1927,214 @@ async function vEquipe() {
 /* ---------------------------------------------------------------- menu « Plus » */
 async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
-  const it = [["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["formation", ic("book"), "Formation des vendeuses", "fiches, quiz, qui a lu quoi"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
+  const it = [["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["formation", ic("book"), "Formation des vendeuses", "fiches, quiz, qui a lu quoi"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
     ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"]];
   $("#v-plus").innerHTML = `<div class="choix3">${it.map(([v, ic, t, s]) => `<button type="button" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
 }
 
+
+
+/* ---------------------------------------------------------------- Site Maison Selena : commandes, produits, comptes, offres */
+const LIEN_SITE = "https://direction.maison-selena.com/site/";
+let sousSite = "commandes", SITE = {};
+const telWa = (t) => { let d = String(t || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "213" + d.slice(1); return d; };
+const waLien = (tel, msg) => "https://wa.me/" + telWa(tel) + "?text=" + encodeURIComponent(msg);
+const ST_SITE = { nouvelle: ["Reçue", ""], preuve: ["Capture à vérifier", "rouge"], payee: ["Payée", "vert"], preparation: ["En préparation", ""], prete: ["Prête", "vert"], livree: ["Remise", "s"], annulee: ["Annulée", "s"] };
+const RECEP = { rouiba: "Retrait Rouiba", lyre: "Retrait Alger", livraison: "Livraison" };
+const TYPES_C = { cliente: "Cliente fidèle", couturiere: "Couturière", marque: "Marque", boutique: "Boutique" };
+const qteS = (l) => l.unite === "piece" ? l.q + " pièce" + (l.q > 1 ? "s" : "") : String(l.q).replace(".", ",") + " m";
+const daN = (n) => n == null ? "prix à confirmer" : da(n);
+
+async function vSite() {
+  $("#t-titre").textContent = "Site Maison Selena"; $("#t-sous").textContent = "Commandes en ligne, produits, comptes pro";
+  const ong = [["commandes", "Commandes"], ["produits", "Produits"], ["comptes", "Comptes"], ["offres", "Offres"], ["reglages", "Réglages"]];
+  const tete = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:12px">${ong.map(([k, t]) => `<button type="button" data-action="soussite" data-s="${k}" class="${sousSite === k ? "p" : ""}" style="padding:0 4px;font-size:13px">${t}</button>`).join("")}</div>`;
+  const z = $("#v-site");
+  if (sousSite === "commandes") {
+    const C = SITE.commandes = await app("site_commandes", {});
+    const aFaire = C.filter((c) => c.statut === "preuve").length;
+    z.innerHTML = tete + `<div class="carte"><div class="tag">Lien du site</div><a href="${LIEN_SITE}" target="_blank" rel="noopener" style="word-break:break-all">${esc(LIEN_SITE)}</a>
+      ${aFaire ? `<p><b class="rouge">${aFaire} paiement${aFaire > 1 ? "s" : ""} à valider</b></p>` : ""}</div>` +
+      (C.length ? C.map((c) => { const [lib, cl] = ST_SITE[c.statut] || [c.statut, ""];
+        return `<div class="carte"${c.statut === "preuve" ? ' style="border-color:var(--red)"' : ""}>
+        <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.numero)}</b><b class="${cl}">${esc(lib)}</b></div>
+        <div class="s">${esc(new Date(c.cree).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${esc(c.nom)}${c.compte ? " · " + esc(TYPES_C[c.compte.type] || "") : ""} · <a href="tel:${esc(c.tel)}">${esc(c.tel)}</a></div>
+        <div class="s">${esc(RECEP[c.reception] || "")}${c.reception === "livraison" ? " · " + esc([c.wilaya, c.adresse].filter(Boolean).join(", ")) : ""} · ${c.paiement === "baridimob" ? "BaridiMob" : "Paiement à la réception"}${c.boutique ? " · prépare : " + esc(BQ[c.boutique] || c.boutique) : ""}</div>
+        <table style="margin:8px 0">${c.lignes.map((l) => `<tr><td>${esc(l.titre)}${l.couleur && l.couleur !== "Unique" ? " · " + esc(l.couleur) : ""}<div class="s">${esc(qteS(l))} × ${esc(daN(l.pu))}</div></td><td class="r">${l.pu == null ? "—" : da(l.montant)}</td></tr>`).join("")}
+          ${c.avoir_utilise > 0 ? `<tr><td class="s">Avoir utilisé</td><td class="r">−${da(c.avoir_utilise)}</td></tr>` : ""}<tr><td><b>Total</b></td><td class="r"><b>${da(c.total)}</b></td></tr></table>
+        <div class="duo" style="flex-wrap:wrap">
+          ${c.preuves.map((p, i) => `<button type="button" data-action="spreuve" data-id="${p}">Capture ${c.preuves.length > 1 ? i + 1 : ""}</button>`).join("")}
+          ${["nouvelle", "preuve"].includes(c.statut) ? `<button type="button" class="p" data-action="spayer" data-id="${c.id}">Valider le paiement</button>` : ""}
+          ${c.statut === "payee" ? `<button type="button" class="p" data-action="sstat" data-id="${c.id}" data-st="preparation">Passer en préparation</button>` : ""}
+          ${c.statut === "preparation" ? `<button type="button" class="p" data-action="sstat" data-id="${c.id}" data-st="prete">Prête</button>` : ""}
+          ${c.statut === "prete" ? `<button type="button" class="p" data-action="sstat" data-id="${c.id}" data-st="livree">Remise à la cliente</button>` : ""}
+        </div>
+        <div class="duo" style="margin-top:6px"><a class="bouton" style="text-align:center" href="${esc(waLien(c.tel, msgCliente(c)))}" target="_blank" rel="noopener">WhatsApp cliente</a>
+          <button type="button" data-action="sboutique" data-id="${c.id}">Bon pour la boutique</button>
+          ${!["livree", "annulee"].includes(c.statut) ? `<button type="button" class="non petit" data-action="sannuler" data-id="${c.id}">Annuler</button>` : ""}</div></div>`; }).join("")
+      : `<div class="carte"><p class="s">Aucune commande pour l'instant.</p></div>`);
+  } else if (sousSite === "produits") {
+    const P = SITE.produits = await app("site_produits", {});
+    const vis = P.filter((p) => p.visible).length;
+    z.innerHTML = tete + `<div class="carte"><div class="tag">${vis} produit${vis > 1 ? "s" : ""} en ligne sur ${P.length}</div>
+      <p class="s">Choisissez les tissus à vendre en ligne (60 au plus). Les couleurs, le prix et la disponibilité viennent de Navette. Le métrage exact n'est jamais montré au public, seulement « disponible » ou « derniers mètres ».</p>
+      <div class="duo"><button type="button" class="p" data-action="sajout">＋ Ajouter depuis Navette</button></div></div>` +
+      ["tissus", "haute-couture", "parfums"].map((cat) => { const L = P.filter((p) => p.categorie === cat); return L.length ? `<div class="carte"><div class="tag">${{ tissus: "Tissus", "haute-couture": "Haute couture", parfums: "Parfums" }[cat]}</div>
+        ${L.map((p) => `<div class="ligne"><div class="ligne-g"><b>${esc(p.titre)}</b><div class="s">${esc(p.sous_categorie || "")} · ${p.variantes.length} couleur${p.variantes.length > 1 ? "s" : ""} · ${p.photos.length} photo${p.photos.length > 1 ? "s" : ""}</div>
+          <div class="s">${daN(p.prix)}${p.unite === "m" ? " / m" : ""}${p.prix_pro ? " · pro " + da(p.prix_pro) + (p.qmin_pro ? " (min " + p.qmin_pro + ")" : "") : ""} · stock ${esc((p.stocks || []).reduce((s, x) => s + Number(x || 0), 0).toLocaleString("fr-FR"))} ${p.unite === "m" ? "m" : "p."}</div>
+          <div class="s">${p.visible ? '<b class="vert">en ligne</b>' : "<b>caché</b>"}</div></div>
+          <div class="ligne-d"><button type="button" class="petit" data-action="sprod" data-id="${p.id}">Modifier</button></div></div>`).join("")}</div>` : ""; }).join("");
+  } else if (sousSite === "comptes") {
+    const C = SITE.comptes = await app("site_comptes", {});
+    z.innerHTML = tete + `<div class="carte"><div class="tag">Espace professionnel</div><p class="s">Créez le compte, puis envoyez le lien sur WhatsApp : la personne choisit son propre code à 6 chiffres et se connecte ensuite avec son numéro de téléphone.</p>
+      <div class="duo"><button type="button" class="p" data-action="scompte" data-id="">＋ Nouveau compte</button></div></div>` +
+      Object.keys(TYPES_C).map((ty) => { const L = C.filter((c) => c.type === ty); return L.length ? `<div class="carte"><div class="tag">${TYPES_C[ty]}s · ${L.length}</div>${L.map((c) => `
+        <div class="ligne"><div class="ligne-g"><b>${esc(c.nom)}</b>${c.actif ? "" : ' <span class="s">(désactivé)</span>'}<div class="s">${esc(c.tel)}${c.wilaya ? " · " + esc(c.wilaya) : ""} · ${c.active ? "activé" : "<b class='rouge'>pas encore activé</b>"}</div>
+          <div class="s">${ty === "boutique" ? "prix de gros" : c.remise_pct ? "remise " + c.remise_pct + " %" : "sans remise"} · avoir ${da(c.avoir)} · ${c.points} pts · ${c.commandes} commande${c.commandes > 1 ? "s" : ""}</div></div>
+          <div class="ligne-d" style="display:grid;gap:4px"><button type="button" class="petit" data-action="slien" data-id="${c.id}">Lien</button><button type="button" class="petit" data-action="savoir" data-id="${c.id}">Avoir</button><button type="button" class="petit" data-action="scompte" data-id="${c.id}">Modifier</button></div></div>`).join("")}</div>` : ""; }).join("");
+  } else if (sousSite === "offres") {
+    const O = SITE.offres = await app("site_promos", {}); if (!SITE.produits) SITE.produits = await app("site_produits", {});
+    const pour = (p) => (p || []).map((x) => ({ tous: "tout le monde", public: "visiteurs", ...Object.fromEntries(Object.entries(TYPES_C).map(([k, v]) => [k, v.toLowerCase() + "s"])) }[x] || x)).join(", ");
+    z.innerHTML = tete + `<div class="carte"><div class="tag">Offres et cadeaux</div><p class="s">Une offre peut viser tout le monde ou seulement les couturières, les marques, les boutiques ou les clientes fidèles. Les offres réservées s'affichent dans leur espace.</p>
+      <div class="duo"><button type="button" class="p" data-action="soffre" data-id="">＋ Nouvelle offre</button></div></div>
+      <div class="carte">${O.length ? O.map((o) => `<div class="ligne"><div class="ligne-g"><b>${esc(o.titre)}</b>${o.actif ? "" : ' <span class="s">(arrêtée)</span>'}<div class="s">${o.pourcentage ? "−" + o.pourcentage + " % · " : ""}${o.cadeau ? "cadeau : " + esc(o.cadeau) + " · " : ""}pour ${esc(pour(o.pour))}${o.produit_id ? " · " + esc((SITE.produits.find((p) => p.id === o.produit_id) || {}).titre || "") : ""}</div>
+        <div class="s">${o.debut ? "du " + esc(new Date(o.debut).toLocaleDateString("fr-FR")) + " " : ""}${o.fin ? "jusqu'au " + esc(new Date(o.fin).toLocaleDateString("fr-FR")) : "sans date de fin"}</div></div>
+        <div class="ligne-d"><button type="button" class="petit" data-action="soffre" data-id="${o.id}">Modifier</button></div></div>`).join("") : `<p class="s">Aucune offre.</p>`}</div>`;
+  } else {
+    const R = await app("site_reglages", {}) || {};
+    z.innerHTML = tete + `<div class="carte"><div class="tag">Paiement BaridiMob</div>
+      <label>RIP BaridiMob affiché aux clientes</label><input id="sr-rip" value="${esc(R.baridimob || "")}" inputmode="numeric" placeholder="00799999…">
+      <label>Au nom de</label><input id="sr-tit" value="${esc(R.titulaire || "")}">
+      <label>Texte livraison</label><input id="sr-liv" value="${esc(R.livraison || "")}">
+      <p class="s">Sans RIP, la cliente le demande sur WhatsApp. Chaque capture envoyée vous arrive en notification : vous la vérifiez, vous validez, et la boutique prépare.</p>
+      <div class="duo"><button type="button" class="p" data-action="sreg">Enregistrer</button></div></div>`;
+  }
+}
+function msgCliente(c) {
+  const n = c.nom.split(" ")[0];
+  return { nouvelle: `Bonjour ${n}, merci pour votre commande ${c.numero} sur Maison Selena.` + (c.paiement === "baridimob" ? ` Pour la valider, envoyez la capture du virement BaridiMob (${da(c.total)}) sur la page de suivi : ${LIEN_SITE}#/suivi/${c.numero}` : " Nous vous appelons pour confirmer."),
+    preuve: `Bonjour ${n}, nous avons bien reçu votre capture pour la commande ${c.numero}. Nous la vérifions.`,
+    payee: `Bonjour ${n}, votre paiement pour la commande ${c.numero} est validé. Nous préparons votre tissu.`,
+    preparation: `Bonjour ${n}, votre commande ${c.numero} est en préparation.`,
+    prete: `Bonjour ${n}, votre commande ${c.numero} est prête` + (c.reception === "livraison" ? " et part en livraison." : ` : vous pouvez la récupérer à la boutique de ${c.reception === "lyre" ? "la rue de la Lyre (Alger)" : "Rouiba"}.`),
+    livree: `Bonjour ${n}, merci pour votre confiance. À bientôt chez Maison Selena.`,
+    annulee: `Bonjour ${n}, votre commande ${c.numero} a été annulée.` }[c.statut] || "";
+}
+const fenSite = (titre, html, ok, bouton) => fenetre(titre, html, ok, bouton);
+Object.assign(ACTIONS, {
+  soussite: (b) => { sousSite = b.dataset.s; rafraichir(); },
+  spreuve: async (b) => { try { const p = await app("site_preuve", { id: Number(b.dataset.id) });
+    $("#modal").innerHTML = `<div class="modal"><div class="boite"><img class="photo" alt="Capture" src="data:${esc(p.mime)};base64,${p.data}"><div class="duo"><button id="m-x">Fermer</button></div></div></div>`;
+    $("#m-x").onclick = () => { $("#modal").innerHTML = ""; }; } catch (e) { dire(e); } },
+  spayer: (b) => { const c = SITE.commandes.find((x) => x.id === Number(b.dataset.id));
+    fenSite("Valider le paiement · " + c.numero, `<p>${esc(c.nom)} · <b>${da(c.total)}</b></p>
+      <p class="s">${c.preuves.length ? "Vérifiez la capture : montant, date et RIP." : "Aucune capture envoyée : ne validez que si vous avez vu le paiement."}</p>
+      <label>Boutique qui prépare</label><select id="m-bq"><option value="rouiba"${c.boutique === "rouiba" ? " selected" : ""}>Rouiba</option><option value="lyre"${c.boutique === "lyre" ? " selected" : ""}>Alger</option></select>`,
+      async () => { await app("site_commande_statut", { id: c.id, statut: "payee", boutique: $("#m-bq").value }); }, "Paiement reçu"); },
+  sstat: async (b) => { try { await app("site_commande_statut", { id: Number(b.dataset.id), statut: b.dataset.st }); rafraichir(); } catch (e) { dire(e); } },
+  sannuler: (b) => fenSite("Annuler la commande", `<label>Motif (montré à la cliente)</label><input id="m-mot" placeholder="Ex. tissu épuisé">
+      <p class="s">Si un avoir a été utilisé, il est rendu au compte.</p>`, async () => { await app("site_commande_statut", { id: Number(b.dataset.id), statut: "annulee", motif: $("#m-mot").value }); }, "Annuler la commande"),
+  sboutique: (b) => { const c = SITE.commandes.find((x) => x.id === Number(b.dataset.id));
+    const t = `Commande site ${c.numero}\n${c.nom} · ${c.tel}\n${RECEP[c.reception]}${c.reception === "livraison" ? " : " + [c.wilaya, c.adresse].filter(Boolean).join(", ") : ""}\n` + c.lignes.map((l) => `- ${l.titre}${l.couleur && l.couleur !== "Unique" ? " (" + l.couleur + ")" : ""} : ${qteS(l)}`).join("\n") + `\n${c.statut === "payee" || c.statut === "preparation" ? "Payée, à couper et préparer." : "Paiement pas encore validé."}`;
+    $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Bon pour la boutique</h2><p style="white-space:pre-line;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px">${esc(t)}</p>
+      <div class="duo"><button type="button" id="m-cp">Copier</button><button type="button" class="p" id="m-x">Fermer</button></div></div></div>`;
+    $("#m-cp").onclick = async () => { try { await navigator.clipboard.writeText(t); $("#m-cp").textContent = "Copié ✓"; } catch (_) { $("#m-cp").textContent = "Copie impossible"; } };
+    $("#m-x").onclick = () => { $("#modal").innerHTML = ""; }; },
+
+  sajout: () => { fenSite("Ajouter depuis Navette", `<label>Chercher un tissu</label><input id="m-q" placeholder="Ex. tulle TRV, brocard, satin">
+      <div id="m-res" style="max-height:52vh;overflow:auto;margin-top:8px"></div>`, async () => { throw new Error("Touchez un tissu dans la liste."); }, "—");
+    $("#m-ok").style.display = "none"; let tmp;
+    $("#m-q").oninput = () => { clearTimeout(tmp); tmp = setTimeout(async () => { const q = $("#m-q").value.trim(); if (q.length < 2) { $("#m-res").innerHTML = ""; return; }
+      try { const R = await app("site_articles", { q }); $("#m-res").innerHTML = R.map((g, i) => { const cs = [...new Set(g.refs.map((r) => r.coul || "—"))];
+        return `<div class="ligne"><div class="ligne-g"><b>${esc(g.des)}</b><div class="s">${esc(g.fam || "")} · ${da(g.vente)} · ${cs.length} couleur${cs.length > 1 ? "s" : ""} · stock ${esc(g.refs.reduce((s, r) => s + Math.max(0, Number(r.stock) || 0), 0).toLocaleString("fr-FR"))}</div></div>
+          <div class="ligne-d"><button type="button" class="petit p" data-ajg="${i}">Ajouter</button></div></div>`; }).join("") || `<p class="s">Rien trouvé.</p>`;
+        $("#m-res").querySelectorAll("[data-ajg]").forEach((bt) => bt.onclick = async () => { const g = R[Number(bt.dataset.ajg)];
+          const par = {}; g.refs.forEach((r) => { const k = (r.coul || "").trim() || "Unique"; const kk = k.charAt(0).toUpperCase() + k.slice(1); (par[kk] = par[kk] || []).push({ b: r.b, id: r.id }); });
+          const variantes = Object.entries(par).map(([couleur, refs]) => ({ couleur, refs }));
+          const fam = (g.fam || "").toLowerCase(), cat = fam.startsWith("parf") ? "parfums" : fam.startsWith("tenue") ? "haute-couture" : "tissus";
+          const mot = g.des.split(" ")[0]; const sous = cat === "tissus" ? (fam.startsWith("coupon") ? "Coupons" : mot.charAt(0).toUpperCase() + mot.slice(1).toLowerCase()) : "";
+          try { const r = await app("site_produit_ecrire", { titre: g.des, categorie: cat, sous_categorie: sous, unite: g.unite === "m" || cat === "tissus" && !fam.startsWith("coupon") ? "m" : "piece", prix: g.vente, variantes, visible: false, paiement_reception: fam.startsWith("coupon") });
+            $("#modal").innerHTML = ""; sousSite = "produits"; await rafraichir(); ACTIONS.sprod({ dataset: { id: String(r.id) } }); } catch (e) { dire(e); } }); } catch (e) { dire(e); } }, 300); }; },
+
+  sprod: (b) => { const p = (SITE.produits || []).find((x) => String(x.id) === b.dataset.id); if (!p) return;
+    fenSite("Produit en ligne", `
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-vis" style="width:auto;min-height:0"${p.visible ? " checked" : ""}> En ligne sur le site</label>
+      <label>Nom affiché</label><input id="m-tit" value="${esc(p.titre)}" required>
+      <label>Nom en arabe (facultatif)</label><input id="m-tar" value="${esc(p.titre_ar || "")}" dir="rtl">
+      <label>Catégorie</label><select id="m-cat"><option value="tissus">Tissus</option><option value="haute-couture">Haute couture</option><option value="parfums">Parfums</option></select>
+      <label>Famille de tissu (filtre sur le site)</label><input id="m-sous" value="${esc(p.sous_categorie || "")}" placeholder="Ex. Tulle travaillé, Brocard, Satin">
+      <label>Vendu</label><select id="m-un"><option value="m">au mètre</option><option value="piece">à la pièce</option></select>
+      <label>Prix public (DA)</label><input id="m-px" inputmode="decimal" value="${p.prix ?? ""}">
+      <label>Prix boutiques / gros (DA)</label><input id="m-pp" inputmode="decimal" value="${p.prix_pro ?? ""}" placeholder="Vide = prix public">
+      <label>Quantité minimum pour les boutiques</label><input id="m-qm" inputmode="decimal" value="${p.qmin_pro ?? ""}" placeholder="Ex. 10">
+      <label>Description (facultatif)</label><textarea id="m-desc" rows="3" style="width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px">${esc(p.description || "")}</textarea>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-rec" style="width:auto;min-height:0"${p.paiement_reception ? " checked" : ""}> Réservation avec paiement à la réception (coupons)</label>
+      <label>Ordre d'affichage</label><input id="m-ord" inputmode="numeric" value="${p.ordre}">
+      <div class="tag" style="margin-top:14px">Couleurs (de Navette)</div>
+      ${p.variantes.map((v, i) => `<div class="s">${esc(v.couleur)} · stock ${esc(String((p.stocks || [])[i] ?? 0).replace(".", ","))}</div>`).join("")}
+      <div class="tag" style="margin-top:14px">Photos</div><div id="m-photos" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
+      <input type="file" id="m-ph" accept="image/*" multiple style="margin-top:8px">
+      <button type="button" class="non petit" id="m-sup" style="margin-top:14px;width:100%">Retirer ce produit du site</button>`,
+      async () => { await app("site_produit_ecrire", { id: p.id, visible: $("#m-vis").checked, titre: $("#m-tit").value.trim(), titre_ar: $("#m-tar").value.trim(), categorie: $("#m-cat").value, sous_categorie: $("#m-sous").value.trim(),
+        unite: $("#m-un").value, prix: String(nombre($("#m-px").value) || ""), prix_pro: String(nombre($("#m-pp").value) || ""), qmin_pro: String(nombre($("#m-qm").value) || ""), description: $("#m-desc").value.trim(),
+        paiement_reception: $("#m-rec").checked, ordre: $("#m-ord").value }); });
+    $("#m-cat").value = p.categorie; $("#m-un").value = p.unite;
+    const photos = async () => { $("#m-photos").innerHTML = p.photos.map((id) => `<div style="position:relative"><img data-ph="${id}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line)"><button type="button" class="petit non" data-phx="${id}" style="position:absolute;top:4px;right:4px;min-height:26px;padding:0 8px">✕</button></div>`).join("") || `<p class="s">Aucune photo.</p>`;
+      $("#m-photos").querySelectorAll("[data-ph]").forEach(async (im) => { try { const r = await app("site_photo", { id: Number(im.dataset.ph) }); im.src = "data:" + r.mime + ";base64," + r.data; } catch (_) {} });
+      $("#m-photos").querySelectorAll("[data-phx]").forEach((x) => x.onclick = async () => { if (!confirm("Supprimer cette photo ?")) return; await app("site_photo_suppr", { id: Number(x.dataset.phx) }); p.photos = p.photos.filter((y) => y !== Number(x.dataset.phx)); photos(); }); };
+    photos();
+    $("#m-ph").onchange = async () => { for (const f of $("#m-ph").files) { try { const img = await photoProduit(f); const r = await app("site_photo_ajouter", { produit: p.id, ...img }); p.photos.push(r.id); } catch (e) { dire(e); } } $("#m-ph").value = ""; photos(); };
+    $("#m-sup").onclick = async () => { if (!confirm("Retirer ce produit du site ? (Rien ne change dans Navette.)")) return; await app("site_produit_ecrire", { id: p.id, supprimer: true }); $("#modal").innerHTML = ""; rafraichir(); };
+  },
+  scompte: (b) => { const c = (SITE.comptes || []).find((x) => String(x.id) === b.dataset.id) || { type: "couturiere", nom: "", tel: "", remise_pct: 0, actif: true };
+    fenSite(c.id ? "Modifier le compte" : "Nouveau compte", `
+      <label>Type</label><select id="m-ty">${Object.entries(TYPES_C).map(([k, v]) => `<option value="${k}"${k === c.type ? " selected" : ""}>${v}</option>`).join("")}</select>
+      <label>Nom (ou nom de la boutique / marque)</label><input id="m-nom" value="${esc(c.nom)}" required>
+      <label>Téléphone (sert à se connecter)</label><input id="m-tel" type="tel" value="${esc(c.tel)}" required>
+      <label>Wilaya</label><input id="m-wil" value="${esc(c.wilaya || "")}">
+      <label>Remise (%) · couturières, marques, clientes</label><input id="m-rem" inputmode="decimal" value="${c.remise_pct || ""}" placeholder="0">
+      <p class="s">Les boutiques ont les prix de gros et les quantités minimum fixés sur chaque produit.</p>
+      <label>Note (pour vous)</label><input id="m-note" value="${esc(c.note || "")}">
+      ${c.id ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-act" style="width:auto;min-height:0"${c.actif ? " checked" : ""}> Compte actif</label>` : ""}`,
+      async () => { const r = await app("site_compte_ecrire", { id: c.id || "", type: $("#m-ty").value, nom: $("#m-nom").value, tel: $("#m-tel").value, wilaya: $("#m-wil").value, remise_pct: $("#m-rem").value, note: $("#m-note").value, actif: c.id ? $("#m-act").checked : true });
+        if (!c.id) setTimeout(() => ACTIONS.slien({ dataset: { id: String(r.id) } }), 60); }, c.id ? "Enregistrer" : "Créer et envoyer le lien"); },
+  slien: async (b) => { let r; try { r = await app("site_compte_lien", { id: Number(b.dataset.id) }); } catch (e) { return dire(e); }
+    const lien = LIEN_SITE + "#/activer/" + r.id + "/" + r.activation;
+    const msg = `Bonjour ${r.nom.split(" ")[0]}, voici votre accès à l'espace professionnel Maison Selena :\n${lien}\nOuvrez le lien et choisissez votre code personnel à 6 chiffres. Ensuite vous vous connectez avec votre numéro et ce code. Le lien est valable 7 jours.`;
+    $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Lien de ${esc(r.nom)}</h2><p style="white-space:pre-line;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px;word-break:break-all">${esc(msg)}</p>
+      <div class="duo"><a class="bouton p" style="text-align:center" href="${esc(waLien(r.tel, msg))}" target="_blank" rel="noopener">Envoyer sur WhatsApp</a><button type="button" id="m-x">Fermer</button></div></div></div>`;
+    $("#m-x").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); }; },
+  savoir: (b) => { const c = SITE.comptes.find((x) => String(x.id) === b.dataset.id);
+    fenSite("Avoir et points · " + c.nom, `<p class="s">Actuel : ${da(c.avoir)} · ${c.points} points</p>
+      <label>Avoir à ajouter (DA, négatif pour retirer)</label><input id="m-av" inputmode="decimal" placeholder="Ex. 2000">
+      <label>Points à ajouter</label><input id="m-pt" inputmode="numeric" placeholder="Ex. 20">
+      <label>Motif (visible dans son espace)</label><input id="m-mot" placeholder="Ex. parrainage d'une cliente, cadeau fidélité">`,
+      async () => { await app("site_avoir", { id: c.id, montant: $("#m-av").value.replace(",", "."), points: $("#m-pt").value, motif: $("#m-mot").value }); }); },
+  soffre: (b) => { const o = (SITE.offres || []).find((x) => String(x.id) === b.dataset.id) || { titre: "", pour: ["tous"], actif: true };
+    const cibles = [["tous", "Tout le monde"], ["public", "Visiteurs sans compte"], ...Object.entries(TYPES_C)];
+    fenSite(o.id ? "Modifier l'offre" : "Nouvelle offre", `
+      <label>Titre</label><input id="m-tit" value="${esc(o.titre)}" required placeholder="Ex. Semaine des couturières">
+      <label>Texte (facultatif)</label><input id="m-txt" value="${esc(o.texte || "")}">
+      <label>Remise (%)</label><input id="m-pc" inputmode="decimal" value="${o.pourcentage ?? ""}">
+      <label>Cadeau (facultatif)</label><input id="m-cad" value="${esc(o.cadeau || "")}" placeholder="Ex. 1 m de doublure offert dès 5 m">
+      <label>Pour qui</label>${cibles.map(([k, v]) => `<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-pour="${k}" style="width:auto;min-height:0"${(o.pour || []).includes(k) ? " checked" : ""}> ${esc(v)}</label>`).join("")}
+      <label>Sur un seul produit (facultatif)</label><select id="m-prod"><option value="">Tous les produits</option>${(SITE.produits || []).map((p) => `<option value="${p.id}"${p.id === o.produit_id ? " selected" : ""}>${esc(p.titre)}</option>`).join("")}</select>
+      <label>Début</label><input id="m-deb" type="date" value="${o.debut || ""}"><label>Fin</label><input id="m-fin" type="date" value="${o.fin || ""}">
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-act" style="width:auto;min-height:0"${o.actif ? " checked" : ""}> Offre active</label>
+      ${o.id ? `<button type="button" class="non petit" id="m-sup" style="width:100%;margin-top:10px">Supprimer l'offre</button>` : ""}`,
+      async () => { const pour = [...document.querySelectorAll("[data-pour]:checked")].map((x) => x.dataset.pour); if (!pour.length) throw new Error("Choisissez pour qui.");
+        await app("site_promo_ecrire", { id: o.id || "", titre: $("#m-tit").value.trim(), texte: $("#m-txt").value, pourcentage: $("#m-pc").value.replace(",", "."), cadeau: $("#m-cad").value, pour, produit_id: $("#m-prod").value, debut: $("#m-deb").value, fin: $("#m-fin").value, actif: $("#m-act").checked }); });
+    if (o.id) $("#m-sup").onclick = async () => { if (!confirm("Supprimer cette offre ?")) return; await app("site_promo_ecrire", { id: o.id, supprimer: true }); $("#modal").innerHTML = ""; rafraichir(); }; },
+  sreg: async () => { try { await app("site_reglages", { ecrire: true, baridimob: $("#sr-rip").value.trim(), titulaire: $("#sr-tit").value.trim(), livraison: $("#sr-liv").value.trim() }); dire("Enregistré ✓"); } catch (e) { dire(e); } },
+});
+/* Photo produit : plus grande et plus nette que les reçus. */
+async function photoProduit(f) {
+  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(f); });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return { mime: "image/jpeg", data: c.toDataURL("image/jpeg", 0.85).split(",")[1] };
+}
 
 /* Formation des vendeuses : comptes, suivi de lecture et des quiz, fiches */
 const LIEN_FORMATION = "direction.maison-selena.com/formation/";
@@ -2382,7 +2586,7 @@ ACTIONS.dpnouv = async () => {
 };
 
 /* ------------------------------------------------------------ reglages : notifications, acces */
-const TYPES_NOTIF = { direction: [["vente", "Chaque vente"], ["versement", "Versements sur commandes"], ["cloture", "Clôtures de caisse"], ["demande", "Demandes des vendeuses"], ["coffre", "Mouvements du coffre (maison)"], ["enveloppe", "Enveloppe pas arrivée au coffre (24 h)"], ["paiement", "Demandes de paiement fournisseurs"], ["depense", "Dépenses de Mohammed"]],
+const TYPES_NOTIF = { direction: [["site", "Commandes et paiements du site"], ["vente", "Chaque vente"], ["versement", "Versements sur commandes"], ["cloture", "Clôtures de caisse"], ["demande", "Demandes des vendeuses"], ["coffre", "Mouvements du coffre (maison)"], ["enveloppe", "Enveloppe pas arrivée au coffre (24 h)"], ["paiement", "Demandes de paiement fournisseurs"], ["depense", "Dépenses de Mohammed"]],
   epouse: [["paiement", "Argent à préparer pour Mohammed"]], mohammed: [["depense", "Avances, paiements validés ou refusés"]] };
 TYPES_NOTIF.direction.push(["atelier", "Atelier : travaux à valider, tenues livrées"]);
 async function vReglages() {

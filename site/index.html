@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maison Selena</title>
+<meta name="claude:search" content="Site de la Maison Selena en pages séparées : accueil, tissus par catégorie avec fiche produit et achat au mètre, haute couture sur mesure, parfums, la Maison (notre parcours, l'atelier d'Istanbul, nos clients à travers le monde, le fondateur), rendez-vous et panier avec commande sur WhatsApp. Menu à gauche, style sobre ivoire et brun, français, arabe et anglais.">
+<style>
+
+@font-face{font-family:'DM Sans';src:url(a/dmsans.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Noto Sans Arabic';src:url(a/notosansarabic.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--fond:#f3eee7;--fond2:#ebe4da;--carte:#f8f5f0;--ink:#231a14;--doux:#75685a;--ligne:#ddd3c5;--bronze:#8c6b40;--nuit:#1e1711;--sans:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--fond);color:var(--ink);font:300 16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+html[dir=rtl] body{font-family:'Noto Sans Arabic',var(--sans)}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-weight:300;margin:0;letter-spacing:-.03em;line-height:1.05}
+html[dir=rtl] h1,html[dir=rtl] h2,html[dir=rtl] h3{letter-spacing:0;line-height:1.3}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
+.eti{display:block;font-size:11px;font-weight:400;letter-spacing:.22em;text-transform:uppercase;color:var(--doux);margin-bottom:22px}
+html[dir=rtl] .eti{letter-spacing:0;font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 26px;border:1px solid var(--ink);background:none;font-size:12px;font-weight:400;letter-spacing:.16em;text-transform:uppercase;transition:background .3s,color .3s}
+html[dir=rtl] .btn{letter-spacing:0;font-size:14px}
+.btn:hover{background:var(--ink);color:var(--fond)}
+.btn.plein{background:var(--ink);color:var(--fond)}.btn.plein:hover{background:var(--bronze);border-color:var(--bronze)}
+.lien{font-size:12px;letter-spacing:.16em;text-transform:uppercase;border-bottom:1px solid currentColor;padding-bottom:3px}
+section{padding:clamp(80px,11vw,150px) 0}
+.rv{opacity:0;transform:translateY(16px);transition:opacity .9s ease,transform .9s ease}.rv.in{opacity:1;transform:none}
+:focus-visible{outline:1px solid var(--bronze);outline-offset:4px}
+.sig{display:block;width:100%;height:auto}.sig .plein{fill:currentColor;stroke:currentColor}.sig .trait{fill:none;stroke:currentColor}
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}}
+
+
+/* en-tete : menu a gauche, logo au centre, panier a droite */
+header{position:sticky;top:0;z-index:30;background:rgba(243,238,231,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--ligne)}
+.barre{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:72px;gap:12px}
+.gauche{display:flex;align-items:center;gap:26px}
+#ouvrir{display:inline-flex;align-items:center;gap:12px;background:none;border:0;min-height:44px;padding:0;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+html[dir=rtl] #ouvrir{letter-spacing:0;font-size:14px}
+#ouvrir i{display:grid;gap:5px;width:22px}#ouvrir i::before,#ouvrir i::after{content:"";height:1px;background:currentColor}
+.raccourcis{display:flex;gap:22px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+html[dir=rtl] .raccourcis{letter-spacing:0;font-size:14px}
+.raccourcis a{opacity:.7}.raccourcis a:hover,.raccourcis a.on{opacity:1}
+@media(max-width:980px){.raccourcis{display:none}}
+.logo{width:92px;color:var(--ink);display:block}
+.droite{display:flex;justify-content:flex-end;align-items:center;gap:14px}
+.langues{display:flex;gap:2px;font-size:12px}.langues button{background:none;border:0;min-height:40px;min-width:32px;opacity:.5}.langues button.on{opacity:1;text-decoration:underline;text-underline-offset:5px}
+@media(max-width:560px){.langues{display:none}}
+#btnPanier{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+#btnPanier svg,#btnCompte svg{width:20px;height:20px}#btnCompte{display:inline-flex;min-height:44px;min-width:36px;align-items:center;justify-content:center}
+#nbPanier{min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:var(--fond);font-size:11px;display:grid;place-items:center;padding:0 5px;letter-spacing:0}
+#nbPanier:empty{display:none}
+
+/* tiroir a gauche */
+#voile{position:fixed;inset:0;background:rgba(30,23,17,.35);z-index:40;opacity:0;pointer-events:none;transition:opacity .4s}
+#voile.on{opacity:1;pointer-events:auto}
+#menu{position:fixed;top:0;bottom:0;left:0;z-index:41;width:min(420px,88vw);background:var(--fond);padding:22px clamp(22px,3vw,40px) 30px;display:flex;flex-direction:column;transform:translateX(-102%);transition:transform .55s cubic-bezier(.7,0,.2,1);overflow-y:auto}
+html[dir=rtl] #menu{left:auto;right:0;transform:translateX(102%)}
+#menu.on{transform:none!important}
+#fermer{align-self:flex-start;background:none;border:0;min-height:44px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;padding:0}
+#menu nav{margin-top:34px;display:flex;flex-direction:column}
+#menu nav>a{font-size:30px;font-weight:300;letter-spacing:-.02em;padding:10px 0;border-bottom:1px solid var(--ligne)}
+#menu .sous{display:flex;flex-direction:column;padding:6px 0 12px 2px}
+#menu .sous a{font-size:14px;color:var(--doux);padding:6px 0}
+#menu .sous a:hover,#menu nav>a:hover{color:var(--bronze)}
+#menu .bas{margin-top:auto;padding-top:30px;font-size:13px;color:var(--doux);display:grid;gap:6px}
+#menu .langues{display:flex;margin-top:8px}
+
+/* pages */
+.page{display:none;min-height:calc(100vh - 72px);animation:apparait .5s ease}
+.page.on{display:block}
+@keyframes apparait{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.page>section,.page>.wrap{padding-top:clamp(40px,6vw,80px);padding-bottom:clamp(60px,8vw,110px)}
+.fil{font-size:12px;color:var(--doux);letter-spacing:.06em;margin-bottom:26px}
+.fil a{border-bottom:1px solid var(--ligne)}
+.titre{font-size:clamp(36px,5vw,66px);margin-bottom:18px}
+.chapo{color:var(--doux);max-width:560px;margin:0 0 40px;font-size:17px}
+.aecrire{display:inline-block;font-size:11px;letter-spacing:.08em;color:var(--bronze);border:1px dashed #c8ad85;padding:4px 10px;margin-bottom:30px}
+
+/* accueil */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,6vw,90px);align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(44px,6.4vw,92px)}
+.hero p{max-width:440px;color:var(--doux);font-size:17px;margin:26px 0 34px}
+.hero .actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.cadre{position:relative;overflow:hidden;background:var(--fond2)}
+.cadre video,.cadre img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.vide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b2a48e;font-size:11px;letter-spacing:.18em;text-transform:uppercase;text-align:center;padding:10px}
+.hero .cadre{aspect-ratio:5/4}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,26px);margin-top:clamp(50px,7vw,90px)}
+@media(max-width:760px){.cats{grid-template-columns:minmax(0,1fr)}}
+.cat{display:block}.cat .cadre{aspect-ratio:4/3}
+.cat .bas{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-top:14px;border-bottom:1px solid var(--ligne);padding-bottom:12px}
+.cat h2{font-size:24px}.cat span{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--doux);transition:color .2s}
+.cat:hover span{color:var(--bronze)}
+.cat .cadre video{transition:transform 1.2s ease}.cat:hover .cadre video{transform:scale(1.04)}
+
+/* catalogue */
+.filtres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:36px}
+.filtres button{min-height:40px;padding:0 16px;border:1px solid var(--ligne);background:none;font-size:13px}
+.filtres button.on{background:var(--ink);color:var(--fond);border-color:var(--ink)}
+.grille{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 22px}
+@media(max-width:980px){.grille{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}}
+.produit .cadre{aspect-ratio:3/4}
+.produit h3{font-size:16px;font-weight:400;letter-spacing:0;margin:14px 0 4px}
+.produit .ligne{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--doux)}
+.dispo{display:inline-flex;align-items:center;gap:7px}.dispo i{width:6px;height:6px;border-radius:50%;background:#5f8a63;flex:none}.dispo.peu i{background:#b5853a}.dispo.cmd i{background:#9a8f82}
+.rien{padding:60px 0;color:var(--doux)}
+
+/* fiche */
+.fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,6vw,90px);align-items:start}
+@media(max-width:860px){.fiche{grid-template-columns:minmax(0,1fr)}}
+.fiche .cadre{aspect-ratio:4/5}
+.fiche h1{font-size:clamp(32px,4vw,52px);margin:6px 0 14px}
+.prix{font-size:22px;margin:0 0 6px}.prix small{font-size:14px;color:var(--doux)}
+.fiche .desc{color:var(--doux);margin:24px 0}
+.qte{display:flex;align-items:center;border:1px solid var(--ligne);width:max-content}
+.qte button{width:46px;height:48px;background:none;border:0;font-size:18px}
+.qte output{min-width:90px;text-align:center;font-size:15px}
+.ajout{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0 30px}
+.infos{border-top:1px solid var(--ligne)}
+.infos details{border-bottom:1px solid var(--ligne)}
+.infos summary{cursor:pointer;list-style:none;padding:16px 0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;display:flex;justify-content:space-between}
+.infos summary::after{content:"+"}.infos details[open] summary::after{content:"–"}
+.infos p{margin:0 0 16px;color:var(--doux);font-size:15px}
+#confirmAjout{font-size:13px;color:#5f8a63;min-height:20px}
+
+/* haute couture, maison */
+.deux{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,6vw,90px);align-items:center}
+@media(max-width:860px){.deux{grid-template-columns:minmax(0,1fr)}}
+.deux .cadre{aspect-ratio:4/5}
+.etapes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #cfc3b2;margin-top:clamp(50px,7vw,90px)}
+@media(max-width:860px){.etapes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.etapes{grid-template-columns:minmax(0,1fr)}}
+.etape{padding:26px 24px 6px 0}html[dir=rtl] .etape{padding:26px 0 6px 24px}
+.etape small{font-size:12px;color:var(--bronze)}.etape h3{font-size:21px;margin:12px 0 8px}.etape p{margin:0;color:var(--doux);font-size:15px}
+.liste{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:clamp(50px,7vw,90px)}
+@media(max-width:980px){.liste{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.liste{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.liste .cadre{aspect-ratio:3/4}.liste h3{font-size:16px;font-weight:400;margin:12px 0 0}
+.onglets{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--ligne);margin-bottom:clamp(36px,5vw,60px)}
+.onglets a{padding:14px 18px 14px 0;margin-inline-end:18px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--doux);border-bottom:1px solid transparent;margin-bottom:-1px}
+html[dir=rtl] .onglets a{letter-spacing:0;font-size:14px;padding:14px 0 14px 18px}
+.onglets a.on{color:var(--ink);border-color:var(--ink)}
+.texte p{color:var(--doux);max-width:620px;margin:0 0 18px}
+.frise{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));border-top:1px solid #cfc3b2;margin-top:50px}
+.frise div{padding:22px 20px 0 0}.frise b{display:block;font-weight:300;font-size:30px;letter-spacing:-.03em}.frise span{display:block;color:var(--doux);font-size:14px;margin-top:6px}
+.pays{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.pays span{border:1px solid var(--ligne);padding:10px 18px;font-size:15px}
+.portrait{aspect-ratio:4/5;background:var(--fond2);display:flex;align-items:center;justify-content:center}.portrait .sig{width:46%;color:#c9bba6}
+blockquote{margin:30px 0 0;padding:22px 0 0;border-top:1px solid var(--ligne);font-size:clamp(20px,2vw,26px);font-weight:300;max-width:540px}
+
+/* rendez-vous */
+.rdv{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(30px,6vw,90px)}
+@media(max-width:860px){.rdv{grid-template-columns:minmax(0,1fr)}}
+.boutiques{display:grid;gap:20px;margin-top:10px}.boutiques b{display:block;font-weight:400}.boutiques span{color:var(--doux);font-size:14px}
+form,.boite{background:var(--carte);border:1px solid var(--ligne);padding:clamp(22px,3vw,38px);display:flex;flex-direction:column;gap:22px}
+.boite h3,form h3{font-size:11px;font-weight:400;letter-spacing:.2em;text-transform:uppercase;color:var(--doux)}
+html[dir=rtl] form h3,html[dir=rtl] .boite h3{letter-spacing:0;font-size:13px}
+.choix{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.choix button{min-height:42px;padding:0 16px;border:1px solid var(--ligne);background:none;font-size:14px}
+.choix button.on{background:var(--ink);color:var(--fond);border-color:var(--ink)}
+.jours{display:flex;gap:6px;overflow-x:auto;margin-top:12px;scrollbar-width:none;padding-bottom:4px}
+.jours button{flex:0 0 58px;min-height:70px;border:1px solid var(--ligne);background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.jours b{font-weight:400;font-size:20px}.jours small{font-size:11px;color:var(--doux)}
+.jours button.on{background:var(--ink);color:var(--fond);border-color:var(--ink)}.jours button.on small{color:#cbbfae}.jours button:disabled{opacity:.3;cursor:default}
+input,select,textarea{width:100%;min-height:50px;border:0;border-bottom:1px solid var(--ligne);background:none;font:inherit;font-size:16px;padding:0 2px;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--ink)}
+.resume{font-size:14px;color:var(--doux);min-height:22px}
+button:disabled{opacity:.35;cursor:default}
+
+/* panier */
+.panier{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:clamp(30px,5vw,70px);align-items:start}
+@media(max-width:860px){.panier{grid-template-columns:minmax(0,1fr)}}
+.lignes{border-top:1px solid var(--ligne)}
+.lp{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:18px;padding:18px 0;border-bottom:1px solid var(--ligne);align-items:center}
+.lp .cadre{aspect-ratio:3/4}
+.lp h3{font-size:16px;font-weight:400;margin:0 0 4px}.lp small{color:var(--doux);font-size:13px}
+.lp .qte button{width:38px;height:40px}.lp .qte output{min-width:70px;font-size:14px}
+.lp .suppr{background:none;border:0;font-size:12px;color:var(--doux);text-decoration:underline;min-height:40px;margin-top:6px}
+.total{display:flex;justify-content:space-between;font-size:18px;padding-top:6px}
+.petit{font-size:13px;color:var(--doux);margin:0}
+
+.case{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}.case input{width:18px;height:18px;min-height:0}
+.payer{display:grid;gap:8px;margin-top:12px}
+.payer button{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:start;padding:14px 16px;border:1px solid var(--ligne);background:none;align-items:center}
+.payer button i{grid-row:span 2;width:16px;height:16px;border:1px solid var(--doux);border-radius:50%}
+.payer button.on{border-color:var(--ink)}.payer button.on i{background:var(--ink);box-shadow:inset 0 0 0 3px var(--carte)}
+.payer b{font-weight:400;font-size:15px}.payer small{font-size:12px;color:var(--doux)}
+.erreur{color:#9b3b2c;font-size:14px;margin:0;min-height:0}.erreur:empty{display:none}
+.couleurs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 22px}
+.couleurs button{min-height:40px;padding:0 14px;border:1px solid var(--ligne);background:none;font-size:13px;display:inline-flex;align-items:center;gap:8px}
+.couleurs button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.couleurs button:disabled{text-decoration:line-through}
+.barre-prix{display:flex;gap:10px;align-items:baseline}.barre-prix s{color:var(--doux);font-size:15px}
+.badge{display:inline-block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;background:var(--fond2);color:var(--bronze)}
+.ruban{background:var(--ink);color:var(--fond);font-size:13px;text-align:center;padding:9px 16px}
+.etapes-suivi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:26px 0}
+.etapes-suivi div{border-top:2px solid var(--ligne);padding-top:10px;font-size:12px;color:var(--doux)}
+.etapes-suivi div.ok{border-color:var(--bronze);color:var(--ink)}
+@media(max-width:560px){.etapes-suivi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cartes3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:30px 0}
+@media(max-width:700px){.cartes3{grid-template-columns:minmax(0,1fr)}}
+.chiffre{background:var(--carte);border:1px solid var(--ligne);padding:22px}
+.chiffre small{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--doux)}.chiffre b{display:block;font-weight:300;font-size:30px;margin-top:8px}
+.liste-cmd{border-top:1px solid var(--ligne)}.liste-cmd div{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--ligne);font-size:14px;flex-wrap:wrap}
+.code{display:flex;gap:8px}.code input{text-align:center;font-size:24px;letter-spacing:.4em}
+.depot{border:1px dashed #c8ad85;padding:22px;text-align:center;cursor:pointer;display:block}
+.depot input{display:none}
+.vide-prod{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(160deg,#ece4d8,#e2d6c4);color:#8a7a64;text-align:center;padding:14px}
+.vide-prod b{font-weight:300;font-size:20px;color:#5a4a39;letter-spacing:-.01em;line-height:1.2}
+.vide-prod small{font-size:10px;letter-spacing:.18em;text-transform:uppercase}
+.etiq{font-size:11px;font-weight:400;letter-spacing:.2em;text-transform:uppercase;color:var(--doux);margin:0 0 12px}
+html[dir=rtl] .etiq{letter-spacing:0;font-size:13px}
+/* pied */
+footer{background:var(--nuit);color:#cfc3b2;padding:60px 0 28px}
+.pied{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:30px}
+@media(max-width:860px){.pied{grid-template-columns:repeat(2,minmax(0,1fr))}}
+footer .logo{width:120px;color:#efe6d8}
+footer small{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8f8270;margin-bottom:10px}
+footer p{margin:0;font-size:14px;line-height:1.9}footer a:hover{color:#fff}
+.basp{margin-top:46px;padding-top:20px;border-top:1px solid #352a21;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:12px;color:#8f8270}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="wrap barre">
+  <div class="gauche">
+   <button id="ouvrir" aria-expanded="false" aria-controls="menu"><i aria-hidden="true"></i><span data-t="menu">Menu</span></button>
+   <nav class="raccourcis" aria-label="Catégories"><a href="#/tissus" data-r="tissus" data-t="cTissus">Tissus</a><a href="#/haute-couture" data-r="haute-couture" data-t="cHC">Haute couture</a><a href="#/parfums" data-r="parfums" data-t="cParf">Parfums</a></nav>
+  </div>
+  <a href="#/" class="logo" aria-label="Maison Selena, accueil"><svg class="sig" viewBox="136 269 881 419" aria-hidden="true"><path class="plein" stroke-width="2.2" d="M143 680 C204 644 285 633 366 642 C399 646 437 648 461 645 C472 644 475 640 466 626 C440 586 375 540 331 492 C295 453 273 408 276 366 C279 317 314 273 366 275 C421 276 472 328 492 402 C498 426 489 443 479 431 C470 422 464 389 447 362 C428 327 400 299 365 299 C327 299 302 328 300 365 C296 434 367 494 411 534 C455 574 493 607 490 640 C488 660 474 669 444 669 C400 669 334 657 268 659 C219 660 177 669 145 681Z"/><path class="plein" stroke-width="2.2" d="M552 585 C580 586 602 567 602 551 C602 536 580 545 562 560 C542 577 522 615 524 643 C526 676 570 653 597 602 C601 594 602 605 595 618 C578 649 548 670 528 670 C499 670 503 634 523 598 C541 565 577 535 607 535 C646 535 595 592 554 590 C549 590 547 586 552 585Z"/><path class="plein" stroke-width="2.2" d="M552 585 C580 586 602 567 602 551 C602 536 580 545 562 560 C542 577 522 615 524 643 C526 676 570 653 597 602 C601 594 602 605 595 618 C578 649 548 670 528 670 C499 670 503 634 523 598 C541 565 577 535 607 535 C646 535 595 592 554 590 C549 590 547 586 552 585Z" transform="translate(135 0)"/><path class="plein" stroke-width="2.2" d="M660 377 C687 373 720 369 750 370 C776 371 787 387 775 408 C757 442 707 474 673 508 C618 563 609 638 655 655 L654 665 C597 647 605 563 661 505 C694 471 746 436 765 404 C773 391 769 380 749 379 C724 376 694 380 661 380Z"/><path class="plein" stroke-width="2.2" d="M741 667 C753 643 777 580 783 562 C786 554 782 551 768 555 C763 556 763 552 768 550 C782 547 796 541 806 535 C811 532 810 538 806 546 L783 603 C812 566 850 533 869 535 C881 536 881 544 874 557 L830 641 C822 657 834 653 844 648 C850 645 851 649 846 653 C834 661 817 666 812 666 C807 666 811 653 817 641 L852 569 C871 531 820 565 791 604 C777 622 769 639 759 662Z"/><path class="plein" stroke-width="2.2" d="M1008 536 L1006 550 C964 543 916 565 893 599 C877 621 868 653 880 657 C899 665 939 615 954 565 C959 546 964 582 946 613 L964 605 C959 617 951 639 949 647 C946 657 959 650 967 645 C971 643 972 647 969 650 C958 658 937 665 928 666 C925 666 928 656 935 634 L943 615 C926 639 893 670 869 669 C847 668 854 628 878 598 C904 565 966 531 1008 536Z"/><path class="trait" stroke-width="8" d="M938 478 C927 488 951 496 947 511 C945 519 926 518 933 510 L947 494 L948 474 L949 512 M957 464 L962 515 L964 515 C961 489 975 473 985 503 C987 487 1007 485 1007 503"/></svg></a>
+  <div class="droite">
+   <div class="langues" role="group" aria-label="Langue"><button data-l="fr" class="on">FR</button><button data-l="ar">ع</button><button data-l="en">EN</button></div>
+   <a id="btnCompte" href="#/compte" aria-label="Mon compte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
+   <a id="btnPanier" href="#/panier" aria-label="Panier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span id="nbPanier"></span></a>
+  </div>
+ </div>
+</header>
+
+<div id="voile"></div>
+<aside id="menu" aria-hidden="true">
+ <button id="fermer" data-t="fermer">✕ Fermer</button>
+ <nav aria-label="Menu">
+  <a href="#/" data-t="accueil">Accueil</a>
+  <a href="#/tissus" data-t="cTissus">Tissus</a>
+  <div class="sous" id="sousTissus"></div>
+  <a href="#/haute-couture" data-t="cHC">Haute couture</a>
+  <a href="#/parfums" data-t="cParf">Parfums</a>
+  <a href="#/maison/parcours" data-t="maison">La Maison</a>
+  <div class="sous"><a href="#/maison/parcours" data-t="o1">Notre parcours</a><a href="#/maison/istanbul" data-t="o2">L’atelier d’Istanbul</a><a href="#/maison/clients" data-t="o3">Nos clients à travers le monde</a><a href="#/maison/fondateur" data-t="o4">Le fondateur</a></div>
+  <a href="#/rendez-vous" data-t="rdv">Rendez-vous</a>
+  <a href="#/panier" data-t="panier">Panier</a>
+  <a href="#/compte" data-t="espace">Espace professionnel</a>
+  <a href="#/suivi" data-t="suivi">Suivre ma commande</a>
+ </nav>
+ <div class="bas"><span>Alger · Rouiba</span><span dir="ltr">0560 09 79 24</span><div class="langues" role="group" aria-label="Langue"><button data-l="fr" class="on">FR</button><button data-l="ar">عربي</button><button data-l="en">EN</button></div></div>
+</aside>
+
+<main id="pages">
+
+<!-- ACCUEIL -->
+<div class="page" data-p="accueil"><div class="wrap">
+ <div class="hero">
+  <div>
+   <span class="eti" data-t="h0">Alger · Rouiba · depuis 2013</span>
+   <h1 data-t="h1">Tissus, couture et parfum.</h1>
+   <p data-t="h2">Des tissus choisis à travers le monde et des tenues coupées sur vos mesures, dans nos boutiques d’Alger et de Rouiba.</p>
+   <div class="actions"><a class="btn plein" href="#/tissus" data-t="h3">Découvrir les tissus</a><a class="lien" href="#/rendez-vous" data-t="h4">Prendre rendez-vous</a></div>
+  </div>
+  <div class="cadre"><video src="v/t4.mp4" poster="v/t4.jpg" muted loop playsinline autoplay aria-hidden="true"></video></div>
+ </div>
+ <div class="cats">
+  <a class="cat" href="#/tissus"><div class="cadre"><video src="v/t1.mp4" poster="v/t1.jpg" muted loop playsinline aria-hidden="true"></video></div><div class="bas"><h2 data-t="cTissus">Tissus</h2><span data-t="voir">Voir →</span></div></a>
+  <a class="cat" href="#/haute-couture"><div class="cadre"><video src="v/t3.mp4" poster="v/t3.jpg" muted loop playsinline aria-hidden="true"></video></div><div class="bas"><h2 data-t="cHC">Haute couture</h2><span data-t="voir">Voir →</span></div></a>
+  <a class="cat" href="#/parfums"><div class="cadre"><div class="vide" data-t="photo">Photo à venir</div></div><div class="bas"><h2 data-t="cParf">Parfums</h2><span data-t="voir">Voir →</span></div></a>
+ </div>
+</div></div>
+
+<!-- TISSUS -->
+<div class="page" data-p="tissus"><div class="wrap">
+ <div class="fil"><a href="#/" data-t="accueil">Accueil</a> / <span data-t="cTissus">Tissus</span></div>
+ <h1 class="titre" data-t="cTissus">Tissus</h1>
+ <p class="chapo" data-t="t1">Au mètre, en boutique ou livrés partout en Algérie. Choisissez une catégorie.</p>
+ <div class="filtres" id="filtres"></div>
+ <div class="grille" id="grilleTissus"></div>
+</div></div>
+
+<!-- FICHE PRODUIT -->
+<div class="page" data-p="produit"><div class="wrap" id="fiche"></div></div>
+
+<!-- HAUTE COUTURE -->
+<div class="page" data-p="haute-couture"><div class="wrap">
+ <div class="fil"><a href="#/" data-t="accueil">Accueil</a> / <span data-t="cHC">Haute couture</span></div>
+ <div class="deux">
+  <div><span class="eti">Selena Fashion House</span><h1 class="titre" data-t="cHC">Haute couture</h1><p class="chapo" data-t="hc1">Robes de mariée, robes de soirée et tenues traditionnelles, coupées sur vos mesures dans l’étoffe de votre choix.</p><a class="btn plein" href="#/rendez-vous" data-t="h4">Prendre rendez-vous</a></div>
+  <div class="cadre"><video src="v/t3.mp4" poster="v/t3.jpg" muted loop playsinline aria-hidden="true"></video></div>
+ </div>
+ <div class="etapes">
+  <div class="etape"><small>01</small><h3 data-t="s2">Le rendez-vous</h3><p data-t="s3">Nous écoutons votre projet et prenons vos mesures.</p></div>
+  <div class="etape"><small>02</small><h3 data-t="s4">Le tissu</h3><p data-t="s5">Vous choisissez le tissu et la broderie avec une conseillère.</p></div>
+  <div class="etape"><small>03</small><h3 data-t="s6">Les essayages</h3><p data-t="s7">La tenue est ajustée sur vous, à chaque étape.</p></div>
+  <div class="etape"><small>04</small><h3 data-t="s8">La remise</h3><p data-t="s9">Votre tenue vous est remise, prête pour votre jour.</p></div>
+ </div>
+ <div class="liste" id="listeHC"></div>
+</div></div>
+
+<!-- PARFUMS -->
+<div class="page" data-p="parfums"><div class="wrap">
+ <div class="fil"><a href="#/" data-t="accueil">Accueil</a> / <span data-t="cParf">Parfums</span></div>
+ <h1 class="titre" data-t="cParf">Parfums</h1>
+ <p class="chapo" data-t="pa1">Selena Parfums, la ligne de parfums de la Maison.</p>
+ <div class="grille" id="grilleParfums"></div>
+</div></div>
+
+<!-- LA MAISON -->
+<div class="page" data-p="maison"><div class="wrap">
+ <div class="fil"><a href="#/" data-t="accueil">Accueil</a> / <span data-t="maison">La Maison</span></div>
+ <h1 class="titre" data-t="maison">La Maison</h1>
+ <div class="onglets" id="ongletsMaison"><a href="#/maison/parcours" data-o="parcours" data-t="o1">Notre parcours</a><a href="#/maison/istanbul" data-o="istanbul" data-t="o2">L’atelier d’Istanbul</a><a href="#/maison/clients" data-o="clients" data-t="o3">Nos clients à travers le monde</a><a href="#/maison/fondateur" data-o="fondateur" data-t="o4">Le fondateur</a></div>
+ <div data-sp="parcours" class="texte">
+  <span class="aecrire" data-t="ae">Texte à venir</span>
+  <p data-t="mp1">Selena est née du négoce de tissus. En 2009, les premières étoffes sont négociées en gros à travers l’Algérie ; en 2013 ouvrent les boutiques Selena Tissus et un atelier.</p>
+  <p data-t="mp2">Aujourd’hui, la Maison réunit trois métiers : les tissus au mètre, la haute couture et le parfum.</p>
+  <div class="frise"><div><b>2009</b><span data-t="fr1">Négoce de tissus en gros</span></div><div><b>2013</b><span data-t="fr2">Selena Tissus, boutiques et atelier</span></div><div><b>Istanbul</b><span data-t="fr3">L’atelier de production</span></div><div><b>Alger · Rouiba</b><span data-t="fr4">Nos deux boutiques</span></div><div><b>Éline</b><span data-t="fr5">Le premier parfum</span></div></div>
+ </div>
+ <div data-sp="istanbul" class="deux">
+  <div class="texte"><span class="aecrire" data-t="ae">Texte à venir</span><h2 class="titre" style="font-size:clamp(28px,3.4vw,44px)" data-t="o2">L’atelier d’Istanbul</h2><p data-t="mi1">Pendant plusieurs années, la Maison a produit dans son atelier d’Istanbul. Une expérience qui a façonné notre exigence de coupe et de finition.</p></div>
+  <div class="cadre"><div class="vide" data-t="photo">Photo à venir</div></div>
+ </div>
+ <div data-sp="clients" class="texte">
+  <span class="aecrire" data-t="ae">Texte à venir</span>
+  <p data-t="mc1">Livrées dans toute l’Algérie, nos clientes nous rejoignent aussi de l’étranger.</p>
+  <div class="pays" id="pays"></div>
+ </div>
+ <div data-sp="fondateur" class="deux">
+  <div class="portrait"><svg class="sig" viewBox="136 269 881 419" aria-hidden="true"><path class="plein" stroke-width="2.2" d="M143 680 C204 644 285 633 366 642 C399 646 437 648 461 645 C472 644 475 640 466 626 C440 586 375 540 331 492 C295 453 273 408 276 366 C279 317 314 273 366 275 C421 276 472 328 492 402 C498 426 489 443 479 431 C470 422 464 389 447 362 C428 327 400 299 365 299 C327 299 302 328 300 365 C296 434 367 494 411 534 C455 574 493 607 490 640 C488 660 474 669 444 669 C400 669 334 657 268 659 C219 660 177 669 145 681Z"/><path class="plein" stroke-width="2.2" d="M552 585 C580 586 602 567 602 551 C602 536 580 545 562 560 C542 577 522 615 524 643 C526 676 570 653 597 602 C601 594 602 605 595 618 C578 649 548 670 528 670 C499 670 503 634 523 598 C541 565 577 535 607 535 C646 535 595 592 554 590 C549 590 547 586 552 585Z"/><path class="plein" stroke-width="2.2" d="M552 585 C580 586 602 567 602 551 C602 536 580 545 562 560 C542 577 522 615 524 643 C526 676 570 653 597 602 C601 594 602 605 595 618 C578 649 548 670 528 670 C499 670 503 634 523 598 C541 565 577 535 607 535 C646 535 595 592 554 590 C549 590 547 586 552 585Z" transform="translate(135 0)"/><path class="plein" stroke-width="2.2" d="M660 377 C687 373 720 369 750 370 C776 371 787 387 775 408 C757 442 707 474 673 508 C618 563 609 638 655 655 L654 665 C597 647 605 563 661 505 C694 471 746 436 765 404 C773 391 769 380 749 379 C724 376 694 380 661 380Z"/><path class="plein" stroke-width="2.2" d="M741 667 C753 643 777 580 783 562 C786 554 782 551 768 555 C763 556 763 552 768 550 C782 547 796 541 806 535 C811 532 810 538 806 546 L783 603 C812 566 850 533 869 535 C881 536 881 544 874 557 L830 641 C822 657 834 653 844 648 C850 645 851 649 846 653 C834 661 817 666 812 666 C807 666 811 653 817 641 L852 569 C871 531 820 565 791 604 C777 622 769 639 759 662Z"/><path class="plein" stroke-width="2.2" d="M1008 536 L1006 550 C964 543 916 565 893 599 C877 621 868 653 880 657 C899 665 939 615 954 565 C959 546 964 582 946 613 L964 605 C959 617 951 639 949 647 C946 657 959 650 967 645 C971 643 972 647 969 650 C958 658 937 665 928 666 C925 666 928 656 935 634 L943 615 C926 639 893 670 869 669 C847 668 854 628 878 598 C904 565 966 531 1008 536Z"/><path class="trait" stroke-width="8" d="M938 478 C927 488 951 496 947 511 C945 519 926 518 933 510 L947 494 L948 474 L949 512 M957 464 L962 515 L964 515 C961 489 975 473 985 503 C987 487 1007 485 1007 503"/></svg></div>
+  <div class="texte"><span class="aecrire" data-t="ae2">Texte à venir · photo à venir</span><h2 class="titre" style="font-size:clamp(28px,3.4vw,44px)">Mohammed Baali</h2>
+   <p data-t="mf1">Ingénieur de formation, Mohammed Baali a choisi le textile par héritage familial. Il commence en 2009 par le négoce de tissus en gros, puis ouvre en 2013 les premières boutiques Selena Tissus.</p>
+   <p data-t="mf2">Près de vingt ans de voyages d’achat ont formé son œil : il choisit lui-même chaque tissu de la Maison.</p>
+   <blockquote data-t="mf3">« Une tenue commence par le tissu. »</blockquote></div>
+ </div>
+</div></div>
+
+<!-- RENDEZ-VOUS -->
+<div class="page" data-p="rendez-vous"><div class="wrap">
+ <div class="fil"><a href="#/" data-t="accueil">Accueil</a> / <span data-t="rdv">Rendez-vous</span></div>
+ <div class="rdv">
+  <div><h1 class="titre" data-t="r1">Une conseillère vous reçoit</h1><p class="chapo" data-t="r2">Choisissez le motif, la boutique, le jour et l’heure. Nous confirmons sur WhatsApp.</p>
+   <div class="boutiques"><div><b>Alger</b><span>37, rue Ahmed Bouzrina (rue de la Lyre)</span></div><div><b>Rouiba</b><span>Rue Felfoul</span></div><div><b data-t="tel">Téléphone</b><span dir="ltr">0560 09 79 24</span></div></div></div>
+  <form id="fRdv">
+   <div><h3 data-t="q1">Motif</h3><div class="choix" id="motifs"></div></div>
+   <div><h3 data-t="q0">Boutique</h3><div class="choix" id="lieux"></div></div>
+   <div><h3 data-t="q2">Jour</h3><div class="jours" id="jours"></div></div>
+   <div><h3 data-t="q3">Heure</h3><div class="choix" id="heures"></div></div>
+   <label><span class="cache" data-t="q4">Votre prénom</span><input id="prenom" placeholder="Votre prénom" autocomplete="given-name"></label>
+   <div class="resume" id="resumeRdv" aria-live="polite"></div>
+   <button class="btn plein" id="confirmerRdv" type="submit" data-t="q5">Confirmer sur WhatsApp</button>
+  </form>
+ </div>
+</div></div>
+
+<!-- PANIER -->
+<div class="page" data-p="panier"><div class="wrap">
+ <div class="fil"><a href="#/" data-t="accueil">Accueil</a> / <span data-t="panier">Panier</span></div>
+ <h1 class="titre" data-t="panier">Panier</h1>
+ <div class="panier">
+  <div><div class="lignes" id="lignes"></div><p class="petit" id="noteCompte" style="margin-top:18px"></p></div>
+  <form id="fCommande" class="boite" novalidate>
+   <h3 data-t="k1">Votre commande</h3>
+   <div class="total"><span data-t="k2">Total</span><b id="total">—</b></div>
+   <label class="case" id="lAvoir" style="display:none"><input type="checkbox" id="cAvoir"> <span id="tAvoir"></span></label>
+   <label><span class="cache" data-t="k4">Nom et prénom</span><input id="cNom" autocomplete="name" placeholder="Nom et prénom"></label>
+   <label><span class="cache" data-t="k5">Téléphone</span><input id="cTel" type="tel" autocomplete="tel" placeholder="Téléphone"></label>
+   <div><h3 data-t="k6">Réception</h3><div class="choix" id="recep"></div></div>
+   <div id="blocAdr"><label><span class="cache" data-t="k9">Wilaya</span><input id="cWil" placeholder="Wilaya"></label><label><span class="cache" data-t="k7">Adresse</span><input id="cAdr" autocomplete="street-address" placeholder="Adresse"></label></div>
+   <div><h3 data-t="k10">Paiement</h3><div class="payer" id="payer"></div></div>
+   <p class="erreur" id="errCmd" role="alert"></p>
+   <button class="btn plein" id="commander" type="submit" data-t="k8">Valider la commande</button>
+   <p class="petit" data-t="k3">Le tissu est coupé et préparé dès que le paiement est validé.</p>
+  </form>
+ </div>
+</div></div>
+
+<!-- COMMANDE ENVOYEE -->
+<div class="page" data-p="commande"><div class="wrap" id="pageCommande"></div></div>
+
+<!-- SUIVI -->
+<div class="page" data-p="suivi"><div class="wrap">
+ <div class="fil"><a href="#/" data-t="accueil">Accueil</a> / <span data-t="suivi">Suivre ma commande</span></div>
+ <h1 class="titre" data-t="suivi">Suivre ma commande</h1>
+ <form id="fSuivi" class="boite" style="max-width:520px" novalidate>
+  <label><span class="cache">N°</span><input id="sNum" placeholder="N° de commande (ex. S261212-AB12)" autocapitalize="characters"></label>
+  <label><span class="cache" data-t="k5">Téléphone</span><input id="sTel" type="tel" placeholder="Téléphone"></label>
+  <p class="erreur" id="errSuivi" role="alert"></p>
+  <button class="btn plein" type="submit" data-t="voirCmd">Voir ma commande</button>
+ </form>
+ <div id="resSuivi" style="margin-top:40px"></div>
+</div></div>
+
+<!-- ESPACE PRO -->
+<div class="page" data-p="compte"><div class="wrap" id="pageCompte"></div></div>
+<div class="page" data-p="activer"><div class="wrap" id="pageActiver"></div></div>
+
+</main>
+
+<footer>
+ <div class="wrap">
+  <div class="pied">
+   <div><div class="logo"><svg class="sig" viewBox="136 269 881 419" aria-hidden="true"><path class="plein" stroke-width="2.2" d="M143 680 C204 644 285 633 366 642 C399 646 437 648 461 645 C472 644 475 640 466 626 C440 586 375 540 331 492 C295 453 273 408 276 366 C279 317 314 273 366 275 C421 276 472 328 492 402 C498 426 489 443 479 431 C470 422 464 389 447 362 C428 327 400 299 365 299 C327 299 302 328 300 365 C296 434 367 494 411 534 C455 574 493 607 490 640 C488 660 474 669 444 669 C400 669 334 657 268 659 C219 660 177 669 145 681Z"/><path class="plein" stroke-width="2.2" d="M552 585 C580 586 602 567 602 551 C602 536 580 545 562 560 C542 577 522 615 524 643 C526 676 570 653 597 602 C601 594 602 605 595 618 C578 649 548 670 528 670 C499 670 503 634 523 598 C541 565 577 535 607 535 C646 535 595 592 554 590 C549 590 547 586 552 585Z"/><path class="plein" stroke-width="2.2" d="M552 585 C580 586 602 567 602 551 C602 536 580 545 562 560 C542 577 522 615 524 643 C526 676 570 653 597 602 C601 594 602 605 595 618 C578 649 548 670 528 670 C499 670 503 634 523 598 C541 565 577 535 607 535 C646 535 595 592 554 590 C549 590 547 586 552 585Z" transform="translate(135 0)"/><path class="plein" stroke-width="2.2" d="M660 377 C687 373 720 369 750 370 C776 371 787 387 775 408 C757 442 707 474 673 508 C618 563 609 638 655 655 L654 665 C597 647 605 563 661 505 C694 471 746 436 765 404 C773 391 769 380 749 379 C724 376 694 380 661 380Z"/><path class="plein" stroke-width="2.2" d="M741 667 C753 643 777 580 783 562 C786 554 782 551 768 555 C763 556 763 552 768 550 C782 547 796 541 806 535 C811 532 810 538 806 546 L783 603 C812 566 850 533 869 535 C881 536 881 544 874 557 L830 641 C822 657 834 653 844 648 C850 645 851 649 846 653 C834 661 817 666 812 666 C807 666 811 653 817 641 L852 569 C871 531 820 565 791 604 C777 622 769 639 759 662Z"/><path class="plein" stroke-width="2.2" d="M1008 536 L1006 550 C964 543 916 565 893 599 C877 621 868 653 880 657 C899 665 939 615 954 565 C959 546 964 582 946 613 L964 605 C959 617 951 639 949 647 C946 657 959 650 967 645 C971 643 972 647 969 650 C958 658 937 665 928 666 C925 666 928 656 935 634 L943 615 C926 639 893 670 869 669 C847 668 854 628 878 598 C904 565 966 531 1008 536Z"/><path class="trait" stroke-width="8" d="M938 478 C927 488 951 496 947 511 C945 519 926 518 933 510 L947 494 L948 474 L949 512 M957 464 L962 515 L964 515 C961 489 975 473 985 503 C987 487 1007 485 1007 503"/></svg></div></div>
+   <div><small data-t="cats">Catégories</small><p><a href="#/tissus" data-t="cTissus">Tissus</a></p><p><a href="#/haute-couture" data-t="cHC">Haute couture</a></p><p><a href="#/parfums" data-t="cParf">Parfums</a></p></div>
+   <div><small data-t="maison">La Maison</small><p><a href="#/maison/parcours" data-t="o1">Notre parcours</a></p><p><a href="#/maison/istanbul" data-t="o2">L’atelier d’Istanbul</a></p><p><a href="#/maison/clients" data-t="o3c">Nos clients</a></p></div>
+   <div><small>Contact</small><p dir="ltr">0560 09 79 24</p><p><a href="https://www.instagram.com/selena_tissus/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.facebook.com/selena.tissus/" target="_blank" rel="noopener">Facebook</a></p></div>
+  </div>
+  <div class="basp"><span>© Maison Selena</span><span>Alger · Rouiba</span></div>
+ </div>
+</footer>
+
+<script>
+{
+/* ===== Connexion au catalogue (Navette en ligne) ===== */
+const API = 'https://qzijtzghhoclejdnscss.supabase.co/rest/v1/rpc/site';
+const CLE = 'sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u';
+const ORG = '379811cb-5c3a-4e5e-9736-5f2f7c4612e7';
+const TEL = '213560097924';
+
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wa = (t) => 'https://wa.me/' + TEL + '?text=' + encodeURIComponent(t);
+const memo = {get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }};
+let jeton = memo.get('selena.site.jeton', null);
+
+async function site(fn, a = {}) {
+ const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: CLE, Authorization: 'Bearer ' + CLE}, body: JSON.stringify({j: jeton, fn, a})});
+ const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch (_) {}
+ if (!r.ok) { const m = (d && (d.message || d.hint)) || ('Erreur ' + r.status); if (d && d.code === '28000') { jeton = null; memo.set('selena.site.jeton', null); } throw new Error(m); }
+ return d;
+}
+async function empreinte(code) {
+ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('selena-site:' + ORG + ':' + code));
+ return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const telNet = (t) => { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('213')) d = '0' + d.slice(3); return d; };
+
+/* ===== Textes ===== */
+const T = {fr: {}, en: {"menu": "Menu", "fermer": "✕ Close", "accueil": "Home", "cTissus": "Fabrics", "cHC": "Haute couture", "cParf": "Perfumes", "maison": "The Maison", "rdv": "Appointment", "panier": "Cart", "cats": "Categories", "voir": "View →", "photo": "Photo coming soon", "o1": "Our journey", "o2": "The Istanbul atelier", "o3": "Our clients around the world", "o3c": "Our clients", "o4": "The founder", "ae": "Text to come", "ae2": "Text to come · photo to come", "h0": "Algiers · Rouiba · since 2013", "h1": "Fabrics, couture and perfume.", "h2": "Fabrics chosen around the world and outfits cut to your measurements, in our boutiques in Algiers and Rouiba.", "h3": "Discover the fabrics", "h4": "Book an appointment", "t1": "By the metre, in store or delivered anywhere in Algeria. Choose a category.", "hc1": "Bridal gowns, evening gowns and traditional outfits, cut to your measurements in the fabric of your choice.", "s2": "The appointment", "s3": "We listen to your project and take your measurements.", "s4": "The fabric", "s5": "You choose the fabric and embroidery with an advisor.", "s6": "The fittings", "s7": "The outfit is adjusted on you at every stage.", "s8": "The delivery", "s9": "Your outfit is handed to you, ready for your day.", "pa1": "Selena Parfums, the Maison’s line of perfumes.", "mp1": "Selena was born from the fabric trade. In 2009 the first fabrics were traded wholesale across Algeria; in 2013 the Selena Tissus boutiques and an atelier opened.", "mp2": "Today the Maison brings together three crafts: fabrics by the metre, haute couture and perfume.", "fr1": "Wholesale fabric trading", "fr2": "Selena Tissus, boutiques and atelier", "fr3": "The production atelier", "fr4": "Our two boutiques", "fr5": "The first perfume", "mi1": "For several years the Maison produced in its Istanbul atelier, an experience that shaped our standards of cut and finish.", "mc1": "Delivered across Algeria, our clients also join us from abroad.", "mf1": "An engineer by training, Mohammed Baali chose textiles through family heritage. He began in 2009 trading fabrics wholesale, then opened the first Selena Tissus boutiques in 2013.", "mf2": "Nearly twenty years of buying trips shaped his eye: he chooses every fabric of the Maison himself.", "mf3": "“An outfit begins with the fabric.”", "r1": "An advisor receives you", "r2": "Choose the purpose, the boutique, the day and the time. We confirm on WhatsApp.", "tel": "Phone", "q0": "Boutique", "q1": "Purpose", "q2": "Day", "q3": "Time", "q4": "Your first name", "q5": "Confirm on WhatsApp", "k1": "Your order", "k2": "Total", "k3": "The fabric is cut and prepared as soon as payment is approved.", "k4": "Full name", "k5": "Phone", "k6": "Collection", "k7": "Address", "k8": "Place the order", "prixVenir": "Price to come", "dDispo": "Available", "dPeu": "Last metres", "dCmd": "Made to order", "flacon": "bottle", "tous": "All", "bientot": "This category is coming soon.", "descTissu": "Sold by the metre, cut in store to the length you ask for. An advisor confirms availability before shipping.", "descParf": "The Maison’s perfume. An advisor confirms availability.", "quantite": "Quantity", "metrage": "Length", "ajouter": "Add to cart", "question": "Hello, a question about: ", "conseil": "Ask for advice", "ajoute": "Added to cart", "voirPanier": "View cart", "combien": "How many metres?", "combienTxt": "The length depends on the design and your measurements. If in doubt, ask us: we will give you the exact length.", "livraison": "Collection and delivery", "livraisonTxt": "Collect in store in Rouiba or Algiers, or delivery anywhere in Algeria.", "m1": "Measurements", "m2": "Fitting", "m3": "Fabric advice", "m4": "Bridal gown", "choisir": "Choose a day and a time.", "waRdv": "I would like an appointment: ", "retirer": "Remove", "vide": "Your cart is empty.", "aConfirmer": "To be confirmed", "r_rouiba": "Collect in Rouiba", "r_alger": "Collect in Algiers", "r_livr": "Delivery", "waCmd": "Hello, I would like to order:", "espace": "Professional area", "suivi": "Track my order", "k9": "Wilaya", "k10": "Payment", "voirCmd": "View my order", "dRupture": "Sold out", "couleurs": "colours", "offre": "Offer", "chargement": "Loading…", "horsLigne": "The catalogue is temporarily unavailable. Try again shortly or message us on WhatsApp.", "introuvable": "This product is no longer online.", "piece": "piece", "descPiece": "Sold by the piece. An advisor confirms availability before shipping.", "couleur": "Colour", "minimum": "minimum", "payerQ": "Payment methods", "payerTxt": "BaridiMob: you send a screenshot of the transfer, we approve it and prepare your fabric. Remnants: reserve and pay on delivery. CIB / Edahabia card: coming soon.", "parfumsBientot": "The perfume collection is coming soon.", "utiliserAvoir": "Use my credit", "prixCompte": "Prices shown for your account:", "proQ": "Dressmaker, atelier or boutique?", "seConnecter": "Sign in", "pBaridi": "BaridiMob", "pBaridiTxt": "Transfer, then send the screenshot", "pRecep": "Reserve, pay on delivery", "pRecepTxt": "For remnants", "pRecepNon": "Remnants only", "pCcp": "CIB / Edahabia card", "bientotCourt": "Coming soon", "errNomTel": "Enter your name and a valid phone number.", "errAdr": "Enter the delivery address.", "cmdEnvoyee": "Order received", "merci": "Thank you", "votreNum": "Your order number:", "garderNum": "Keep it to track your order.", "aPayer": "Amount to pay", "etape1": "1. Make the BaridiMob transfer for the exact amount.", "ripWa": "We send you the BaridiMob account on request:", "demandeRip": "Hello, I would like the BaridiMob account to pay order ", "etape2": "2. Send the screenshot of the transfer here. We approve the payment, then prepare your fabric.", "choisirCapture": "Choose the screenshot", "envoyerCapture": "Send the screenshot", "ajouterCapture": "Add another screenshot", "preparation": "Preparing…", "errImage": "Unreadable image, choose another screenshot.", "captureRecue": "Screenshot received · payment being checked", "recepTxt": "Your remnant is reserved. An advisor will call to confirm, then you pay on delivery.", "numEx": "Order no. (e.g. S261212-AB12)", "st_nouvelle": "Received", "st_preuve": "Payment sent", "st_payee": "Payment approved", "st_preparation": "Being prepared", "st_prete": "Ready", "st_livree": "Handed over", "st_annulee": "Order cancelled", "tCliente": "Loyal client", "tCouturiere": "Dressmaker", "tMarque": "Brand", "tBoutique": "Boutique", "espaceTxt": "Reserved for dressmakers, brands, ateliers and boutiques: dedicated prices, credits, offers and order tracking.", "avBoutique": "Wholesale prices and minimum quantities", "avCouturiere": "Discount, credits and reserved offers", "avCliente": "Loyalty credit and gifts", "pasCompte": "No account yet?", "demanderAcces": "Request access", "demandeCompte": "Hello, I would like to open a Selena professional account. Name: , activity: , wilaya: ", "code6": "6-digit code", "code6b": "Repeat the code", "oubli": "Forgot your code? Ask the boutique for a new link.", "err6": "The code must have 6 digits.", "errDiff": "The two codes are different.", "bonjour": "Hello", "monAvoir": "My credit", "mesPoints": "My points", "maRemise": "My discount", "tarif": "Pricing", "prixGros": "Wholesale", "offresPourVous": "Your offers", "cadeau": "gift", "jusqua": "until", "commander": "Order", "sortir": "Sign out", "mesCommandes": "My orders", "aucuneCmd": "No orders yet.", "historiqueAvoir": "Credit history", "lienExpire": "This link is no longer valid. Ask the boutique for a new one.", "bienvenue": "Welcome", "choisirCode": "Choose your personal 6-digit code. You will use it with your phone number to sign in.", "votreCode": "Your code", "activer": "Activate my area", "neDonnez": "Never share this code, not even with the boutique."}, ar: {"menu": "القائمة", "fermer": "✕ إغلاق", "accueil": "الرئيسية", "cTissus": "الأقمشة", "cHC": "الخياطة الراقية", "cParf": "العطور", "maison": "الدار", "rdv": "موعد", "panier": "السلة", "cats": "الأقسام", "voir": "← اكتشفي", "photo": "الصورة قريبًا", "o1": "مسيرتنا", "o2": "ورشة إسطنبول", "o3": "زبائننا عبر العالم", "o3c": "زبائننا", "o4": "المؤسس", "ae": "النص قريبًا", "ae2": "النص والصورة قريبًا", "h0": "الجزائر · الرويبة · منذ 2013", "h1": "أقمشة، خياطة وعطر.", "h2": "أقمشة مختارة من العالم وألبسة تُفصَّل على مقاساتك، في محلاتنا بالجزائر العاصمة والرويبة.", "h3": "اكتشفي الأقمشة", "h4": "احجزي موعدًا", "t1": "بالمتر، في المحل أو مع التوصيل إلى كل أنحاء الجزائر. اختاري قسمًا.", "hc1": "فساتين عرائس وسهرات وألبسة تقليدية، مفصلة على مقاساتك بالقماش الذي تختارينه.", "s2": "الموعد", "s3": "نستمع لمشروعك ونأخذ مقاساتك.", "s4": "القماش", "s5": "تختارين القماش والتطريز مع مستشارة.", "s6": "القياسات", "s7": "يُعدَّل اللباس عليك في كل مرحلة.", "s8": "التسليم", "s9": "يُسلَّم لك لباسك جاهزًا ليومك.", "pa1": "سيلينا للعطور، تشكيلة عطور الدار.", "mp1": "وُلدت سيلينا من تجارة الأقمشة. سنة 2009 بدأت تجارة الأقمشة بالجملة عبر الجزائر، وفي 2013 فُتحت محلات سيلينا وورشة.", "mp2": "اليوم تجمع الدار ثلاث حرف: الأقمشة بالمتر، الخياطة الراقية والعطر.", "fr1": "تجارة الأقمشة بالجملة", "fr2": "سيلينا للأقمشة، محلات وورشة", "fr3": "ورشة الإنتاج", "fr4": "محلانا", "fr5": "أول عطر", "mi1": "لعدة سنوات أنتجت الدار في ورشتها بإسطنبول، تجربة صقلت دقتنا في التفصيل والتشطيب.", "mc1": "نوصل إلى كل أنحاء الجزائر، وتأتينا زبونات من الخارج أيضًا.", "mf1": "مهندس بالتكوين، اختار محمد بعلي النسيج إرثًا عائليًا. بدأ سنة 2009 بتجارة الأقمشة بالجملة، ثم فتح سنة 2013 أولى محلات سيلينا للأقمشة.", "mf2": "قرابة عشرين سنة من رحلات الشراء صقلت عينه: يختار بنفسه كل قماش في الدار.", "mf3": "« اللباس يبدأ من القماش. »", "r1": "مستشارة تستقبلك", "r2": "اختاري السبب والمحل واليوم والساعة. نؤكد على واتساب.", "tel": "الهاتف", "q0": "المحل", "q1": "السبب", "q2": "اليوم", "q3": "الساعة", "q4": "اسمك", "q5": "التأكيد على واتساب", "k1": "طلبك", "k2": "المجموع", "k3": "يُقص القماش ويُحضَّر فور تأكيد الدفع.", "k4": "الاسم واللقب", "k5": "الهاتف", "k6": "الاستلام", "k7": "العنوان", "k8": "تأكيد الطلب", "prixVenir": "السعر قريبًا", "dDispo": "متوفر", "dPeu": "آخر الأمتار", "dCmd": "حسب الطلب", "flacon": "قارورة", "tous": "الكل", "bientot": "هذا القسم قريبًا.", "descTissu": "يُباع بالمتر ويُقص في المحل حسب الطول المطلوب. تؤكد مستشارة التوفر قبل الإرسال.", "descParf": "عطر الدار. تؤكد لك مستشارة التوفر.", "quantite": "الكمية", "metrage": "الطول", "ajouter": "أضيفي إلى السلة", "question": "مرحبًا، سؤال حول : ", "conseil": "اطلبي نصيحة", "ajoute": "أُضيف إلى السلة", "voirPanier": "عرض السلة", "combien": "كم مترًا ؟", "combienTxt": "الطول يتعلق بالموديل ومقاساتك. إن ترددتِ، اسألينا: نعطيك الطول الدقيق.", "livraison": "الاستلام والتوصيل", "livraisonTxt": "الاستلام من المحل بالرويبة أو الجزائر، أو التوصيل إلى كل أنحاء الجزائر.", "m1": "المقاسات", "m2": "القياس", "m3": "نصيحة قماش", "m4": "فستان عروس", "choisir": "اختاري اليوم والساعة.", "waRdv": "أريد موعدًا : ", "retirer": "حذف", "vide": "سلتك فارغة.", "aConfirmer": "للتأكيد", "r_rouiba": "الاستلام بالرويبة", "r_alger": "الاستلام بالجزائر", "r_livr": "التوصيل", "waCmd": "مرحبًا، أريد طلب :", "espace": "الفضاء المهني", "suivi": "تتبع طلبي", "k9": "الولاية", "k10": "الدفع", "voirCmd": "عرض طلبي", "dRupture": "نفد", "couleurs": "ألوان", "offre": "عرض", "chargement": "جارٍ التحميل…", "horsLigne": "الكتالوج غير متاح مؤقتًا. أعيدي المحاولة أو راسلينا على واتساب.", "introuvable": "هذا المنتج لم يعد متوفرًا على الموقع.", "piece": "قطعة", "descPiece": "يُباع بالقطعة. تؤكد مستشارة التوفر قبل الإرسال.", "couleur": "اللون", "minimum": "الحد الأدنى", "payerQ": "طرق الدفع", "payerTxt": "بريدي موب: ترسلين صورة التحويل، نؤكد الدفع ثم نحضّر قماشك. الكوبونات: حجز ودفع عند الاستلام. بطاقة الذهبية: قريبًا.", "parfumsBientot": "تشكيلة العطور قريبًا.", "utiliserAvoir": "استعمال رصيدي", "prixCompte": "الأسعار المعروضة لحسابك :", "proQ": "خياطة، ورشة أو محل ؟", "seConnecter": "تسجيل الدخول", "pBaridi": "بريدي موب", "pBaridiTxt": "تحويل ثم إرسال صورة الشاشة", "pRecep": "حجز ودفع عند الاستلام", "pRecepTxt": "للكوبونات", "pRecepNon": "للكوبونات فقط", "pCcp": "بطاقة الذهبية / CIB", "bientotCourt": "قريبًا", "errNomTel": "اكتبي اسمك ورقم هاتف صحيح.", "errAdr": "اكتبي عنوان التوصيل.", "cmdEnvoyee": "تم تسجيل الطلب", "merci": "شكرًا", "votreNum": "رقم طلبك :", "garderNum": "احتفظي به لتتبع طلبك.", "aPayer": "المبلغ المطلوب", "etape1": "1. قومي بتحويل بريدي موب بالمبلغ الصحيح.", "ripWa": "نرسل لك رقم الحساب عند الطلب :", "demandeRip": "مرحبًا، أريد رقم بريدي موب لدفع الطلب ", "etape2": "2. أرسلي هنا صورة التحويل. نؤكد الدفع ثم نحضّر قماشك.", "choisirCapture": "اختاري صورة الشاشة", "envoyerCapture": "إرسال الصورة", "ajouterCapture": "إضافة صورة أخرى", "preparation": "جارٍ التحضير…", "errImage": "صورة غير مقروءة، اختاري صورة أخرى.", "captureRecue": "وصلت الصورة · الدفع قيد التأكيد", "recepTxt": "الكوبون محجوز لك. تتصل بك مستشارة للتأكيد، ثم تدفعين عند الاستلام.", "numEx": "رقم الطلب (مثال S261212-AB12)", "st_nouvelle": "وصل", "st_preuve": "أُرسل الدفع", "st_payee": "تأكد الدفع", "st_preparation": "قيد التحضير", "st_prete": "جاهز", "st_livree": "تم التسليم", "st_annulee": "أُلغي الطلب", "tCliente": "زبونة وفية", "tCouturiere": "خياطة", "tMarque": "علامة", "tBoutique": "محل", "espaceTxt": "فضاء مخصص للخياطات والعلامات والورشات والمحلات: أسعار خاصة، رصيد، عروض وتتبع الطلبات.", "avBoutique": "أسعار الجملة والكميات الدنيا", "avCouturiere": "تخفيض، رصيد وعروض خاصة", "avCliente": "رصيد الوفاء وهدايا", "pasCompte": "ليس لديك حساب ؟", "demanderAcces": "اطلبي حسابًا", "demandeCompte": "مرحبًا، أريد فتح حساب مهني في سيلينا. الاسم : ، النشاط : ، الولاية : ", "code6": "رمز من 6 أرقام", "code6b": "أعيدي الرمز", "oubli": "نسيت الرمز ؟ اطلبي رابطًا جديدًا من المحل.", "err6": "الرمز يجب أن يحتوي 6 أرقام.", "errDiff": "الرمزان مختلفان.", "bonjour": "مرحبًا", "monAvoir": "رصيدي", "mesPoints": "نقاطي", "maRemise": "تخفيضي", "tarif": "التسعيرة", "prixGros": "سعر الجملة", "offresPourVous": "عروضك", "cadeau": "هدية", "jusqua": "إلى غاية", "commander": "اطلبي", "sortir": "تسجيل الخروج", "mesCommandes": "طلباتي", "aucuneCmd": "لا توجد طلبات بعد.", "historiqueAvoir": "سجل الرصيد", "lienExpire": "هذا الرابط لم يعد صالحًا. اطلبي رابطًا جديدًا من المحل.", "bienvenue": "مرحبًا", "choisirCode": "اختاري رمزك الشخصي من 6 أرقام. ستستعملينه مع رقم هاتفك للدخول.", "votreCode": "رمزك", "activer": "تفعيل فضائي", "neDonnez": "لا تعطي هذا الرمز لأي أحد، ولا حتى للمحل."}};
+$$('[data-t]').forEach((e) => { if (!(e.dataset.t in T.fr)) T.fr[e.dataset.t] = e.textContent; });
+Object.assign(T.fr, {"prixVenir": "Prix à venir", "dDispo": "Disponible", "dPeu": "Derniers mètres", "dCmd": "Sur commande", "flacon": "flacon", "tous": "Tous", "bientot": "Cette catégorie arrive bientôt.", "descTissu": "Vendu au mètre, coupé en boutique à la longueur demandée. Une conseillère confirme la disponibilité avant l’envoi.", "descParf": "Le parfum de la Maison. Une conseillère vous confirme la disponibilité.", "quantite": "Quantité", "metrage": "Métrage", "ajouter": "Ajouter au panier", "question": "Bonjour, une question sur : ", "conseil": "Demander conseil", "ajoute": "Ajouté au panier", "voirPanier": "Voir le panier", "combien": "Combien de mètres ?", "combienTxt": "Le métrage dépend du modèle et de vos mesures. En cas de doute, demandez conseil : nous vous indiquons la longueur exacte.", "livraison": "Retrait et livraison", "livraisonTxt": "Retrait en boutique à Rouiba ou à Alger, ou livraison partout en Algérie.", "m1": "Mesures", "m2": "Essayage", "m3": "Conseil tissu", "m4": "Robe de mariée", "choisir": "Choisissez un jour et une heure.", "waRdv": "Je souhaite un rendez-vous : ", "retirer": "Retirer", "vide": "Votre panier est vide.", "aConfirmer": "À confirmer", "r_rouiba": "Retrait à Rouiba", "r_alger": "Retrait à Alger", "r_livr": "Livraison", "waCmd": "Bonjour, je souhaite commander :", "espace": "Espace professionnel", "suivi": "Suivre ma commande", "k3": "Le tissu est coupé et préparé dès que le paiement est validé.", "k7": "Adresse", "k8": "Valider la commande", "k9": "Wilaya", "k10": "Paiement", "voirCmd": "Voir ma commande", "dRupture": "Épuisé", "couleurs": "couleurs", "offre": "Offre", "chargement": "Chargement…", "horsLigne": "Le catalogue est momentanément indisponible. Réessayez dans un instant ou écrivez-nous sur WhatsApp.", "introuvable": "Ce produit n’est plus en ligne.", "piece": "pièce", "descPiece": "Vendu à la pièce. Une conseillère confirme la disponibilité avant l’envoi.", "couleur": "Couleur", "minimum": "minimum", "payerQ": "Moyens de paiement", "payerTxt": "BaridiMob : vous envoyez la capture du virement, nous validons puis préparons votre tissu. Coupons : réservation et paiement à la réception. Carte CIB / Edahabia : bientôt.", "parfumsBientot": "La collection de parfums arrive bientôt.", "utiliserAvoir": "Utiliser mon avoir", "prixCompte": "Prix affichés pour votre compte :", "proQ": "Couturière, atelier ou boutique ?", "seConnecter": "Se connecter", "pBaridi": "BaridiMob", "pBaridiTxt": "Virement, puis envoi de la capture d’écran", "pRecep": "Réservation, paiement à la réception", "pRecepTxt": "Pour les coupons", "pRecepNon": "Réservé aux coupons", "pCcp": "Carte CIB / Edahabia", "bientotCourt": "Bientôt", "errNomTel": "Indiquez votre nom et un numéro de téléphone valide.", "errAdr": "Indiquez l’adresse de livraison.", "cmdEnvoyee": "Commande enregistrée", "merci": "Merci", "votreNum": "Votre numéro de commande :", "garderNum": "Gardez-le pour suivre votre commande.", "aPayer": "Montant à payer", "etape1": "1. Faites le virement BaridiMob du montant exact.", "ripWa": "Le RIP BaridiMob vous est envoyé sur demande :", "demandeRip": "Bonjour, je souhaite le RIP BaridiMob pour payer la commande ", "etape2": "2. Envoyez ici la capture d’écran du virement. Nous validons le paiement puis préparons votre tissu.", "choisirCapture": "Choisir la capture d’écran", "envoyerCapture": "Envoyer la capture", "ajouterCapture": "Ajouter une autre capture", "preparation": "Préparation…", "errImage": "Image illisible, choisissez une autre capture.", "captureRecue": "Capture reçue · paiement en cours de validation", "recepTxt": "Votre coupon est réservé. Une conseillère vous appelle pour confirmer, puis vous payez à la réception.", "numEx": "N° de commande (ex. S261212-AB12)", "st_nouvelle": "Reçue", "st_preuve": "Paiement envoyé", "st_payee": "Paiement validé", "st_preparation": "En préparation", "st_prete": "Prête", "st_livree": "Remise", "st_annulee": "Commande annulée", "tCliente": "Cliente fidèle", "tCouturiere": "Couturière", "tMarque": "Marque", "tBoutique": "Boutique", "espaceTxt": "Un accès réservé aux couturières, aux marques, aux ateliers et aux boutiques : prix dédiés, avoirs, offres et suivi de vos commandes.", "avBoutique": "Prix de gros et quantités minimum", "avCouturiere": "Remise, avoirs et offres réservées", "avCliente": "Avoir fidélité et cadeaux", "pasCompte": "Pas encore de compte ?", "demanderAcces": "Demander un accès", "demandeCompte": "Bonjour, je souhaite ouvrir un compte professionnel Selena. Nom : , activité : , wilaya : ", "code6": "Code à 6 chiffres", "code6b": "Répétez le code", "oubli": "Code oublié ? Demandez un nouveau lien à la boutique.", "err6": "Le code doit contenir 6 chiffres.", "errDiff": "Les deux codes sont différents.", "bonjour": "Bonjour", "monAvoir": "Mon avoir", "mesPoints": "Mes points", "maRemise": "Ma remise", "tarif": "Tarif", "prixGros": "Prix de gros", "offresPourVous": "Vos offres", "cadeau": "cadeau", "jusqua": "jusqu’au", "commander": "Commander", "sortir": "Se déconnecter", "mesCommandes": "Mes commandes", "aucuneCmd": "Aucune commande pour le moment.", "historiqueAvoir": "Historique de l’avoir", "lienExpire": "Ce lien n’est plus valable. Demandez un nouveau lien à la boutique.", "bienvenue": "Bienvenue", "choisirCode": "Choisissez votre code personnel à 6 chiffres. Il vous servira à vous connecter avec votre numéro de téléphone.", "votreCode": "Votre code", "activer": "Activer mon espace", "neDonnez": "Ne donnez ce code à personne, même pas à la boutique."});
+let L = 'fr';
+const t = (k) => T[L][k] ?? T.fr[k] ?? k;
+const titreP = (p) => (L === 'ar' && p.titre_ar) || (L === 'en' && p.titre_en) || p.titre;
+const da = (n) => n == null ? t('prixVenir') : new Intl.NumberFormat('fr-FR').format(Math.round(n)).replace(/ /g, ' ') + (L === 'ar' ? ' دج' : ' DA');
+const NIV = {dispo: ['', 'dDispo'], peu: ['peu', 'dPeu'], rupture: ['cmd', 'dRupture']};
+const qteTxt = (p, q) => p.unite === 'piece' ? q + ' × ' + t('piece') : String(q).replace('.', ',') + ' m';
+const pasQ = (p) => p.unite === 'piece' ? 1 : .5;
+const minQ = (p) => Math.max(p.qmin || 0, p.unite === 'piece' ? 1 : 1);
+
+/* ===== Etat ===== */
+let CAT = {produits: [], promos: [], compte: null, reglages: {}}, charge = false, erreurCat = null;
+let panier = memo.get('selena.panier.v2', []);
+const garder = () => { memo.set('selena.panier.v2', panier); $('#nbPanier').textContent = panier.length || ''; };
+const prod = (id) => CAT.produits.find((p) => p.id === id);
+async function chargerCatalogue() {
+ try { CAT = await site('catalogue'); erreurCat = null; } catch (e) { erreurCat = e.message; }
+ charge = true;
+ panier = panier.filter((l) => prod(l.p) && prod(l.p).variantes[l.v]);
+ garder();
+}
+
+/* photos : chargees a la demande, gardees en memoire */
+const photos = new Map();
+async function photo(id) {
+ if (!photos.has(id)) photos.set(id, site('photo', {id}).then((r) => r ? 'data:' + r.mime + ';base64,' + r.data : null).catch(() => null));
+ return photos.get(id);
+}
+const visuel = (p, grand) => p.photos && p.photos.length ? `<img data-photo="${p.photos[0]}" alt="${esc(titreP(p))}">`
+ : `<div class="vide-prod"><small>${esc(p.sous_categorie || t('cTissus'))}</small><b>${esc(titreP(p))}</b>${grand ? `<small>${esc(t('photo'))}</small>` : ''}</div>`;
+function remplirPhotos(racine) { racine.querySelectorAll('img[data-photo]').forEach(async (im) => { const u = await photo(+im.dataset.photo); if (u) im.src = u; }); }
+
+const prixHtml = (p) => `<span class="barre-prix">${p.prix != null && p.prix_public != null && p.prix < p.prix_public ? `<s>${esc(da(p.prix_public))}</s>` : ''}<span>${esc(da(p.prix))}${p.prix != null && p.unite === 'm' ? ' / m' : ''}</span></span>`;
+const meilleurNiv = (p) => p.variantes.some((v) => v.niveau === 'dispo') ? 'dispo' : p.variantes.some((v) => v.niveau === 'peu') ? 'peu' : 'rupture';
+const carte = (p) => { const n = meilleurNiv(p); return `<a class="produit" href="#/produit/${p.id}"><div class="cadre">${visuel(p)}</div><h3>${esc(titreP(p))}</h3>
+ <div class="ligne">${prixHtml(p)}<span class="dispo ${NIV[n][0]}"><i></i>${esc(t(NIV[n][1]))}</span></div>
+ <div class="ligne" style="margin-top:2px"><span>${p.variantes.length > 1 ? esc(p.variantes.length + ' ' + t('couleurs')) : ''}</span>${p.promo ? `<span class="badge">${esc(p.promo.pourcentage ? '−' + p.promo.pourcentage + ' %' : t('offre'))}</span>` : ''}</div></a>`; };
+const attente = () => `<p class="rien">${esc(erreurCat ? t('horsLigne') : t('chargement'))}</p>`;
+
+/* ===== Pages ===== */
+let filtre = 'tous';
+function pageTissus() {
+ const liste = CAT.produits.filter((p) => p.categorie === 'tissus');
+ const sous = [...new Set(liste.map((p) => p.sous_categorie).filter(Boolean))];
+ $('#filtres').innerHTML = ['tous', ...sous].map((c) => `<button type="button" data-c="${esc(c)}" class="${filtre === c ? 'on' : ''}">${esc(c === 'tous' ? t('tous') : c)}</button>`).join('');
+ const vus = liste.filter((p) => filtre === 'tous' || p.sous_categorie === filtre);
+ $('#grilleTissus').innerHTML = !charge || erreurCat ? attente() : vus.length ? vus.map(carte).join('') : `<p class="rien">${esc(t('bientot'))}</p>`;
+ remplirPhotos($('#grilleTissus'));
+}
+$('#filtres').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) location.hash = b.dataset.c === 'tous' ? '#/tissus' : '#/tissus/' + encodeURIComponent(b.dataset.c); };
+
+async function pageProduit(id) {
+ let p = prod(+id);
+ if (!p) { $('#fiche').innerHTML = attente(); if (!charge) return; }
+ try { p = await site('produit', {id: +id}); } catch (e) { if (!p) { $('#fiche').innerHTML = `<p class="rien">${esc(t('introuvable'))} <a class="lien" href="#/tissus">${esc(t('cTissus'))}</a></p>`; return; } }
+ let v = Math.max(0, p.variantes.findIndex((x) => x.niveau !== 'rupture')), q = minQ(p);
+ const parCat = {tissus: ['#/tissus', t('cTissus')], parfums: ['#/parfums', t('cParf')], 'haute-couture': ['#/haute-couture', t('cHC')]}[p.categorie] || ['#/tissus', t('cTissus')];
+ const dessiner = () => {
+  const x = p.variantes[v];
+  $('#fiche').innerHTML = `<div class="fil"><a href="#/">${esc(t('accueil'))}</a> / <a href="${parCat[0]}">${esc(parCat[1])}</a>${p.sous_categorie ? ` / <a href="#/tissus/${encodeURIComponent(p.sous_categorie)}">${esc(p.sous_categorie)}</a>` : ''}</div>
+  <div class="fiche"><div><div class="cadre">${visuel(p, true)}</div>${p.photos.length > 1 ? `<div class="grille" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px">${p.photos.slice(1, 5).map((f) => `<div class="cadre" style="aspect-ratio:1"><img data-photo="${f}" alt=""></div>`).join('')}</div>` : ''}</div><div>
+   <span class="eti">${esc(p.sous_categorie || '')}</span><h1>${esc(titreP(p))}</h1>
+   <p class="prix">${prixHtml(p)}</p>
+   ${p.promo ? `<p class="badge">${esc(p.promo.titre)}${p.promo.cadeau ? ' · ' + esc(p.promo.cadeau) : ''}</p>` : ''}
+   ${p.description ? `<p class="desc">${esc(p.description)}</p>` : `<p class="desc">${esc(t(p.unite === 'piece' ? 'descPiece' : 'descTissu'))}</p>`}
+   ${p.variantes.length > 1 || (x && x.couleur !== 'Unique') ? `<h3 class="etiq">${esc(t('couleur'))} : ${esc(x ? x.couleur : '')}</h3>
+   <div class="couleurs">${p.variantes.map((y) => `<button type="button" data-v="${y.i}" class="${y.i === v ? 'on' : ''}" ${y.niveau === 'rupture' ? 'disabled' : ''}><span class="dispo ${NIV[y.niveau][0]}"><i></i></span>${esc(y.couleur)}</button>`).join('')}</div>` : ''}
+   <p class="petit" style="margin:-8px 0 20px"><span class="dispo ${NIV[x.niveau][0]}"><i></i>${esc(t(NIV[x.niveau][1]))}</span>${x.stock != null ? ' · ' + esc(String(x.stock).replace('.', ',')) + ' ' + (p.unite === 'm' ? 'm' : t('piece')) : ''}${p.qmin ? ' · ' + esc(t('minimum')) + ' ' + esc(qteTxt(p, p.qmin)) : ''}</p>
+   <h3 class="etiq">${esc(p.unite === 'piece' ? t('quantite') : t('metrage'))}</h3>
+   <div class="qte"><button type="button" id="moins" aria-label="−">−</button><output id="q">${esc(qteTxt(p, q))}</output><button type="button" id="plus" aria-label="+">+</button></div>
+   <div class="ajout"><button class="btn plein" type="button" id="ajouter" ${x.niveau === 'rupture' ? 'disabled' : ''}>${esc(t('ajouter'))}</button><a class="lien" href="${wa(t('question') + titreP(p) + (x ? ' (' + x.couleur + ')' : ''))}" target="_blank" rel="noopener">${esc(t('conseil'))}</a></div>
+   <div id="confirmAjout" aria-live="polite"></div>
+   <div class="infos">${p.unite === 'm' ? `<details><summary>${esc(t('combien'))}</summary><p>${esc(t('combienTxt'))}</p></details>` : ''}<details><summary>${esc(t('livraison'))}</summary><p>${esc(CAT.reglages && CAT.reglages.livraison || t('livraisonTxt'))}</p></details><details><summary>${esc(t('payerQ'))}</summary><p>${esc(t('payerTxt'))}</p></details></div>
+  </div></div>`;
+  $$('.couleurs [data-v]').forEach((b) => b.onclick = () => { v = +b.dataset.v; dessiner(); });
+  $('#moins').onclick = () => { q = Math.max(minQ(p), q - pasQ(p)); $('#q').textContent = qteTxt(p, q); };
+  $('#plus').onclick = () => { q = Math.min(500, q + pasQ(p)); $('#q').textContent = qteTxt(p, q); };
+  $('#ajouter').onclick = () => {
+   const l = panier.find((y) => y.p === p.id && y.v === v); if (l) l.q = Math.min(500, l.q + q); else panier.push({p: p.id, v, q});
+   garder(); $('#confirmAjout').innerHTML = `${esc(t('ajoute'))} · <a href="#/panier" style="text-decoration:underline">${esc(t('voirPanier'))}</a>`; };
+  remplirPhotos($('#fiche'));
+ };
+ dessiner();
+}
+
+function pageHC() {
+ const HC = [['Robe de mariée','Bridal gown','فستان العروس'],['Robe de soirée','Evening gown','فستان سهرة'],['Karakou','Karakou','كاراكو'],['Caftan','Caftan','قفطان'],['Blouza','Blouza','بلوزة']];
+ $('#listeHC').innerHTML = HC.map((x) => `<div><div class="cadre"><div class="vide">${esc(t('photo'))}</div></div><h3>${esc(x[L === 'en' ? 1 : L === 'ar' ? 2 : 0])}</h3></div>`).join('');
+}
+function pageParfums() {
+ const l = CAT.produits.filter((p) => p.categorie === 'parfums');
+ $('#grilleParfums').innerHTML = !charge || erreurCat ? attente() : l.length ? l.map(carte).join('') : `<p class="rien">${esc(t('parfumsBientot'))}</p>`;
+ remplirPhotos($('#grilleParfums'));
+}
+function pageMaison(o) {
+ o = ['parcours','istanbul','clients','fondateur'].includes(o) ? o : 'parcours';
+ $$('#ongletsMaison a').forEach((a) => a.classList.toggle('on', a.dataset.o === o));
+ $$('[data-sp]').forEach((d) => { d.style.display = d.dataset.sp === o ? '' : 'none'; });
+ const P = {fr:['Algérie','Canada','Russie','Europe','Émirats','Irak','Tunisie','Maroc'], en:['Algeria','Canada','Russia','Europe','UAE','Iraq','Tunisia','Morocco'], ar:['الجزائر','كندا','روسيا','أوروبا','الإمارات','العراق','تونس','المغرب']};
+ $('#pays').innerHTML = P[L].map((x) => `<span>${esc(x)}</span>`).join('');
+}
+
+/* rendez-vous */
+const LIEUX = ['Rouiba', 'Alger'], HEURES = ['10:00','11:00','12:00','14:00','15:00','16:00','17:00'];
+let motif = 0, lieu = 0, jour = null, heure = null;
+const locale = () => L === 'ar' ? 'ar-DZ-u-nu-latn' : L === 'en' ? 'en-GB' : 'fr-FR';
+function pageRdv() {
+ const MOT = [t('m1'), t('m2'), t('m3'), t('m4')], d0 = new Date(); let h = '';
+ for (let i = 1; i <= 14; i++) { const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i), k = d.toDateString();
+  h += `<button type="button" data-j="${k}" class="${jour === k ? 'on' : ''}" ${d.getDay() === 5 ? 'disabled' : ''}><small>${esc(d.toLocaleDateString(locale(), {weekday:'short'}))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString(locale(), {month:'short'}))}</small></button>`; }
+ $('#jours').innerHTML = h;
+ $('#motifs').innerHTML = MOT.map((m, i) => `<button type="button" data-m="${i}" class="${motif === i ? 'on' : ''}">${esc(m)}</button>`).join('');
+ $('#lieux').innerHTML = LIEUX.map((m, i) => `<button type="button" data-b="${i}" class="${lieu === i ? 'on' : ''}">${esc(m)}</button>`).join('');
+ $('#heures').innerHTML = HEURES.map((x) => `<button type="button" data-h="${x}" class="${heure === x ? 'on' : ''}">${x}</button>`).join('');
+ const ok = jour && heure;
+ $('#resumeRdv').textContent = ok ? `${MOT[motif]} · ${LIEUX[lieu]} · ${new Date(jour).toLocaleDateString(locale(), {weekday:'long', day:'numeric', month:'long'})} · ${heure}` : t('choisir');
+ $('#confirmerRdv').disabled = !ok;
+}
+$('#fRdv').onclick = (e) => { const b = e.target.closest('button[type=button]'); if (!b || b.disabled) return;
+ if (b.dataset.j) jour = b.dataset.j; else if (b.dataset.m) motif = +b.dataset.m; else if (b.dataset.b) lieu = +b.dataset.b; else if (b.dataset.h) heure = b.dataset.h; pageRdv(); };
+$('#fRdv').onsubmit = (e) => { e.preventDefault(); if (!jour || !heure) return; const p = $('#prenom').value.trim(); ouvrir(wa(t('waRdv') + $('#resumeRdv').textContent + (p ? ' — ' + p : ''))); };
+const ouvrir = (u) => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.click(); };
+
+/* ===== Panier et commande ===== */
+let recep = 'rouiba', paiement = 'baridimob', moi = null;
+function pagePanier() {
+ const lignes = panier.map((l) => ({l, p: prod(l.p)})).filter((x) => x.p);
+ $('#lignes').innerHTML = !charge ? attente() : lignes.length ? lignes.map(({l, p}, i) => { const x = p.variantes[l.v];
+  return `<div class="lp"><a class="cadre" href="#/produit/${p.id}">${visuel(p)}</a><div><h3>${esc(titreP(p))}</h3><small>${esc(x.couleur !== 'Unique' ? x.couleur + ' · ' : '')}${esc(da(p.prix))}${p.prix != null && p.unite === 'm' ? ' / m' : ''}</small>${x.niveau === 'rupture' ? `<br><small class="erreur">${esc(t('dRupture'))}</small>` : ''}<br><button type="button" class="suppr" data-x="${i}">${esc(t('retirer'))}</button></div>
+  <div class="qte"><button type="button" data-moins="${i}" aria-label="−">−</button><output>${esc(qteTxt(p, l.q))}</output><button type="button" data-plus="${i}" aria-label="+">+</button></div></div>`; }).join('')
+  : `<p class="rien">${esc(t('vide'))} <a class="lien" href="#/tissus">${esc(t('cTissus'))}</a></p>`;
+ remplirPhotos($('#lignes'));
+ const inconnu = lignes.some(({p}) => p.prix == null);
+ const tot = lignes.reduce((s, {l, p}) => s + Math.round((p.prix || 0) * l.q), 0);
+ const avoir = moi && moi.avoir > 0 && $('#cAvoir').checked ? Math.min(moi.avoir, tot) : 0;
+ $('#total').textContent = !lignes.length ? '—' : inconnu ? t('aConfirmer') : da(tot - avoir);
+ $('#lAvoir').style.display = moi && moi.avoir > 0 ? '' : 'none';
+ if (moi) $('#tAvoir').textContent = t('utiliserAvoir') + ' (' + da(moi.avoir) + ')';
+ $('#noteCompte').innerHTML = CAT.compte ? esc(t('prixCompte')) + ' <b>' + esc(CAT.compte.nom) + '</b>' : `${esc(t('proQ'))} <a class="lien" href="#/compte">${esc(t('seConnecter'))}</a>`;
+ $('#recep').innerHTML = [['rouiba', t('r_rouiba')], ['lyre', t('r_alger')], ['livraison', t('r_livr')]].map(([k, m]) => `<button type="button" data-r="${k}" class="${recep === k ? 'on' : ''}">${esc(m)}</button>`).join('');
+ $('#blocAdr').style.display = recep === 'livraison' ? '' : 'none';
+ const coupons = lignes.length && lignes.every(({p}) => p.paiement_reception);
+ if (paiement === 'reception' && !coupons) paiement = 'baridimob';
+ const MP = [['baridimob', t('pBaridi'), t('pBaridiTxt'), false], ['reception', t('pRecep'), coupons ? t('pRecepTxt') : t('pRecepNon'), !coupons], ['ccp', t('pCcp'), t('bientotCourt'), true]];
+ $('#payer').innerHTML = MP.map(([k, a, b, off]) => `<button type="button" data-pay="${k}" class="${paiement === k ? 'on' : ''}" ${off ? 'disabled' : ''}><i></i><b>${esc(a)}</b><small>${esc(b)}</small></button>`).join('');
+ $('#commander').disabled = !lignes.length;
+}
+$('#lignes').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const P = (i) => prod(panier[i].p);
+ if (b.dataset.x != null) panier.splice(+b.dataset.x, 1);
+ else if (b.dataset.plus != null) { const i = +b.dataset.plus; panier[i].q = Math.min(500, panier[i].q + pasQ(P(i))); }
+ else if (b.dataset.moins != null) { const i = +b.dataset.moins; panier[i].q = Math.max(minQ(P(i)), panier[i].q - pasQ(P(i))); }
+ garder(); pagePanier(); };
+$('#recep').onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) { recep = b.dataset.r; pagePanier(); } };
+$('#payer').onclick = (e) => { const b = e.target.closest('[data-pay]'); if (b && !b.disabled) { paiement = b.dataset.pay; pagePanier(); } };
+$('#cAvoir').onchange = pagePanier;
+$('#fCommande').onsubmit = async (e) => {
+ e.preventDefault(); $('#errCmd').textContent = '';
+ const nom = $('#cNom').value.trim(), tel = $('#cTel').value.trim();
+ if (nom.length < 2 || telNet(tel).length < 9) { $('#errCmd').textContent = t('errNomTel'); return; }
+ if (recep === 'livraison' && $('#cAdr').value.trim().length < 4) { $('#errCmd').textContent = t('errAdr'); return; }
+ $('#commander').disabled = true;
+ try {
+  const r = await site('commander', {lignes: panier.map((l) => ({p: l.p, v: l.v, q: l.q})), nom, tel, reception: recep, wilaya: $('#cWil').value.trim(), adresse: $('#cAdr').value.trim(), paiement, avoir: $('#cAvoir').checked});
+  memo.set('selena.client', {nom, tel, wil: $('#cWil').value.trim(), adr: $('#cAdr').value.trim()});
+  memo.set('selena.derniere', {numero: r.numero, tel, total: r.total, paiement: r.paiement, inconnu: r.prix_a_confirmer});
+  panier = []; garder(); location.hash = '#/commande/' + r.numero;
+ } catch (err) { $('#errCmd').textContent = err.message; $('#commander').disabled = false; }
+};
+
+/* page apres commande : instructions de paiement et envoi de la capture */
+function pageCommande(num) {
+ const d = memo.get('selena.derniere', null);
+ if (!d || d.numero !== num) { location.hash = '#/suivi'; return; }
+ const rg = CAT.reglages || {};
+ $('#pageCommande').innerHTML = `<div class="fil"><a href="#/">${esc(t('accueil'))}</a> / <span>${esc(t('cmdEnvoyee'))}</span></div>
+ <div class="deux" style="align-items:start"><div>
+  <span class="eti">${esc(t('merci'))}</span><h1 class="titre">${esc(t('cmdEnvoyee'))}</h1>
+  <p class="chapo">${esc(t('votreNum'))} <b style="color:var(--ink)">${esc(d.numero)}</b>. ${esc(t('garderNum'))}</p>
+  <div class="chiffre" style="max-width:340px"><small>${esc(t('aPayer'))}</small><b>${esc(d.inconnu ? t('aConfirmer') : da(d.total))}</b></div>
+ </div><div class="boite">${d.paiement === 'baridimob' ? `
+  <h3>${esc(t('pBaridi'))}</h3>
+  <p class="petit">${esc(t('etape1'))}</p>
+  ${rg.baridimob ? `<div class="chiffre"><small>RIP BaridiMob</small><b style="font-size:20px;word-break:break-all" dir="ltr">${esc(rg.baridimob)}</b>${rg.titulaire ? `<small style="margin-top:8px;text-transform:none;letter-spacing:0">${esc(rg.titulaire)}</small>` : ''}</div>`
+    : `<p class="petit">${esc(t('ripWa'))} <a class="lien" href="${wa(t('demandeRip') + d.numero)}" target="_blank" rel="noopener">WhatsApp</a></p>`}
+  <p class="petit">${esc(t('etape2'))}</p>
+  <label class="depot" id="depot"><input type="file" accept="image/*" id="fichier"><span id="depotTxt">${esc(t('choisirCapture'))}</span></label>
+  <p class="erreur" id="errPreuve" role="alert"></p>
+  <button class="btn plein" type="button" id="envoyerPreuve" disabled>${esc(t('envoyerCapture'))}</button>`
+  : `<h3>${esc(t('pRecep'))}</h3><p class="petit">${esc(t('recepTxt'))}</p>`}
+  <a class="lien" href="#/suivi">${esc(t('suivi'))}</a>
+ </div></div>`;
+ if (d.paiement === 'baridimob') brancherDepot(d.numero, d.tel);
+}
+function brancherDepot(numero, tel) {
+ let image = null;
+ $('#fichier').onchange = async () => {
+  const f = $('#fichier').files[0]; if (!f) return;
+  $('#depotTxt').textContent = t('preparation');
+  try { image = await reduire(f); $('#depotTxt').textContent = '✓ ' + f.name; $('#envoyerPreuve').disabled = false; }
+  catch (_) { $('#errPreuve').textContent = t('errImage'); }
+ };
+ $('#envoyerPreuve').onclick = async () => {
+  $('#envoyerPreuve').disabled = true; $('#errPreuve').textContent = '';
+  try { await site('preuve', {numero, tel, mime: 'image/jpeg', data: image}); $('#depot').outerHTML = `<p class="badge">${esc(t('captureRecue'))}</p>`; $('#envoyerPreuve').remove(); }
+  catch (e) { $('#errPreuve').textContent = e.message; $('#envoyerPreuve').disabled = false; }
+ };
+}
+/* la capture est reduite sur le telephone avant l'envoi */
+function reduire(f) {
+ return new Promise((ok, ko) => { const im = new Image(), u = URL.createObjectURL(f);
+  im.onload = () => { const m = 1600, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas');
+   c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+   URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .82).split(',')[1]); };
+  im.onerror = () => { URL.revokeObjectURL(u); ko(); }; im.src = u; });
+}
+
+/* suivi */
+const ETAPES = ['nouvelle', 'preuve', 'payee', 'preparation', 'livree'];
+function pageSuivi(num) {
+ const d = memo.get('selena.derniere', null);
+ if (num) $('#sNum').value = num; else if (d && !$('#sNum').value) $('#sNum').value = d.numero;
+ if (d && !$('#sTel').value) $('#sTel').value = d.tel;
+}
+$('#fSuivi').onsubmit = async (e) => {
+ e.preventDefault(); $('#errSuivi').textContent = ''; $('#resSuivi').innerHTML = '';
+ const numero = $('#sNum').value.trim().toUpperCase(), tel = $('#sTel').value.trim();
+ try {
+  const r = await site('suivi', {numero, tel});
+  const rang = r.statut === 'prete' ? 3 : Math.max(0, ETAPES.indexOf(r.statut));
+  $('#resSuivi').innerHTML = `<h2 style="font-size:28px">${esc(r.numero)}</h2><p class="petit">${esc(new Date(r.cree).toLocaleDateString(locale(), {day:'numeric', month:'long', year:'numeric'}))} · ${esc(da(r.total))}</p>
+  ${r.statut === 'annulee' ? `<p class="erreur" style="margin-top:16px">${esc(t('st_annulee'))}${r.motif ? ' : ' + esc(r.motif) : ''}</p>` :
+  `<div class="etapes-suivi">${ETAPES.map((s, i) => `<div class="${i <= rang ? 'ok' : ''}">${esc(t('st_' + s))}</div>`).join('')}</div>`}
+  <div class="liste-cmd">${r.lignes.map((l) => `<div><span>${esc(l.titre)}${l.couleur && l.couleur !== 'Unique' ? ' · ' + esc(l.couleur) : ''}</span><span>${esc(l.unite === 'piece' ? l.q + ' × ' + t('piece') : String(l.q).replace('.', ',') + ' m')}</span></div>`).join('')}</div>
+  ${r.paiement === 'baridimob' && ['nouvelle','preuve'].includes(r.statut) ? `<div class="boite" style="margin-top:30px;max-width:520px"><h3>${esc(r.statut === 'preuve' ? t('ajouterCapture') : t('envoyerCapture'))}</h3>
+   <label class="depot" id="depot"><input type="file" accept="image/*" id="fichier"><span id="depotTxt">${esc(t('choisirCapture'))}</span></label><p class="erreur" id="errPreuve"></p>
+   <button class="btn plein" type="button" id="envoyerPreuve" disabled>${esc(t('envoyerCapture'))}</button></div>` : ''}`;
+  if (document.getElementById('fichier')) brancherDepot(numero, tel);
+ } catch (err) { $('#errSuivi').textContent = err.message; }
+};
+
+/* ===== Espace professionnel ===== */
+const TYPES = {cliente: 'tCliente', couturiere: 'tCouturiere', marque: 'tMarque', boutique: 'tBoutique'};
+async function pageCompte() {
+ const z = $('#pageCompte');
+ if (!jeton) {
+  z.innerHTML = `<div class="fil"><a href="#/">${esc(t('accueil'))}</a> / <span>${esc(t('espace'))}</span></div>
+  <div class="deux" style="align-items:start"><div><h1 class="titre">${esc(t('espace'))}</h1><p class="chapo">${esc(t('espaceTxt'))}</p>
+   <div class="liste-cmd"><div><span>${esc(t('tBoutique'))}</span><span>${esc(t('avBoutique'))}</span></div><div><span>${esc(t('tCouturiere'))} · ${esc(t('tMarque'))}</span><span>${esc(t('avCouturiere'))}</span></div><div><span>${esc(t('tCliente'))}</span><span>${esc(t('avCliente'))}</span></div></div>
+   <p class="petit" style="margin-top:20px">${esc(t('pasCompte'))} <a class="lien" href="${wa(t('demandeCompte'))}" target="_blank" rel="noopener">${esc(t('demanderAcces'))}</a></p></div>
+  <form class="boite" id="fCnx" novalidate><h3>${esc(t('seConnecter'))}</h3>
+   <label><span class="cache">${esc(t('k5'))}</span><input id="xTel" type="tel" autocomplete="tel" placeholder="${esc(t('k5'))}"></label>
+   <label><span class="cache">Code</span><input id="xCode" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="${esc(t('code6'))}" type="password"></label>
+   <p class="erreur" id="errCnx" role="alert"></p><button class="btn plein" type="submit">${esc(t('seConnecter'))}</button>
+   <p class="petit">${esc(t('oubli'))}</p></form></div>`;
+  $('#fCnx').onsubmit = async (e) => { e.preventDefault(); $('#errCnx').textContent = '';
+   const code = $('#xCode').value.trim(); if (!/^\d{6}$/.test(code)) { $('#errCnx').textContent = t('err6'); return; }
+   try { const r = await site('connexion', {tel: $('#xTel').value, h: await empreinte(code)});
+    if (!r.ok) { $('#errCnx').textContent = r.raison; return; }
+    jeton = r.jeton; memo.set('selena.site.jeton', jeton); await chargerCatalogue(); pageCompte();
+   } catch (err) { $('#errCnx').textContent = err.message; } };
+  return;
+ }
+ z.innerHTML = attente();
+ try { moi = await site('moi'); } catch (e) { jeton = null; memo.set('selena.site.jeton', null); moi = null; return pageCompte(); }
+ const cl = memo.get('selena.client', {}); memo.set('selena.client', {...cl, nom: cl.nom || moi.nom, tel: cl.tel || moi.tel, wil: cl.wil || moi.wilaya || '', adr: cl.adr || moi.adresse || ''});
+ z.innerHTML = `<div class="fil"><a href="#/">${esc(t('accueil'))}</a> / <span>${esc(t('espace'))}</span></div>
+ <span class="badge">${esc(t(TYPES[moi.type]))}</span><h1 class="titre" style="margin-top:14px">${esc(t('bonjour'))} ${esc(moi.nom.split(' ')[0])}</h1>
+ <div class="cartes3"><div class="chiffre"><small>${esc(t('monAvoir'))}</small><b>${esc(da(moi.avoir))}</b></div><div class="chiffre"><small>${esc(t('mesPoints'))}</small><b>${esc(String(moi.points))}</b></div>
+  <div class="chiffre"><small>${esc(moi.type === 'boutique' ? t('tarif') : t('maRemise'))}</small><b>${esc(moi.type === 'boutique' ? t('prixGros') : (moi.remise ? '−' + moi.remise + ' %' : '—'))}</b></div></div>
+ ${moi.promos.length ? `<h2 class="etiq">${esc(t('offresPourVous'))}</h2><div class="liste-cmd" style="margin-bottom:40px">${moi.promos.map((p) => `<div><span><b style="font-weight:400">${esc(p.titre)}</b>${p.texte ? ' · ' + esc(p.texte) : ''}${p.cadeau ? ' · ' + esc(t('cadeau')) + ' : ' + esc(p.cadeau) : ''}</span><span>${p.pourcentage ? '−' + esc(p.pourcentage) + ' %' : ''}${p.fin ? ' · ' + esc(t('jusqua')) + ' ' + esc(new Date(p.fin).toLocaleDateString(locale())) : ''}</span></div>`).join('')}</div>` : ''}
+ <div class="actions" style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:46px"><a class="btn plein" href="#/tissus">${esc(t('commander'))}</a><button class="btn" type="button" id="sortir">${esc(t('sortir'))}</button></div>
+ <h2 class="etiq">${esc(t('mesCommandes'))}</h2>
+ <div class="liste-cmd">${moi.commandes.length ? moi.commandes.map((c) => `<div><span><a class="lien" href="#/suivi/${esc(c.numero)}">${esc(c.numero)}</a> · ${esc(new Date(c.cree).toLocaleDateString(locale()))}</span><span>${esc(t('st_' + c.statut))} · ${esc(da(c.total))}</span></div>`).join('') : `<div><span class="petit">${esc(t('aucuneCmd'))}</span></div>`}</div>
+ ${moi.mouvements.length ? `<h2 class="etiq" style="margin-top:40px">${esc(t('historiqueAvoir'))}</h2><div class="liste-cmd">${moi.mouvements.map((m) => `<div><span>${esc(m.motif || '')} · ${esc(new Date(m.le).toLocaleDateString(locale()))}</span><span>${m.montant ? esc((m.montant > 0 ? '+' : '') + da(m.montant)) : ''}${m.points ? ' · ' + esc((m.points > 0 ? '+' : '') + m.points + ' pts') : ''}</span></div>`).join('')}</div>` : ''}`;
+ $('#sortir').onclick = async () => { try { await site('sortir'); } catch (_) {} jeton = null; moi = null; memo.set('selena.site.jeton', null); await chargerCatalogue(); pageCompte(); };
+}
+
+async function pageActiver(id, code) {
+ const z = $('#pageActiver');
+ let info = null; try { info = await site('compte_info', {id: +id}); } catch (_) {}
+ if (!info) { z.innerHTML = `<h1 class="titre">${esc(t('espace'))}</h1><p class="chapo">${esc(t('lienExpire'))}</p><a class="lien" href="#/compte">${esc(t('seConnecter'))}</a>`; return; }
+ z.innerHTML = `<div class="deux" style="align-items:start"><div><span class="eti">${esc(t('espace'))}</span><h1 class="titre">${esc(t('bienvenue'))} ${esc(info.nom)}</h1><p class="chapo">${esc(t('choisirCode'))}</p></div>
+ <form class="boite" id="fAct" novalidate><h3>${esc(t('votreCode'))}</h3>
+  <input id="aC1" inputmode="numeric" maxlength="6" type="password" placeholder="${esc(t('code6'))}" autocomplete="new-password">
+  <input id="aC2" inputmode="numeric" maxlength="6" type="password" placeholder="${esc(t('code6b'))}" autocomplete="new-password">
+  <p class="erreur" id="errAct" role="alert"></p><button class="btn plein" type="submit">${esc(t('activer'))}</button><p class="petit">${esc(t('neDonnez'))}</p></form></div>`;
+ $('#fAct').onsubmit = async (e) => { e.preventDefault(); const a = $('#aC1').value.trim(), b = $('#aC2').value.trim();
+  if (!/^\d{6}$/.test(a)) { $('#errAct').textContent = t('err6'); return; } if (a !== b) { $('#errAct').textContent = t('errDiff'); return; }
+  try { const r = await site('activer', {id: +id, activation: code, h: await empreinte(a)}); if (!r.ok) { $('#errAct').textContent = r.raison; return; }
+   jeton = r.jeton; memo.set('selena.site.jeton', jeton); await chargerCatalogue(); location.hash = '#/compte';
+  } catch (err) { $('#errAct').textContent = err.message; } };
+}
+
+/* ===== Navigation par pages ===== */
+const PAGES = ['accueil','tissus','produit','haute-couture','parfums','maison','rendez-vous','panier','commande','suivi','compte','activer'];
+function route() {
+ const parts = (location.hash || '#/').slice(2).split('/').map(decodeURIComponent);
+ const nomP = parts[0] || 'accueil', page = PAGES.includes(nomP) ? nomP : 'accueil', b = parts[1] || '';
+ $$('.page').forEach((p) => p.classList.toggle('on', p.dataset.p === page));
+ $$('.raccourcis a').forEach((x) => x.classList.toggle('on', x.dataset.r === page));
+ $$('.page:not(.on) video').forEach((v) => v.pause());
+ if (page === 'tissus') { filtre = b || 'tous'; pageTissus(); }
+ if (page === 'produit') pageProduit(b);
+ if (page === 'haute-couture') pageHC();
+ if (page === 'parfums') pageParfums();
+ if (page === 'maison') pageMaison(b);
+ if (page === 'rendez-vous') pageRdv();
+ if (page === 'panier') { const c = memo.get('selena.client', {}); for (const [k, i] of [['nom','#cNom'],['tel','#cTel'],['wil','#cWil'],['adr','#cAdr']]) if (!$(i).value && c[k]) $(i).value = c[k]; pagePanier(); }
+ if (page === 'commande') pageCommande(b);
+ if (page === 'suivi') pageSuivi(b);
+ if (page === 'compte') pageCompte();
+ if (page === 'activer') pageActiver(b, parts[2] || '');
+ $$('.page.on video').forEach((v) => vio.observe(v));
+ fermerMenu(); scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+const vio = new IntersectionObserver((es) => es.forEach((x) => { const v = x.target; if (x.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause(); }), {threshold: .2});
+
+/* menu a gauche */
+const menu = $('#menu'), voile = $('#voile');
+function fermerMenu() { menu.classList.remove('on'); voile.classList.remove('on'); menu.setAttribute('aria-hidden', 'true'); $('#ouvrir').setAttribute('aria-expanded', 'false'); }
+$('#ouvrir').onclick = () => { menu.classList.add('on'); voile.classList.add('on'); menu.setAttribute('aria-hidden', 'false'); $('#ouvrir').setAttribute('aria-expanded', 'true'); };
+$('#fermer').onclick = fermerMenu; voile.onclick = fermerMenu;
+addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerMenu(); });
+
+function sousMenu() {
+ const sous = [...new Set(CAT.produits.filter((p) => p.categorie === 'tissus').map((p) => p.sous_categorie).filter(Boolean))];
+ $('#sousTissus').innerHTML = sous.map((c) => `<a href="#/tissus/${encodeURIComponent(c)}">${esc(c)}</a>`).join('');
+}
+function langue(l) {
+ L = l; document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+ $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+ $$('.langues button').forEach((b) => b.classList.toggle('on', b.dataset.l === l));
+ $('#prenom').placeholder = t('q4'); $('#cNom').placeholder = t('k4'); $('#cTel').placeholder = t('k5'); $('#cWil').placeholder = t('k9'); $('#cAdr').placeholder = t('k7');
+ $('#sNum').placeholder = t('numEx'); $('#sTel').placeholder = t('k5');
+ memo.set('selena.langue', l); sousMenu(); route();
+}
+$$('.langues button').forEach((b) => b.onclick = () => langue(b.dataset.l));
+
+garder();
+langue(T[memo.get('selena.langue', 'fr')] ? memo.get('selena.langue', 'fr') : 'fr');
+chargerCatalogue().then(async () => { if (jeton) { try { moi = await site('moi'); } catch (_) { moi = null; } } sousMenu(); route(); });
+}
+
+</script>
+</body>
+</html>
