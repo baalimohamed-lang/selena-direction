@@ -2081,7 +2081,7 @@ Object.assign(ACTIONS, {
         paiement_reception: $("#m-rec").checked, ordre: $("#m-ord").value }); });
     $("#m-cat").value = p.categorie; $("#m-un").value = p.unite;
     const photos = async () => { $("#m-photos").innerHTML = p.photos.map((id) => `<div style="position:relative"><img data-ph="${id}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line)"><button type="button" class="petit non" data-phx="${id}" style="position:absolute;top:4px;right:4px;min-height:26px;padding:0 8px">✕</button></div>`).join("") || `<p class="s">Aucune photo.</p>`;
-      $("#m-photos").querySelectorAll("[data-ph]").forEach(async (im) => { try { const r = await app("site_photo", { id: Number(im.dataset.ph) }); im.src = "data:" + r.mime + ";base64," + r.data; } catch (_) {} });
+      $("#m-photos").querySelectorAll("[data-ph]").forEach(async (im) => { try { const r = await app("site_photo", { id: Number(im.dataset.ph) }); im.src = r.url ? (/^https?:/.test(r.url) ? r.url : LIEN_SITE + r.url) : "data:" + r.mime + ";base64," + r.data; } catch (_) {} });
       $("#m-photos").querySelectorAll("[data-phx]").forEach((x) => x.onclick = async () => { if (!confirm("Supprimer cette photo ?")) return; await app("site_photo_suppr", { id: Number(x.dataset.phx) }); p.photos = p.photos.filter((y) => y !== Number(x.dataset.phx)); photos(); }); };
     photos();
     $("#m-ph").onchange = async () => { for (const f of $("#m-ph").files) { try { const img = await photoProduit(f); const r = await app("site_photo_ajouter", { produit: p.id, ...img }); p.photos.push(r.id); } catch (e) { dire(e); } } $("#m-ph").value = ""; photos(); };
