@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-12-1215";
+  const ici = "12-12-1355";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -138,6 +138,8 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   .bon-h div{display:flex;flex-direction:column}.bon-h b{font:700 22px Georgia,serif;letter-spacing:2px}
   .bon-ex{font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}.bon-sig{display:grid;grid-template-columns:1.2fr 0.8fr 1.4fr;gap:10px;border-top:1px solid #000;margin-top:8px;padding-top:6px}
   .bon-n{font-weight:700;margin-top:8px!important}.bon-coupe{text-align:center;margin:14px 0;color:#555;font-size:12px;letter-spacing:1px}}
+.petit-btn{flex:none;width:auto;min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;align-self:center}
+.lien-btn{background:none;border:0;padding:0;min-height:0;color:inherit;text-decoration:underline;font-size:inherit;width:auto}
 </style></head><body>
 
 <div class="ecran" id="verrou"><form class="boite" id="f-code" autocomplete="off">
@@ -1699,7 +1701,8 @@ async function vAccueil() {
         ${e.motif ? `<div class="s">Motif : ${esc(e.motif)}</div>` : ""}
         <div class="duo"><button type="button" class="ok" data-ecart="valide|${esc(e.ref)}">Valider l'écart</button><button type="button" class="non" data-ecart="recompter|${esc(e.ref)}">Faire recompter</button></div></div>`).join("")}</div>` : "")
     + `<div class="carte"><div class="tag">À traiter${al.length ? `<span class="badge">${al.length}</span>` : ""}</div>
-      ${al.length ? al.slice(0, 20).map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(LIB_ALERTE[a.type] || a.type)}</b><div class="s">${esc(a.detail)}</div></div></div>`).join("") : `<p class="s">Rien à signaler. Les deux boutiques tournent normalement.</p>`}</div>
+      ${al.length ? al.slice(0, 40).map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(LIB_ALERTE[a.type] || a.type)}</b><div class="s">${esc(a.detail)}</div></div>${a.cle ? `<button type="button" class="petit-btn" data-action="altraite" data-cle="${esc(a.cle)}">Traité</button>` : ""}</div>`).join("") : `<p class="s">Rien à signaler. Les deux boutiques tournent normalement.</p>`}
+      <p class="s" style="margin-top:10px"><button type="button" data-action="alhisto" class="lien-btn">Alertes déjà traitées</button></p></div>
     <div id="acc-resa"></div><div id="acc-prog"></div>
     <div class="carte" data-action="codes" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Codes d'achat</span><span class="s">ouvrir ›</span></div>
       <p class="s">Donner un code d'achat aux tissus qui n'en ont pas.</p></div>`;
@@ -2180,6 +2183,19 @@ Object.assign(ACTIONS, {
     try { montrerCodeCompte(b.dataset.nom, await app("compte_code", { boutique: b.dataset.bq, local_id: Number(b.dataset.id), nom: b.dataset.nom }), "voici ton nouveau code"); } catch (e) { dire(e); } },
   cret: async (b) => { if (!confirm(`Retirer le compte de ${b.dataset.nom} à ${nb(b.dataset.bq)} ? Elle ne pourra plus se connecter. Ses ventes et pointages restent dans l'historique.`)) return;
     try { await app("compte_retirer", { boutique: b.dataset.bq, local_id: Number(b.dataset.id), nom: b.dataset.nom }); chargerComptes(); } catch (e) { dire(e); } },
+  altraite: (b) => { const a = ((TD && TD.alertes) || []).find((x) => x.cle === b.dataset.cle); if (!a) return;
+    fenetre("Alerte traitée", `<p><b>${esc(LIB_ALERTE[a.type] || a.type)}</b></p><p class="s">${esc(a.detail)}</p>
+      <label>Ce qui a été fait (facultatif)</label><textarea id="m-note" rows="3" maxlength="300" placeholder="ex. tissu bien arrivé à Alger, entré sous un autre nom"></textarea>
+      <p class="s">L'alerte disparaît de la liste. Vous la retrouvez dans « Alertes déjà traitées ».</p>`,
+      () => app("alerte_traiter", { cle: a.cle, type: a.type, detail: a.detail, note: $("#m-note").value }), "Marquer traitée"); },
+  alhisto: async () => { try { const L = await app("alertes_historique", {}) || [];
+    $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Alertes traitées</h2>
+      ${L.length ? L.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(LIB_ALERTE[x.type] || x.type || "")}</b><div class="s">${esc(x.detail || "")}</div>
+        <div class="s">✓ ${esc(x.le)}${x.note ? " · " + esc(x.note) : ""}</div></div><button type="button" class="petit-btn" data-rouvrir="${esc(x.cle)}">Rouvrir</button></div>`).join("") : `<p class="s">Aucune alerte traitée pour l'instant.</p>`}
+      <div class="duo"><button type="button" id="m-x">Fermer</button></div></div></div>`;
+    $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
+    document.querySelectorAll("[data-rouvrir]").forEach((k) => k.onclick = async () => { try { await app("alerte_rouvrir", { cle: k.dataset.rouvrir }); $("#modal").innerHTML = ""; await rafraichir(); } catch (e) { dire(e); } });
+  } catch (e) { dire(e); } },
   cann: async (b) => { try { await app("compte_annuler", { id: Number(b.dataset.id) }); chargerComptes(); } catch (e) { dire(e); } },
 });
 
