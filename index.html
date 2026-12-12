@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-12-0737";
+  const ici = "12-12-1215";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1889,6 +1889,8 @@ async function vEquipe() {
     ${att.length ? `<div class="carte decider"><div class="tag">Demandes à décider · ${att.length}</div>${att.map((d) => `<div class="aval"><b>${esc(TDEM[d.type] || d.type)} · ${esc(d.nom)}</b> <span class="s">${esc(nb(d.boutique))}</span>
       ${d.type === "programme" ? (d.jours || []).map((j) => `<div class="s">${esc(jc(j.jour))} : ${esc(LIEUX[j.lieu] || j.lieu)}${j.note ? " · " + esc(j.note) : ""}</div>`).join("") : `<div class="s">${esc(d.du)}${d.au && d.au !== d.du ? " → " + esc(d.au) : ""}${d.motif ? " · " + esc(d.motif) : ""}</div>`}
       <div class="duo"><button type="button" class="ok" data-dem="acceptee|${esc(d.ref)}">Accepter</button><button type="button" class="non" data-dem="refusee|${esc(d.ref)}">Refuser</button></div></div>`).join("")}</div>` : ""}
+    <div class="carte"><div class="tag">Comptes des vendeuses (Navette)</div><div id="eq-comptes"><p class="s">Chargement…</p></div>
+      <div class="duo"><button type="button" class="p" data-action="cnouv">＋ Nouvelle vendeuse</button></div></div>
     <div class="carte"><div class="tag">Où chaque vendeuse vend le mieux</div><div id="eq-ov"><p class="s">Calcul…</p></div></div>
     <div class="carte"><div class="tag">Programme et pointages · semaine du ${esc(jc(SEMAINE))}</div>
       <div class="duo" style="margin-top:4px"><button type="button" id="eq-prec">◀ Avant</button><button type="button" id="eq-suiv">Après ▶</button></div>
@@ -1916,6 +1918,7 @@ async function vEquipe() {
     try { const r = await app("photo_pointage", { boutique: bq, id }); if (!r || !r.image) return dire(new Error("Photo introuvable."));
       $("#modal").innerHTML = `<div class="modal"><div class="boite"><img class="photo" alt="Photo du pointage" src="data:image/jpeg;base64,${r.image}"><div class="duo"><button type="button" id="m-x">Fermer</button></div></div></div>`;
       $("#m-x").onclick = () => { $("#modal").innerHTML = ""; }; } catch (e) { dire(e); } });
+  chargerComptes();
   try {
     const cour = aujourdhui().slice(0, 7), OV = await app("vendeuses_par_boutique", { du: moisPlus(cour, -2) + "-01", au: aujourdhui() });
     $("#eq-ov").innerHTML = `<p class="s">3 derniers mois · chiffre par jour de présence</p>` + ((OV && OV.vendeuses) || []).map((x) => { const bs = x.boutiques || [], mx = Math.max(1, ...bs.map((b) => Number(b.par_jour) || 0));
@@ -2136,6 +2139,49 @@ async function photoProduit(f) {
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return { mime: "image/jpeg", data: c.toDataURL("image/jpeg", 0.85).split(",")[1] };
 }
+
+/* Comptes des vendeuses dans Navette : crees ici, appliques par les PC des
+   boutiques a la synchro suivante (environ une minute). La vendeuse active
+   son compte sur le PC avec le code d'activation et choisit son propre code. */
+async function chargerComptes() {
+  const z = $("#eq-comptes"); if (!z) return;
+  let C; try { C = await app("compte_liste", {}); } catch (e) { z.innerHTML = `<p class="s">Indisponible.</p>`; return; }
+  const att = C.attente || [], TYP = { creer: "création", code: "nouveau code", retirer: "retrait" };
+  const quand = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  z.innerHTML = ["rouiba", "lyre"].map((bq) => { const P = (C.postes || []).find((x) => x.boutique === bq);
+    const L = ((P && P.liste) || []).filter((x) => x.role !== "direction"), A = att.filter((x) => x.boutique === bq);
+    return `<div style="margin-top:10px"><div style="display:flex;justify-content:space-between"><b>${esc(nb(bq))}</b><span class="s">${P ? "PC vu " + esc(quand(P.maj)) : "PC pas encore à jour"}</span></div>
+      ${L.map((x) => `<div class="ligne"><div class="ligne-g">${esc(x.nom)}<div class="s">${x.role === "gestion" ? "gestion · " : ""}${x.actif ? "<span class='vert'>actif</span>" : x.activation ? "en attente d'activation" : "<span class='rouge'>sans code</span>"}</div></div>
+        <div class="ligne-d"><button type="button" class="petit" data-action="ccode" data-bq="${bq}" data-id="${x.id}" data-nom="${esc(x.nom)}">Nouveau code</button> <button type="button" class="petit non" data-action="cret" data-bq="${bq}" data-id="${x.id}" data-nom="${esc(x.nom)}">Retirer</button></div></div>`).join("") || (P ? `<p class="s">Aucune vendeuse.</p>` : "")}
+      ${A.map((x) => `<div class="ligne"><div class="ligne-g">${esc(x.nom || "")}<div class="s">${esc(TYP[x.type] || x.type)} en cours d'envoi au PC…</div></div><div class="ligne-d"><button type="button" class="petit" data-action="cann" data-id="${x.id}">Annuler</button></div></div>`).join("")}</div>`; }).join("")
+    + `<p class="s" style="margin-top:8px">Le PC applique les changements en une minute environ (il doit être allumé et connecté).</p>`;
+}
+const montrerCodeCompte = (nom, r, quoi) => {
+  const msg = `Bonjour ${nom}, ${quoi} sur Navette :\n1. Sur l'écran de connexion, touche « Première fois ? Activer mon compte ».\n2. Tape ce code d'activation : ${r.activation}\n3. Choisis ton propre code à 4 chiffres et ne le donne à personne.\nLe code d'activation sert une seule fois et expire le ${new Date(r.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`;
+  $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Code d'activation · ${esc(nom)}</h2>
+    <div class="grand" style="letter-spacing:5px;text-align:center;margin:14px 0">${esc(r.activation)}</div>
+    <p class="s">À donner à ${esc(nom)} en main propre ou par message. Valable une fois, 7 jours.</p>
+    <p style="white-space:pre-line;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px">${esc(msg)}</p>
+    <div class="duo"><button type="button" id="m-cp">Copier le message</button><button type="button" class="p" id="m-x">Terminé</button></div></div></div>`;
+  $("#m-cp").onclick = async () => { try { await navigator.clipboard.writeText(msg); $("#m-cp").textContent = "Copié ✓"; } catch (_) { $("#m-cp").textContent = "Copie impossible"; } };
+  $("#m-x").onclick = () => { $("#modal").innerHTML = ""; chargerComptes(); };
+};
+Object.assign(ACTIONS, {
+  cnouv: () => { let r = null, nom = "";
+    fenetre("Nouvelle vendeuse", `<label>Prénom</label><input id="m-nom" required placeholder="Ex. Yasmine" maxlength="40">
+      <label>Boutique</label><select id="m-bq"><option value="rouiba">Rouiba</option><option value="lyre">Alger (Rue de la Lyre)</option><option value="deux">Les deux</option></select>
+      <p class="s">Rôle « vente » : caisse, pointage, commandes. Elle ne voit ni le journal, ni les prix d'achat.</p>`, async () => {
+      nom = $("#m-nom").value.trim(); if (nom.length < 2) throw new Error("Prénom trop court.");
+      const v = $("#m-bq").value;
+      r = await app("compte_creer", { nom, boutiques: v === "deux" ? ["rouiba", "lyre"] : [v] });
+      setTimeout(() => montrerCodeCompte(nom, r, "voici comment activer ton compte"), 50);
+    }, "Créer le compte"); },
+  ccode: async (b) => { if (!confirm(`Donner un nouveau code d'activation à ${b.dataset.nom} ? Son code actuel ne marchera plus.`)) return;
+    try { montrerCodeCompte(b.dataset.nom, await app("compte_code", { boutique: b.dataset.bq, local_id: Number(b.dataset.id), nom: b.dataset.nom }), "voici ton nouveau code"); } catch (e) { dire(e); } },
+  cret: async (b) => { if (!confirm(`Retirer le compte de ${b.dataset.nom} à ${nb(b.dataset.bq)} ? Elle ne pourra plus se connecter. Ses ventes et pointages restent dans l'historique.`)) return;
+    try { await app("compte_retirer", { boutique: b.dataset.bq, local_id: Number(b.dataset.id), nom: b.dataset.nom }); chargerComptes(); } catch (e) { dire(e); } },
+  cann: async (b) => { try { await app("compte_annuler", { id: Number(b.dataset.id) }); chargerComptes(); } catch (e) { dire(e); } },
+});
 
 /* Formation des vendeuses : comptes, suivi de lecture et des quiz, fiches */
 const LIEN_FORMATION = "direction.maison-selena.com/formation/";
