@@ -1980,7 +1980,7 @@ async function vSite() {
     z.innerHTML = tete + `<div class="carte"><div class="tag">${vis} produit${vis > 1 ? "s" : ""} en ligne sur ${P.length}</div>
       <p class="s">Choisissez les tissus à vendre en ligne (60 au plus). Les couleurs, le prix et la disponibilité viennent de Navette. Le métrage exact n'est jamais montré au public, seulement « disponible » ou « derniers mètres ».</p>
       <div class="duo"><button type="button" class="p" data-action="sajout">＋ Ajouter depuis Navette</button></div></div>` +
-      ["tissus", "haute-couture", "parfums"].map((cat) => { const L = P.filter((p) => p.categorie === cat); return L.length ? `<div class="carte"><div class="tag">${{ tissus: "Tissus", "haute-couture": "Haute couture", parfums: "Parfums" }[cat]}</div>
+      ["tissus", "haute-couture", "accessoires", "parfums"].map((cat) => { const L = P.filter((p) => p.categorie === cat); return L.length ? `<div class="carte"><div class="tag">${{ tissus: "Tissus", "haute-couture": "Haute couture", accessoires: "Accessoires", parfums: "Parfums" }[cat]}</div>
         ${L.map((p) => `<div class="ligne"><div class="ligne-g"><b>${esc(p.titre)}</b><div class="s">${esc(p.sous_categorie || "")} · ${p.variantes.length} couleur${p.variantes.length > 1 ? "s" : ""} · ${p.photos.length} photo${p.photos.length > 1 ? "s" : ""}</div>
           <div class="s">${daN(p.prix)}${p.unite === "m" ? " / m" : ""}${p.prix_pro ? " · pro " + da(p.prix_pro) + (p.qmin_pro ? " (min " + p.qmin_pro + ")" : "") : ""} · stock ${esc((p.stocks || []).reduce((s, x) => s + Number(x || 0), 0).toLocaleString("fr-FR"))} ${p.unite === "m" ? "m" : "p."}</div>
           <div class="s">${p.visible ? '<b class="vert">en ligne</b>' : "<b>caché</b>"}</div></div>
@@ -2052,7 +2052,7 @@ Object.assign(ACTIONS, {
         $("#m-res").querySelectorAll("[data-ajg]").forEach((bt) => bt.onclick = async () => { const g = R[Number(bt.dataset.ajg)];
           const par = {}; g.refs.forEach((r) => { const k = (r.coul || "").trim() || "Unique"; const kk = k.charAt(0).toUpperCase() + k.slice(1); (par[kk] = par[kk] || []).push({ b: r.b, id: r.id }); });
           const variantes = Object.entries(par).map(([couleur, refs]) => ({ couleur, refs }));
-          const fam = (g.fam || "").toLowerCase(), cat = fam.startsWith("parf") ? "parfums" : fam.startsWith("tenue") ? "haute-couture" : "tissus";
+          const fam = (g.fam || "").toLowerCase(), cat = fam.startsWith("parf") ? "parfums" : fam.startsWith("tenue") ? "haute-couture" : fam.startsWith("acc") ? "accessoires" : "tissus";
           const mot = g.des.split(" ")[0]; const sous = cat === "tissus" ? (fam.startsWith("coupon") ? "Coupons" : mot.charAt(0).toUpperCase() + mot.slice(1).toLowerCase()) : "";
           try { const r = await app("site_produit_ecrire", { titre: g.des, categorie: cat, sous_categorie: sous, unite: g.unite === "m" || cat === "tissus" && !fam.startsWith("coupon") ? "m" : "piece", prix: g.vente, variantes, visible: false, paiement_reception: fam.startsWith("coupon") });
             $("#modal").innerHTML = ""; sousSite = "produits"; await rafraichir(); ACTIONS.sprod({ dataset: { id: String(r.id) } }); } catch (e) { dire(e); } }); } catch (e) { dire(e); } }, 300); }; },
@@ -2062,7 +2062,7 @@ Object.assign(ACTIONS, {
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-vis" style="width:auto;min-height:0"${p.visible ? " checked" : ""}> En ligne sur le site</label>
       <label>Nom affiché</label><input id="m-tit" value="${esc(p.titre)}" required>
       <label>Nom en arabe (facultatif)</label><input id="m-tar" value="${esc(p.titre_ar || "")}" dir="rtl">
-      <label>Catégorie</label><select id="m-cat"><option value="tissus">Tissus</option><option value="haute-couture">Haute couture</option><option value="parfums">Parfums</option></select>
+      <label>Catégorie</label><select id="m-cat"><option value="tissus">Tissus</option><option value="haute-couture">Haute couture</option><option value="accessoires">Accessoires</option><option value="parfums">Parfums</option></select>
       <label>Famille de tissu (filtre sur le site)</label><input id="m-sous" value="${esc(p.sous_categorie || "")}" placeholder="Ex. Tulle travaillé, Brocard, Satin">
       <label>Vendu</label><select id="m-un"><option value="m">au mètre</option><option value="piece">à la pièce</option></select>
       <label>Prix public (DA)</label><input id="m-px" inputmode="decimal" value="${p.prix ?? ""}">
