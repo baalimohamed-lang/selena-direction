@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-12-1355";
+  const ici = "12-13-0130";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -174,6 +174,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <section class="vue" id="v-fourn"></section>
   <section class="vue" id="v-equipe"></section>
   <section class="vue" id="v-plus"></section>
+  <section class="vue" id="v-pro"></section>
   <section class="vue" id="v-formation"></section>
   <section class="vue" id="v-site"></section>
 </main>
@@ -377,11 +378,40 @@ async function rafraichir() {
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   majCloche();
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation, site: vSite }[vueActive])(); }
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation, site: vSite, pro: vPro }[vueActive])(); }
   catch (e) { dire(e); }
   occupe = false;
 }
 setInterval(() => { if (!document.hidden) rafraichir(); }, 90000);
+
+/* ------------------------------------------------------------ Navette Pro : les clients */
+const NP_ETAT = { essai: "Essai gratuit", actif: "Abonné", suspendu: "Suspendu" };
+const dateFr = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "—";
+let NP = [];
+async function vPro() {
+  $("#t-titre").textContent = "Navette Pro"; $("#t-sous").textContent = "Clients, abonnements, installations";
+  NP = await app("np_liste", {}) || [];
+  const auj = new Date().toISOString().slice(0, 10);
+  $("#v-pro").innerHTML = `<div class="duo" style="margin-bottom:12px"><button type="button" class="p" data-action="npnouv">＋ Nouveau client</button></div>
+    ${NP.length ? NP.map((c, i) => { const fin = c.etat === "essai" ? c.essai_fin : c.paye_jusqua; const echu = fin && fin < auj;
+      return `<div class="carte"><div class="tag" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c.commerce)}</span>
+        <span class="${c.etat === "suspendu" || echu ? "rouge" : "s"}">${esc(NP_ETAT[c.etat] || c.etat)}${fin ? " · jusqu'au " + dateFr(fin) : ""}${echu ? " (échu)" : ""}</span></div>
+        <div class="s">${esc([c.contact, c.telephone, c.ville].filter(Boolean).join(" · "))} · formule ${esc(c.formule)} · ${esc(c.ventes_30j)} vente(s) sur 30 jours</div>
+        ${(c.boutiques || []).map((b) => `<div class="ligne"><div class="ligne-g"><b>${esc(b.nom)}</b><div class="s">${b.installe ? "PC installé" : "pas encore installé"} · ${b.synchro ? "dernier envoi " + esc(new Date(b.synchro).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })) : "aucun envoi"}</div></div>
+          <button type="button" class="petit-btn" data-action="npinst" data-i="${i}" data-b="${esc(b.code)}">Code d'installation</button></div>`).join("")}
+        <div class="duo" style="margin-top:10px;flex-wrap:wrap"><button type="button" class="p" data-action="nppaye" data-i="${i}">Paiement reçu</button>
+          <button type="button" data-action="npsusp" data-i="${i}">${c.etat === "suspendu" ? "Réactiver" : "Suspendre"}</button>
+          <button type="button" data-action="npdir" data-i="${i}">Code du patron</button></div></div>`; }).join("")
+      : `<p class="vide">Aucun client pour l'instant. « Nouveau client » crée son espace, ses codes d'installation et son mois d'essai gratuit.</p>`}`;
+}
+function npCodes(titre, lignes, note) {
+  $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>${esc(titre)}</h2>
+    ${lignes.map(([l, c]) => `<div class="ligne"><div class="ligne-g"><div class="s">${esc(l)}</div><b style="font-size:22px;letter-spacing:3px">${esc(c)}</b></div></div>`).join("")}
+    <p class="s">${esc(note)}</p><div class="duo"><button type="button" id="m-x">Fermer</button></div></div></div>`;
+  $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
+}
+const NP_NOTE_INST = "À taper dans l'installateur Navette Pro, sur le PC de la boutique. Une seule fois, valable 30 jours.";
+const NP_NOTE_DIR = "Le patron le tape sur le PC (« Première fois ? Activer mon compte ») et choisit son code à 4 chiffres. Valable 30 jours.";
 
 /* ------------------------------------------------------------ cloche : toutes les notifications restent ici */
 const NOTIF_VUE = { site: "site", paiement: "tresor", enveloppe: "tresor", vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
@@ -1934,7 +1964,7 @@ async function vEquipe() {
 async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
   const it = [["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["formation", ic("book"), "Formation des vendeuses", "fiches, quiz, qui a lu quoi"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
-    ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"]];
+    ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Navette Pro", "clients, abonnements, installations"]];
   $("#v-plus").innerHTML = `<div class="choix3">${it.map(([v, ic, t, s]) => `<button type="button" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
 }
@@ -2196,6 +2226,37 @@ Object.assign(ACTIONS, {
     $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
     document.querySelectorAll("[data-rouvrir]").forEach((k) => k.onclick = async () => { try { await app("alerte_rouvrir", { cle: k.dataset.rouvrir }); $("#modal").innerHTML = ""; await rafraichir(); } catch (e) { dire(e); } });
   } catch (e) { dire(e); } },
+  npnouv: () => fenetre("Nouveau client Navette Pro", `
+      <label>Nom du commerce</label><input id="m-com" required maxlength="60" placeholder="ex. Tissus El Bahia">
+      <label>Patron (prénom et nom)</label><input id="m-con" maxlength="60">
+      <label>Téléphone</label><input id="m-tel" inputmode="tel" maxlength="20">
+      <label>Ville</label><input id="m-vil" maxlength="40">
+      <label>Boutiques (une par ligne)</label><textarea id="m-bq" rows="3" required placeholder="Bab Ezzouar&#10;Oran centre"></textarea>
+      <label>Fond de caisse habituel (DA)</label><input id="m-fond" inputmode="numeric" value="5000">
+      <p class="s">Le client démarre avec 30 jours d'essai gratuit. Formule « Maison » automatiquement s'il a plusieurs boutiques.</p>`,
+      async () => {
+        const bq = $("#m-bq").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 10).map((nom) => ({ nom }));
+        const nomC = $("#m-com").value;
+        const r = await app("np_creer", { commerce: nomC, contact: $("#m-con").value, telephone: $("#m-tel").value,
+          ville: $("#m-vil").value, boutiques: bq, fond: Number($("#m-fond").value) || 0 });
+        setTimeout(() => npCodes("Codes de " + nomC, [...r.codes.map((c) => ["Installation · " + c.nom, c.installation]),
+          ["Compte du patron (toutes les boutiques)", r.activation_direction]], "Les codes d'installation se tapent dans l'installateur, sur le PC de chaque boutique. Le code du patron s'utilise ensuite sur l'écran de connexion : « Première fois ? Activer mon compte ». Notez-les : ils ne seront plus affichés."), 50);
+      }, "Créer le client"),
+  npinst: async (b) => { const c = NP[+b.dataset.i]; const bq = (c.boutiques || []).find((x) => x.code === b.dataset.b);
+    if (!confirm(`Créer un nouveau code d'installation pour ${bq ? bq.nom : ""} ? L'ancien code non utilisé ne marchera plus.`)) return;
+    try { const r = await app("np_code_installation", { org: c.org, boutique: b.dataset.b }); npCodes("Installation · " + (bq ? bq.nom : ""), [["Code d'installation", r.installation]], NP_NOTE_INST); } catch (e) { dire(e); } },
+  npdir: async (b) => { const c = NP[+b.dataset.i];
+    if (!confirm(`Nouveau code d'activation pour le patron de ${c.commerce} ?`)) return;
+    try { const r = await app("np_code_direction", { org: c.org, nom: c.contact || "Direction" }); npCodes("Compte du patron · " + c.commerce, [["Code d'activation", r.activation_direction]], NP_NOTE_DIR); } catch (e) { dire(e); } },
+  nppaye: (b) => { const c = NP[+b.dataset.i]; const base = c.paye_jusqua && c.paye_jusqua > new Date().toISOString().slice(0, 10) ? new Date(c.paye_jusqua) : new Date();
+    const fin = new Date(base); fin.setFullYear(fin.getFullYear() + 1);
+    fenetre("Paiement reçu · " + c.commerce, `<label>Payé jusqu'au</label><input id="m-fin" type="date" value="${fin.toISOString().slice(0, 10)}">
+      <label>Formule</label><select id="m-for"><option value="boutique"${c.formule === "boutique" ? " selected" : ""}>Boutique</option><option value="maison"${c.formule === "maison" ? " selected" : ""}>Maison</option></select>
+      <label>Note (montant, mode de paiement…)</label><input id="m-note" maxlength="200" value="${esc(c.notes || "")}">`,
+      () => app("np_etat", { org: c.org, etat: "actif", paye_jusqua: $("#m-fin").value, formule: $("#m-for").value, notes: $("#m-note").value }), "Enregistrer"); },
+  npsusp: async (b) => { const c = NP[+b.dataset.i]; const susp = c.etat !== "suspendu";
+    if (!confirm(susp ? `Suspendre ${c.commerce} ? Ses caisses ne pourront plus vendre (les données restent).` : `Réactiver ${c.commerce} ?`)) return;
+    try { await app("np_etat", { org: c.org, etat: susp ? "suspendu" : (c.paye_jusqua ? "actif" : "essai") }); await rafraichir(); } catch (e) { dire(e); } },
   cann: async (b) => { try { await app("compte_annuler", { id: Number(b.dataset.id) }); chargerComptes(); } catch (e) { dire(e); } },
 });
 
