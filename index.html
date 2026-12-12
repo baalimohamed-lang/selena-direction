@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-12-0712";
+  const ici = "12-12-0737";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1936,7 +1936,7 @@ async function vPlus() {
 
 
 /* ---------------------------------------------------------------- Site Maison Selena : commandes, produits, comptes, offres */
-const LIEN_SITE = "https://direction.maison-selena.com/site/";
+const LIEN_SITE = "https://www.maison-selena.com/";
 let sousSite = "commandes", SITE = {};
 const telWa = (t) => { let d = String(t || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "213" + d.slice(1); return d; };
 const waLien = (tel, msg) => "https://wa.me/" + telWa(tel) + "?text=" + encodeURIComponent(msg);
