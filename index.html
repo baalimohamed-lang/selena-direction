@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-12-0330";
+  const ici = "12-12-0712";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1998,7 +1998,7 @@ async function vSite() {
     const pour = (p) => (p || []).map((x) => ({ tous: "tout le monde", public: "visiteurs", ...Object.fromEntries(Object.entries(TYPES_C).map(([k, v]) => [k, v.toLowerCase() + "s"])) }[x] || x)).join(", ");
     z.innerHTML = tete + `<div class="carte"><div class="tag">Offres et cadeaux</div><p class="s">Une offre peut viser tout le monde ou seulement les couturières, les marques, les boutiques ou les clientes fidèles. Les offres réservées s'affichent dans leur espace.</p>
       <div class="duo"><button type="button" class="p" data-action="soffre" data-id="">＋ Nouvelle offre</button></div></div>
-      <div class="carte">${O.length ? O.map((o) => `<div class="ligne"><div class="ligne-g"><b>${esc(o.titre)}</b>${o.actif ? "" : ' <span class="s">(arrêtée)</span>'}<div class="s">${o.pourcentage ? "−" + o.pourcentage + " % · " : ""}${o.cadeau ? "cadeau : " + esc(o.cadeau) + " · " : ""}pour ${esc(pour(o.pour))}${o.produit_id ? " · " + esc((SITE.produits.find((p) => p.id === o.produit_id) || {}).titre || "") : ""}</div>
+      <div class="carte">${O.length ? O.map((o) => `<div class="ligne"><div class="ligne-g"><b>${o.vedette ? "★ " : ""}${esc(o.titre)}</b>${o.actif ? "" : ' <span class="s">(arrêtée)</span>'}<div class="s">${o.pourcentage ? "−" + o.pourcentage + " % · " : ""}${o.cadeau ? "cadeau : " + esc(o.cadeau) + " · " : ""}pour ${esc(pour(o.pour))}${o.produit_id ? " · " + esc((SITE.produits.find((p) => p.id === o.produit_id) || {}).titre || "") : ""}</div>
         <div class="s">${o.debut ? "du " + esc(new Date(o.debut).toLocaleDateString("fr-FR")) + " " : ""}${o.fin ? "jusqu'au " + esc(new Date(o.fin).toLocaleDateString("fr-FR")) : "sans date de fin"}</div></div>
         <div class="ligne-d"><button type="button" class="petit" data-action="soffre" data-id="${o.id}">Modifier</button></div></div>`).join("") : `<p class="s">Aucune offre.</p>`}</div>`;
   } else {
@@ -2122,9 +2122,10 @@ Object.assign(ACTIONS, {
       <label>Sur un seul produit (facultatif)</label><select id="m-prod"><option value="">Tous les produits</option>${(SITE.produits || []).map((p) => `<option value="${p.id}"${p.id === o.produit_id ? " selected" : ""}>${esc(p.titre)}</option>`).join("")}</select>
       <label>Début</label><input id="m-deb" type="date" value="${o.debut || ""}"><label>Fin</label><input id="m-fin" type="date" value="${o.fin || ""}">
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-act" style="width:auto;min-height:0"${o.actif ? " checked" : ""}> Offre active</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-ved" style="width:auto;min-height:0"${o.vedette ? " checked" : ""}> ★ Grande offre (plein écran + bande sur l'accueil)</label><p class="s" style="margin-top:-4px">Pour les méga promotions : annonce plein écran à l'arrivée sur le site, avec compte à rebours si une date de fin est choisie. Une seule grande offre à la fois.</p>
       ${o.id ? `<button type="button" class="non petit" id="m-sup" style="width:100%;margin-top:10px">Supprimer l'offre</button>` : ""}`,
       async () => { const pour = [...document.querySelectorAll("[data-pour]:checked")].map((x) => x.dataset.pour); if (!pour.length) throw new Error("Choisissez pour qui.");
-        await app("site_promo_ecrire", { id: o.id || "", titre: $("#m-tit").value.trim(), texte: $("#m-txt").value, pourcentage: $("#m-pc").value.replace(",", "."), cadeau: $("#m-cad").value, pour, produit_id: $("#m-prod").value, debut: $("#m-deb").value, fin: $("#m-fin").value, actif: $("#m-act").checked }); });
+        await app("site_promo_ecrire", { id: o.id || "", titre: $("#m-tit").value.trim(), texte: $("#m-txt").value, pourcentage: $("#m-pc").value.replace(",", "."), cadeau: $("#m-cad").value, pour, produit_id: $("#m-prod").value, debut: $("#m-deb").value, fin: $("#m-fin").value, actif: $("#m-act").checked, vedette: $("#m-ved").checked }); });
     if (o.id) $("#m-sup").onclick = async () => { if (!confirm("Supprimer cette offre ?")) return; await app("site_promo_ecrire", { id: o.id, supprimer: true }); $("#modal").innerHTML = ""; rafraichir(); }; },
   sreg: async () => { try { await app("site_reglages", { ecrire: true, baridimob: $("#sr-rip").value.trim(), titulaire: $("#sr-tit").value.trim(), livraison: $("#sr-liv").value.trim() }); dire("Enregistré ✓"); } catch (e) { dire(e); } },
 });
