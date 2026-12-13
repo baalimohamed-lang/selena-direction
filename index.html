@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-13-0415";
+  const ici = "12-13-0420";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -402,7 +402,7 @@ async function vPro() {
           <button type="button" class="petit-btn" data-action="npinst" data-i="${i}" data-b="${esc(b.code)}">Code d'installation</button></div>`).join("")}
         <div class="duo" style="margin-top:10px;flex-wrap:wrap"><button type="button" class="p" data-action="nppaye" data-i="${i}">Paiement reçu</button>
           <button type="button" data-action="npsusp" data-i="${i}">${c.etat === "suspendu" ? "Réactiver" : "Suspendre"}</button>
-          <button type="button" data-action="npdir" data-i="${i}">Code du patron</button>
+          <button type="button" data-action="npdir" data-i="${i}">Code du gérant</button>
           <button type="button" data-action="npcaisses" data-i="${i}">Caisses</button></div></div>`; }).join("")
       : `<p class="vide">Aucun client pour l'instant. « Nouveau client » crée son espace, ses codes d'installation et son mois d'essai gratuit.</p>`}`;
 }
@@ -414,7 +414,7 @@ function npCodes(titre, lignes, note) {
 }
 const NP_NOTE_INST = "À taper dans l'installateur Navette Pro, sur le PC de la boutique. Une seule fois, valable 30 jours.";
 const NP_LIEN_APPLI = "https://direction.maison-selena.com/pro/";
-const NP_NOTE_DIR = "Code PC : le patron le tape sur la caisse (« Première fois ? Activer mon compte ») et choisit son code à 4 chiffres. Code téléphone : il ouvre " + NP_LIEN_APPLI + " sur son téléphone, tape ce code et choisit son code à 6 chiffres. Les anciens codes non utilisés ne marchent plus. Valables 30 jours.";
+const NP_NOTE_DIR = "Code PC : le gérant le tape sur la caisse (« Première fois ? Activer mon compte ») et choisit son code à 4 chiffres. Code téléphone : il ouvre " + NP_LIEN_APPLI + " sur son téléphone, tape ce code et choisit son code à 6 chiffres. Les anciens codes non utilisés ne marchent plus. Valables 30 jours.";
 
 /* ------------------------------------------------------------ cloche : toutes les notifications restent ici */
 const NOTIF_VUE = { site: "site", paiement: "tresor", enveloppe: "tresor", vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
@@ -2331,7 +2331,7 @@ Object.assign(ACTIONS, {
   } catch (e) { dire(e); } },
   npnouv: () => fenetre("Nouveau client Navette Pro", `
       <label>Nom du commerce</label><input id="m-com" required maxlength="60" placeholder="ex. Tissus El Bahia">
-      <label>Patron (prénom et nom)</label><input id="m-con" maxlength="60">
+      <label>Gérant (prénom et nom)</label><input id="m-con" maxlength="60">
       <label>Téléphone</label><input id="m-tel" inputmode="tel" maxlength="20">
       <label>Ville</label><input id="m-vil" maxlength="40">
       <label>Boutiques (une par ligne)</label><textarea id="m-bq" rows="3" required placeholder="Bab Ezzouar&#10;Oran centre"></textarea>
@@ -2343,7 +2343,7 @@ Object.assign(ACTIONS, {
         const r = await app("np_creer", { commerce: nomC, contact: $("#m-con").value, telephone: $("#m-tel").value,
           ville: $("#m-vil").value, boutiques: bq, fond: Number($("#m-fond").value) || 0 });
         setTimeout(() => npCodes("Codes de " + nomC, [...r.codes.map((c) => ["Installation · " + c.nom, c.installation]),
-          ["Compte du patron sur les PC", r.activation_direction], ["Appli patron sur téléphone", r.activation_appli]], "Les codes d'installation se tapent dans l'installateur, sur le PC de chaque boutique. Le code « PC » du patron s'utilise sur l'écran de connexion de la caisse : « Première fois ? Activer mon compte ». Le code « téléphone » s'utilise dans l'appli patron : " + NP_LIEN_APPLI + " . Notez-les : ils ne seront plus affichés."), 50);
+          ["Compte du gérant sur les PC", r.activation_direction], ["Appli gérant sur téléphone", r.activation_appli]], "Les codes d'installation se tapent dans l'installateur, sur le PC de chaque boutique. Le code « PC » du gérant s'utilise sur l'écran de connexion de la caisse : « Première fois ? Activer mon compte ». Le code « téléphone » s'utilise dans l'appli gérant : " + NP_LIEN_APPLI + " . Notez-les : ils ne seront plus affichés."), 50);
       }, "Créer le client"),
   npinst: async (b) => { const c = NP[+b.dataset.i]; const bq = (c.boutiques || []).find((x) => x.code === b.dataset.b);
     if (!confirm(`Créer un nouveau code d'installation pour ${bq ? bq.nom : ""} ? L'ancien code non utilisé ne marchera plus.`)) return;
@@ -2353,8 +2353,8 @@ Object.assign(ACTIONS, {
     const n = parseInt(r, 10); if (!(n >= 1 && n <= 20)) return dire(new Error("Nombre invalide."));
     try { await app("np_etat", { org: c.org, caisses: n }); vPro(); } catch (e) { dire(e); } },
   npdir: async (b) => { const c = NP[+b.dataset.i];
-    if (!confirm(`Nouveau code d'activation pour le patron de ${c.commerce} ?`)) return;
-    try { const r = await app("np_code_direction", { org: c.org, nom: c.contact || "Direction" }); npCodes("Patron · " + c.commerce, [["Sur les PC (caisse)", r.activation_direction], ["Appli patron sur téléphone", r.activation_appli]], NP_NOTE_DIR); } catch (e) { dire(e); } },
+    if (!confirm(`Nouveau code d'activation pour le gérant de ${c.commerce} ?`)) return;
+    try { const r = await app("np_code_direction", { org: c.org, nom: c.contact || "Direction" }); npCodes("Gérant · " + c.commerce, [["Sur les PC (caisse)", r.activation_direction], ["Appli gérant sur téléphone", r.activation_appli]], NP_NOTE_DIR); } catch (e) { dire(e); } },
   nppaye: (b) => { const c = NP[+b.dataset.i]; const base = c.paye_jusqua && c.paye_jusqua > new Date().toISOString().slice(0, 10) ? new Date(c.paye_jusqua) : new Date();
     const fin = new Date(base); fin.setFullYear(fin.getFullYear() + 1);
     fenetre("Paiement reçu · " + c.commerce, `<label>Payé jusqu'au</label><input id="m-fin" type="date" value="${fin.toISOString().slice(0, 10)}">

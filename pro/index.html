@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Navette Pro — Direction</title>
+<title>Navette Pro — Gérant</title>
 <meta name="theme-color" content="#0f4c5c">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -94,7 +94,7 @@ details.ticket .lg{padding:0 0 10px 10px;font-size:14px}
 <body>
 <div id="verrou">
   <img src="icone-192.png" alt="">
-  <h1 id="v-titre">Navette Pro — Direction</h1>
+  <h1 id="v-titre">Navette Pro — Gérant</h1>
   <p id="v-texte">Chargement…</p>
   <div id="v-activ" class="cache" style="width:100%;display:flex;flex-direction:column;align-items:center">
     <input id="v-act" type="text" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="CODE REÇU">
@@ -128,7 +128,7 @@ details.ticket .lg{padding:0 0 10px 10px;font-size:14px}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.1 · 13/12/2026";
+const VERSION = "1.2 · 13/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -177,7 +177,7 @@ function montrerVerrou() {
   $("#v-activ").classList.toggle("cache", !act);
   $("#v-pin").classList.toggle("cache", act);
   $("#v-autre").classList.toggle("cache", act || !ORG || etape !== "pin");
-  $("#v-titre").textContent = lire("np.commerce") || "Navette Pro — Direction";
+  $("#v-titre").textContent = lire("np.commerce") || "Navette Pro — Gérant";
   $("#v-texte").textContent = act ? "Tapez le code d'activation que vous avez reçu avec Navette Pro."
     : etape === "choisir" ? "Choisissez votre code secret à 6 chiffres." : etape === "confirmer" ? "Retapez le même code pour confirmer."
     : "Entrez votre code à 6 chiffres.";
@@ -266,7 +266,7 @@ const fermer = () => { $("#modal").innerHTML = ""; };
 
 /* ------------------------------------------------------------ accueil */
 const ALERTE = {
-  ecart: (a) => [`Écart de caisse · ${esc(nomBq(a.boutique))}`, `${a.montant > 0 ? "+" : ""}${da(a.montant)} à la clôture du ${esc(quand(a.quand))}${a.par ? " · " + esc(a.par) : ""}${a.motif ? " — « " + esc(a.motif) + " »" : ""}`, ""],
+  ecart: (a) => [`Écart de caisse · ${esc(nomBq(a.boutique))}${a.caisse ? " · caisse " + esc(a.caisse) : ""}`, `${a.montant > 0 ? "+" : ""}${da(a.montant)} à la clôture du ${esc(quand(a.quand))}${a.par ? " · " + esc(a.par) : ""}${a.motif ? " — « " + esc(a.motif) + " »" : ""}`, ""],
   copie_pc: (a) => [`Installation sur un autre PC · ${esc(nomBq(a.boutique))}`, `Un autre ordinateur a essayé d'utiliser l'installation de cette boutique (${esc(a.fois)} fois, dernière ${esc(quand(a.quand))}). Il a été bloqué.`,
     `<div class="duo"><button type="button" class="btn petit" data-pcnouveau="${esc(a.boutique)}">C'est mon nouveau PC</button></div>`],
   silence: (a) => [`${esc(nomBq(a.boutique))} n'envoie plus rien`, `Dernier envoi le ${esc(quand(a.quand))}. Le PC est peut-être éteint ou sans Internet.`, ""],
@@ -290,7 +290,7 @@ async function vAccueil() {
       <div class="boutiques" style="margin-top:12px">${BQ.map((b) => { const c = b.caisse || {}, ok = b.synchro && Date.now() - new Date(b.synchro) < 15 * 60 * 1000;
         return `<div class="bq"><b>${esc(b.nom)}</b><div style="font-size:19px;font-weight:700">${da(b.ca_jour)}</div>
           <div class="s">${esc(b.tickets_jour)} ticket(s)</div>
-          <div class="s" style="margin-top:4px">${c.ouverte ? `<span class="pastille" style="background:var(--vert)"></span>Caisse ouverte${c.par ? " par " + esc(c.par) : ""}${c.debut ? " à " + esc(heure(c.debut)) : ""}` : `<span class="pastille" style="background:#bbb"></span>Caisse fermée`}</div>
+          ${((b.caisses && b.caisses.length) ? b.caisses : [{ ...c, no: 1 }]).map((k) => `<div class="s" style="margin-top:4px">${k.ouverte ? `<span class="pastille" style="background:var(--vert)"></span>${b.caisses && b.caisses.length > 1 ? "Caisse " + esc(k.no) : "Caisse"} ouverte${k.par ? " par " + esc(k.par) : ""}${k.debut ? " à " + esc(heure(k.debut)) : ""}` : `<span class="pastille" style="background:#bbb"></span>${b.caisses && b.caisses.length > 1 ? "Caisse " + esc(k.no) : "Caisse"} fermée`}</div>`).join("")}
           <div class="s">${b.synchro ? `<span class="pastille" style="background:${ok ? "var(--vert)" : "var(--or)"}"></span>${ok ? "PC connecté" : "Dernier envoi " + esc(quand(b.synchro))}` : "PC pas encore installé"}</div></div>`; }).join("")}</div></div>
     ${(A.alertes || []).length ? `<div class="carte"><div class="tag"><span>À regarder</span><span>${A.alertes.length}</span></div>${A.alertes.map((a) => { const f = ALERTE[a.type]; if (!f) return ""; const [t, s, act] = f(a);
       return `<div class="alerte"><div class="ic">!</div><div style="flex:1"><b>${t}</b><div class="s">${s}</div>${act}</div></div>`; }).join("")}</div>` : ""}
@@ -321,9 +321,9 @@ async function vVentes() {
     ${BQ.length > 1 ? `<div class="puces"><button type="button" data-fb="" class="${!FILTRE_V ? "on" : ""}">Toutes</button>${BQ.map((b) => `<button type="button" data-fb="${esc(b.code)}" class="${FILTRE_V === b.code ? "on" : ""}">${esc(b.nom)}</button>`).join("")}</div>` : ""}
     <div class="carte"><div class="tag"><span>Total</span><span>${V.length} ticket${V.length > 1 ? "s" : ""}</span></div><div class="grand">${da(tot)}</div>
       <div class="s">${Object.entries(parMode).map(([m, t]) => `${esc(m)} : ${esc(da(t))}`).join(" · ")}</div></div>
-    ${(R.clotures || []).length ? `<div class="carte"><div class="tag">Clôtures de caisse</div>${R.clotures.map((c) => `<div class="ligne"><div class="ligne-g"><b>${esc(nomBq(c.boutique))}</b> · ${esc(heure(c.fin))}<div class="s">${esc(c.par || "")}${c.motif ? " — " + esc(c.motif) : ""}</div></div>
+    ${(R.clotures || []).length ? `<div class="carte"><div class="tag">Clôtures de caisse</div>${R.clotures.map((c) => `<div class="ligne"><div class="ligne-g"><b>${esc(nomBq(c.boutique))}${c.caisse ? " · caisse " + esc(c.caisse) : ""}</b> · ${esc(heure(c.fin))}<div class="s">${esc(c.par || "")}${c.motif ? " — " + esc(c.motif) : ""}</div></div>
       <div class="ligne-d"><b>${da(c.ca)}</b><div class="${Math.abs(Number(c.ecart)) >= 500 ? "rouge" : "s"}">${Number(c.ecart) ? "écart " + da(c.ecart) : "sans écart"}</div></div></div>`).join("")}</div>` : ""}
-    <div class="carte"><div class="tag">Tickets</div>${V.map((v) => `<details class="ticket"><summary><div><b>${esc(heure(v.date))}</b> · ${esc(v.vendeur || "")}<div class="s">${BQ.length > 1 ? esc(nomBq(v.boutique)) + " · " : ""}${esc(v.mode || "")}${Number(v.remise) ? " · remise " + da(v.remise) : ""}</div></div><b>${da(v.total)}</b></summary>
+    <div class="carte"><div class="tag">Tickets</div>${V.map((v) => `<details class="ticket"><summary><div><b>${esc(heure(v.date))}</b> · ${esc(v.vendeur || "")}<div class="s">${BQ.length > 1 ? esc(nomBq(v.boutique)) + " · " : ""}${v.caisse ? "caisse " + esc(v.caisse) + " · " : ""}${esc(v.mode || "")}${Number(v.remise) ? " · remise " + da(v.remise) : ""}</div></div><b>${da(v.total)}</b></summary>
       <div class="lg">${(v.lignes || []).map((l) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span>${esc(art(l))}<span class="s"> · ${esc(qte(l.qte, l.unite))} × ${esc(da(l.pu))}</span></span><b>${da(Number(l.qte) * Number(l.pu))}</b></div>`).join("")}
       ${v.cliente ? `<div class="s">Cliente : ${esc(typeof v.cliente === "object" ? v.cliente.nom || "" : v.cliente)}</div>` : ""}<div class="s">Ticket n° ${esc(v.no)}</div></div></details>`).join("") || `<p class="vide">Aucune vente ce jour-là.</p>`}</div>
     <div class="duo"><button type="button" class="btn" id="j-mois">Chiffre par mois</button></div>`;
@@ -424,7 +424,7 @@ async function vEquipe() {
     <div class="duo"><button type="button" class="p" id="e-nouv">＋ Nouvelle vendeuse</button></div>
     <p class="s">Le PC de la boutique applique le changement en une minute environ (il doit être allumé et connecté).</p></div>
     <div class="carte"><div class="tag">Code de facturation</div>
-      <p class="s">Sur la caisse, les factures, proformas et bons de livraison sont réservés au patron. Pour qu'une vendeuse en fasse, donnez-lui un code : il marche seulement pendant la durée choisie.</p>
+      <p class="s">Sur la caisse, les factures, proformas et bons de livraison sont réservés au gérant. Pour qu'une vendeuse en fasse, donnez-lui un code : il marche seulement pendant la durée choisie.</p>
       <div id="f-liste"><p class="s">Chargement…</p></div>
       <div class="duo"><button type="button" class="p" id="f-nouv">＋ Donner un code</button></div></div>`;
   $("#e-nouv").onclick = nouvelleVendeuse;
@@ -465,7 +465,7 @@ async function chargerFactu() {
 function nouvelleVendeuse() {
   fenetre(`<h2>Nouvelle vendeuse</h2><label>Prénom</label><input type="text" id="m-nom" maxlength="40" placeholder="Ex. Yasmine">
     <label>Boutique(s)</label>${BQ.map((b, i) => `<label class="coche" style="margin:0;color:var(--txt)"><input type="checkbox" value="${esc(b.code)}"${i === 0 && BQ.length === 1 ? " checked" : ""}> ${esc(b.nom)}</label>`).join("")}
-    <p class="s">Elle pourra encaisser et suivre le stock. Elle ne voit ni les prix d'achat ni le journal du patron.</p>
+    <p class="s">Elle pourra encaisser et suivre le stock. Elle ne voit ni les prix d'achat ni le journal du gérant.</p>
     <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Créer le compte</button></div>`);
   $("#m-x").onclick = fermer;
   $("#m-ok").onclick = async () => {
@@ -702,7 +702,7 @@ async function vReglages() {
       <div class="duo"><button type="button" class="btn non" id="r-oubli">Oublier ce téléphone</button></div></div>
     <div class="carte"><div class="tag">Installer sur l'écran d'accueil</div>
       <p class="s"><b>iPhone</b> : dans Safari, touchez Partager puis « Sur l'écran d'accueil ».<br><b>Android</b> : dans Chrome, menu ⋮ puis « Installer l'application ».</p></div>
-    <p class="s" style="text-align:center">Navette Pro — Direction · version ${VERSION}</p>`;
+    <p class="s" style="text-align:center">Navette Pro — Gérant · version ${VERSION}</p>`;
   $("#r-ferme").onclick = () => { app("fermer").catch(() => {}); verrouiller(); };
   $("#r-oubli").onclick = () => { if (!confirm("Retirer l'accès de ce téléphone ? Il faudra un nouveau code d'activation pour revenir.")) return;
     app("fermer").catch(() => {}); ecrire("np.org", null); ecrire("np.commerce", null); ORG = null; verrouiller(); };
