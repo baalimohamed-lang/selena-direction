@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-13-0300";
+  const ici = "12-13-0310";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -171,6 +171,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <section class="vue" id="v-bilan"></section>
   <section class="vue" id="v-reglages"></section>
   <section class="vue" id="v-stock"></section>
+  <section class="vue" id="v-reassort"></section>
   <section class="vue" id="v-fourn"></section>
   <section class="vue" id="v-equipe"></section>
   <section class="vue" id="v-plus"></section>
@@ -353,7 +354,7 @@ document.addEventListener("visibilitychange", () => {
 const ONGLETS = {
   direction: [["accueil", "Accueil"], ["ventes", "Ventes"], ["stock", "Stock"], ["tresor", "Trésorerie"], ["plus", "Plus"]],
   epouse: [["coffre", "Coffre"], ["reglages", "Réglages"]],
-  mohammed: [["avance", "Mes dépenses"], ["reglages", "Réglages"]],
+  mohammed: [["avance", "Mes dépenses"], ["reassort", "Réassort"], ["reglages", "Réglages"]],
 };
 let vueActive = null;
 function demarrer() {
@@ -378,7 +379,7 @@ async function rafraichir() {
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   majCloche();
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation, site: vSite, pro: vPro }[vueActive])(); }
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation, site: vSite, pro: vPro, reassort: vReassort }[vueActive])(); }
   catch (e) { dire(e); }
   occupe = false;
 }
@@ -1774,6 +1775,7 @@ async function vStock() {
     <div class="carte"><div class="tag">Chercher un tissu dans les deux boutiques</div>
       <form id="st-f" style="display:flex;gap:8px;margin-top:6px"><input id="st-q" placeholder="Ex. brocard noir, satin 94…" autocomplete="off"><button class="p" style="flex:none">Chercher</button></form>
       <div id="st-res"></div></div>
+    <div class="carte" id="st-reassort"><div class="tag">Bientôt en rupture</div><p class="s">Calcul…</p></div>
     ${st.map((b) => `<div class="carte"><div class="tag">${esc(nb(b.boutique))}</div>
       <div class="ligne"><div class="ligne-g">Tissus en stock</div><div class="ligne-d"><b>${esc(b.articles_en_stock)}</b></div></div>
       <div class="ligne"><div class="ligne-g">Mètres${Number(b.pieces) ? " · pièces" : ""}</div><div class="ligne-d"><b>${qte(b.metres)} m${Number(b.pieces) ? " · " + qte(b.pieces) : ""}</b></div></div>
@@ -1787,6 +1789,7 @@ async function vStock() {
       <div class="duo"><button type="button" data-action="promonew">＋ Nouvelle promotion</button></div></div>
     <div class="carte"><div class="tag">Transferts en route</div>${er.length ? er.map((t) => `<div class="ligne"><div class="ligne-g">${esc(t.des)}<div class="s">${esc(nb(t.de))} → ${esc(nb(t.vers))} · ${esc(t.par || "")}</div></div><div class="ligne-d"><b>${qte(t.qte)} ${esc(t.unite || "m")}</b></div></div>`).join("") : `<p class="s">Aucun.</p>`}</div>
     <details class="carte"><summary class="tag" style="cursor:pointer">Détail des mouvements d'aujourd'hui</summary>${((I && I.mouvements) || []).map((m) => `<div class="ligne"><div class="ligne-g">${esc(m.heure)} · ${esc(m.des || "?")}<div class="s">${esc(nb(m.boutique))} · ${esc(TYPES[m.type] || m.type)} · ${esc(m.par || "")}</div></div><div class="ligne-d"><b class="${Number(m.qte) < 0 ? "rouge" : "vert"}">${Number(m.qte) > 0 ? "+" : ""}${qte(m.qte)} ${esc(m.unite || "m")}</b></div></div>`).join("") || `<p class="s">Aucun mouvement.</p>`}</details>`;
+  carteReassort();
   $("#st-f").onsubmit = async (e) => { e.preventDefault();
     const t = $("#st-q").value.trim().toLowerCase(); if (t.length < 2) return;
     $("#st-res").innerHTML = `<p class="s">Recherche…</p>`;
@@ -1959,6 +1962,75 @@ async function vEquipe() {
       return `<div style="margin:10px 0;padding-top:8px;border-top:1px solid var(--line)"><b>${esc(x.nom)}</b>${bs.map((b) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${esc(nb(b.boutique))}</span><b>${da(b.par_jour)} / jour</b></div>
         <div class="barre"><i style="width:${((Number(b.par_jour) || 0) / mx * 100).toFixed(1)}%"></i></div><div class="s">${esc(b.jours)} jour(s) · ${da(b.chiffre)} · ${esc(b.tickets)} tickets</div></div>`).join("")}</div>`; }).join("") || `<p class="s">Aucune vente.</p>`;
   } catch (_) { $("#eq-ov").innerHTML = `<p class="s">Indisponible.</p>`; }
+}
+
+/* ---------------------------------------------------------------- Réassort : ruptures, meilleurs tissus, stock de la semaine */
+const rqU = (q, u) => (u === "m" || !u ? qte(q) + " m" : qte(q) + (u === "p" || u === "piece" ? " p" : " " + u));
+const rArt = (x) => [x.des, x.num != null && x.num !== "" && !String(x.des || "").includes("N°" + x.num) ? "N°" + x.num : "", x.coul].filter(Boolean).join(" · ");
+const rPuces = (l, actif, attr) => `<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 0 10px">${l.map(([k, t]) => `<button type="button" ${attr}="${esc(k)}" class="${String(actif) === String(k) ? "p" : ""}" style="flex:none;min-height:36px;padding:0 12px;font-size:14px">${esc(t)}</button>`).join("")}</div>`;
+let RA = { famille: "", jours: 30, vue: "modeles", lundi: null };
+function rupListe(L, avecFiltre) {
+  const fams = [...new Set(L.map((x) => x.fam || "Autre"))].sort();
+  const V = RA.famille ? L.filter((x) => (x.fam || "Autre") === RA.famille) : L;
+  return (avecFiltre && fams.length > 1 ? rPuces([["", "Tout"], ...fams.map((f) => [f, f])], RA.famille, "data-rafam") : "")
+    + (V.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(rArt(x))}</b><div class="s">${esc(nb(x.boutique))} · vendu ${rqU(x.vendu60, x.unite)} en 60 jours (${esc(x.tickets)} tickets)</div></div>
+      <div class="ligne-d"><b class="${Number(x.stock) <= 0 ? "rouge" : ""}">${Number(x.stock) <= 0 ? "épuisé" : rqU(x.stock, x.unite)}</b>${Number(x.stock) > 0 ? `<div class="s">≈ ${esc(x.jours)} j</div>` : ""}</div></div>`).join("") || `<p class="s">Rien ne manque pour l'instant.</p>`);
+}
+function rMeilleurs(P, argent) {
+  const ligne = (x, i, modele) => `<div class="ligne"><div class="ligne-g"><b>${i}. ${esc(modele ? x.des : rArt(x))}</b><div class="s">${!modele ? esc(nb(x.boutique)) + " · " : ""}${rqU(x.qte, x.unite)} · ${esc(x.tickets)} tickets${modele && x.variantes > 1 ? " · " + esc(x.variantes) + " numéros" : ""}${argent ? " · marge " + da(x.marge) : ""}${x.jours_restants != null ? ` · <span class="${x.jours_restants < 14 ? "rouge" : ""}">stock ≈ ${esc(x.jours_restants)} j</span>` : ""}</div></div>
+    <div class="ligne-d">${argent ? `<b>${da(x.ca)}</b>` : `<b>${rqU(x.qte, x.unite)}</b>`}</div></div>`;
+  const vues = [["modeles", "Par tissu"], ["articles", "Par numéro"]].concat(argent ? [["dormants", "Stock qui dort"]] : []);
+  return rPuces([["7", "7 jours"], ["30", "30 jours"], ["90", "3 mois"], ["365", "1 an"]], RA.jours, "data-rajours") + rPuces(vues, RA.vue, "data-ravue")
+    + (RA.vue === "modeles" ? (P.modeles || []).map((x, i) => ligne(x, i + 1, true)).join("") || `<p class="s">Pas de ventes sur cette période.</p>`
+      : RA.vue === "articles" ? (P.articles || []).map((x, i) => ligne(x, i + 1, false)).join("") || `<p class="s">Pas de ventes sur cette période.</p>`
+      : `<p><b>${da(P.dormants_valeur)}</b> immobilisés au prix d'achat · ${esc(P.dormants_nb)} tissus sans vente depuis 60 jours.</p>${(P.dormants || []).map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(rArt(x))}</b><div class="s">${esc(nb(x.boutique))} · ${x.derniere ? "dernière vente " + esc(new Date(x.derniere).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })) : "jamais vendu"}</div></div><div class="ligne-d"><b>${rqU(x.stock, x.unite)}</b><div class="s">${da(x.valeur)}</div></div></div>`).join("")}`);
+}
+function rFenetre(titre, html, apres) {
+  $("#modal").innerHTML = `<div class="modal"><div class="boite" style="max-height:88vh;overflow:auto"><h2>${esc(titre)}</h2>${html}<div class="duo"><button type="button" id="m-x">Fermer</button></div></div></div>`;
+  $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
+  if (apres) apres();
+}
+async function rOuvrir(quoi) {
+  try {
+    if (quoi === "rupture") { const L = await app("rupture", {});
+      rFenetre("Bientôt en rupture · " + L.length, `<p class="s">Tissus qui se vendent (au moins 2 tickets en 60 jours) et dont le stock couvre moins de 2 semaines de ventes.</p>` + rupListe(L, true),
+        () => document.querySelectorAll("[data-rafam]").forEach((b) => b.onclick = () => { RA.famille = b.dataset.rafam; rOuvrir("rupture"); })); }
+    else if (quoi === "meilleurs") { const P = await app("produits", { jours: RA.jours });
+      rFenetre("Tissus qui se vendent le plus", `<p class="s">Chiffre ${da(P.total_ca)} sur la période.</p>` + rMeilleurs(P, true), () => {
+        document.querySelectorAll("[data-rajours]").forEach((b) => b.onclick = () => { RA.jours = Number(b.dataset.rajours); rOuvrir("meilleurs"); });
+        document.querySelectorAll("[data-ravue]").forEach((b) => b.onclick = () => { RA.vue = b.dataset.ravue; rOuvrir("meilleurs"); }); }); }
+    else if (quoi === "semaine") {
+      if (!RA.lundi) { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); RA.lundi = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+      const S = await app("semaine", { lundi: RA.lundi }), B = (S.boutiques || []).filter((b) => b.code !== "atelier" || Number(b.stock_val));
+      const dim = new Date(RA.lundi + "T12:00:00"); dim.setDate(dim.getDate() + 6);
+      const L = (k, t, rouge) => `<div class="ligne"><div class="ligne-g">${t}<div class="s">${B.map((b) => esc(nb(b.code)) + " " + da(b[k])).join(" · ")}</div></div><div class="ligne-d"><b class="${rouge && B.reduce((s, b) => s + Number(b[k]), 0) < 0 ? "rouge" : ""}">${da(B.reduce((s, b) => s + Number(b[k] || 0), 0))}</b></div></div>`;
+      rFenetre("Stock de la semaine", `<div class="duo" style="margin:0 0 8px"><button type="button" id="ra-av">◀</button><div style="flex:3;text-align:center;align-self:center"><b>${esc(jourFr(RA.lundi))} → ${esc(dim.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))}</b></div><button type="button" id="ra-ap"${dim >= new Date() ? " disabled" : ""}>▶</button></div>
+        <p class="s">Au prix d'achat.</p>${L("entrees", "Entrées (arrivages, transferts reçus)")}${L("ventes", "Vendu")}${L("sorties", "Autres sorties (transferts, atelier, commandes)")}${L("ecart", "Écarts aux comptages", true)}${L("stock_val", "Valeur du stock aujourd'hui")}
+        ${B.some((b) => Number(b.stock_neg)) ? `<p class="s rouge">${B.map((b) => Number(b.stock_neg) ? esc(nb(b.code)) + " : " + b.stock_neg + " tissu(s) en stock négatif" : "").filter(Boolean).join(" · ")} — à recompter.</p>` : ""}
+        ${(S.ecarts || []).length ? `<div class="tag" style="margin-top:12px">Écarts de comptage</div>` + S.ecarts.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(rArt(x))}</b><div class="s">${esc(nb(x.boutique))} · compté par ${esc(x.par || "?")}</div></div><div class="ligne-d"><b class="${Number(x.qte) < 0 ? "rouge" : "vert"}">${Number(x.qte) > 0 ? "+" : ""}${rqU(x.qte, x.unite)}</b><div class="s">${da(x.valeur)}</div></div></div>`).join("") : `<p class="s">Aucune correction de comptage cette semaine.</p>`}`, () => {
+        $("#ra-av").onclick = () => { const d = new Date(RA.lundi + "T12:00:00"); d.setDate(d.getDate() - 7); RA.lundi = d.toISOString().slice(0, 10); rOuvrir("semaine"); };
+        $("#ra-ap").onclick = () => { const d = new Date(RA.lundi + "T12:00:00"); d.setDate(d.getDate() + 7); RA.lundi = d.toISOString().slice(0, 10); rOuvrir("semaine"); }; });
+    }
+  } catch (e) { dire(e); }
+}
+async function carteReassort() {
+  const z = $("#st-reassort"); if (!z) return;
+  try { const L = await app("rupture", {});
+    z.innerHTML = `<div class="tag">Bientôt en rupture · ${L.length}</div>${rupListe(L.slice(0, 6), false)}
+      <div class="duo" style="flex-wrap:wrap"><button type="button" data-raouvrir="rupture">Tout voir</button><button type="button" data-raouvrir="meilleurs">Meilleurs tissus</button><button type="button" data-raouvrir="semaine">Stock de la semaine</button></div>`;
+    z.querySelectorAll("[data-raouvrir]").forEach((b) => b.onclick = () => rOuvrir(b.dataset.raouvrir));
+  } catch (_) { z.innerHTML = `<div class="tag">Réassort</div><p class="s">Indisponible.</p>`; }
+}
+/* Appli de Mohammed : quantités et vitesse de vente, sans aucun montant */
+async function vReassort() {
+  const R = await app("reassort", { jours: RA.jours });
+  $("#t-titre").textContent = "Réassort"; $("#t-sous").textContent = "Ce qui manque et ce qui se vend";
+  if (RA.vue === "dormants") RA.vue = "modeles";
+  $("#v-reassort").innerHTML = `<div class="carte"><div class="tag">Bientôt en rupture · ${(R.rupture || []).length}</div><p class="s">Tissus qui se vendent et dont il reste moins de 2 semaines de stock.</p>${rupListe(R.rupture || [], true)}</div>
+    <div class="carte"><div class="tag">Tissus qui se vendent le plus</div>${rMeilleurs(R, false)}</div>`;
+  document.querySelectorAll("#v-reassort [data-rafam]").forEach((b) => b.onclick = () => { RA.famille = b.dataset.rafam; rafraichir(); });
+  document.querySelectorAll("#v-reassort [data-rajours]").forEach((b) => b.onclick = () => { RA.jours = Number(b.dataset.rajours); rafraichir(); });
+  document.querySelectorAll("#v-reassort [data-ravue]").forEach((b) => b.onclick = () => { RA.vue = b.dataset.ravue; rafraichir(); });
 }
 
 /* ---------------------------------------------------------------- menu « Plus » */
