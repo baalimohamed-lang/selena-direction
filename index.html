@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-13-0420";
+  const ici = "12-13-0535";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1244,6 +1244,9 @@ async function vRentab(onglets) {
     <div class="carte">${vide ? `<p><b>Aucune dépense notée pour cette période.</b> Le résultat est donc trop beau : notez le loyer, les salaires, l'électricité… de chaque boutique (Trésorerie → Dépense → Selena → la boutique, « Déjà payé avant » pour les anciennes).</p>` : ""}
       <p class="s">Ne compte pas : les dépenses de la maison, les achats de marchandise et paiements fournisseurs (déjà comptés dans le prix d'achat du tissu vendu), ta poche. Plus il y a de codes d'achat remplis, plus le chiffre est juste.</p></div>`;
 }
+ACTIONS.sprixtous = async (b) => { const c = b.dataset.c === "1";
+  if (!confirm(c ? "Cacher le prix de tous les produits du site ? Ils afficheront « Prix sur demande ». Vous choisirez ensuite ceux à montrer." : "Montrer le prix de tous les produits du site ?")) return;
+  try { await app("site_prix_tous", { cache: c }); rafraichir(); } catch (e) { dire(e); } };
 ACTIONS.perR = (b) => { periodeR = b.dataset.p; vRentab_relance(); };
 function vRentab_relance() { vBilan(); }
 ACTIONS.sousbilan = (b) => { if (bilanSale && !confirm("Des montants ne sont pas enregistrés. Quitter quand même ?")) return; bilanSale = false; sousBilan = b.dataset.s; vBilan(); };
@@ -2092,11 +2095,13 @@ async function vSite() {
     const vis = P.filter((p) => p.visible).length;
     z.innerHTML = tete + `<div class="carte"><div class="tag">${vis} produit${vis > 1 ? "s" : ""} en ligne sur ${P.length}</div>
       <p class="s">Choisissez les tissus à vendre en ligne (60 au plus). Les couleurs, le prix et la disponibilité viennent de Navette. Le métrage exact n'est jamais montré au public, seulement « disponible » ou « derniers mètres ».</p>
-      <div class="duo"><button type="button" class="p" data-action="sajout">＋ Ajouter depuis Navette</button></div></div>` +
+      <div class="duo"><button type="button" class="p" data-action="sajout">＋ Ajouter depuis Navette</button></div>
+      <p class="s" style="margin-top:10px"><b>Prix sur demande :</b> ${P.filter((p) => p.prix_cache).length} produit(s) cachent leur prix aux visiteurs (« Prix sur demande » + bouton WhatsApp). Les comptes pro connectés voient toujours leur prix, et un produit en promotion montre toujours le sien.</p>
+      <div class="duo"><button type="button" data-action="sprixtous" data-c="1">Cacher tous les prix</button><button type="button" data-action="sprixtous" data-c="0">Montrer tous les prix</button></div></div>` +
       ["tissus", "haute-couture", "accessoires", "parfums"].map((cat) => { const L = P.filter((p) => p.categorie === cat); return L.length ? `<div class="carte"><div class="tag">${{ tissus: "Tissus", "haute-couture": "Haute couture", accessoires: "Accessoires", parfums: "Parfums" }[cat]}</div>
         ${L.map((p) => `<div class="ligne"><div class="ligne-g"><b>${esc(p.titre)}</b><div class="s">${esc(p.sous_categorie || "")} · ${p.variantes.length} couleur${p.variantes.length > 1 ? "s" : ""} · ${p.photos.length} photo${p.photos.length > 1 ? "s" : ""}</div>
           <div class="s">${daN(p.prix)}${p.unite === "m" ? " / m" : ""}${p.prix_pro ? " · pro " + da(p.prix_pro) + (p.qmin_pro ? " (min " + p.qmin_pro + ")" : "") : ""} · stock ${esc((p.stocks || []).reduce((s, x) => s + Number(x || 0), 0).toLocaleString("fr-FR"))} ${p.unite === "m" ? "m" : "p."}</div>
-          <div class="s">${p.visible ? '<b class="vert">en ligne</b>' : "<b>caché</b>"}</div></div>
+          <div class="s">${p.visible ? '<b class="vert">en ligne</b>' : "<b>caché</b>"}${p.prix_cache ? " · prix sur demande" : " · <b>prix affiché</b>"}</div></div>
           <div class="ligne-d"><button type="button" class="petit" data-action="sprod" data-id="${p.id}">Modifier</button></div></div>`).join("")}</div>` : ""; }).join("");
   } else if (sousSite === "comptes") {
     const C = SITE.comptes = await app("site_comptes", {});
@@ -2183,6 +2188,7 @@ Object.assign(ACTIONS, {
       <label>Quantité minimum pour les boutiques</label><input id="m-qm" inputmode="decimal" value="${p.qmin_pro ?? ""}" placeholder="Ex. 10">
       <label>Description (facultatif)</label><textarea id="m-desc" rows="3" style="width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px">${esc(p.description || "")}</textarea>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-rec" style="width:auto;min-height:0"${p.paiement_reception ? " checked" : ""}> Réservation avec paiement à la réception (coupons)</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-pxc" style="width:auto;min-height:0"${p.prix_cache ? "" : " checked"}> Montrer le prix sur le site (sinon « Prix sur demande »)</label>
       <label>Ordre d'affichage</label><input id="m-ord" inputmode="numeric" value="${p.ordre}">
       <div class="tag" style="margin-top:14px">Couleurs (de Navette)</div>
       ${p.variantes.map((v, i) => `<div class="s">${esc(v.couleur)} · stock ${esc(String((p.stocks || [])[i] ?? 0).replace(".", ","))}</div>`).join("")}
@@ -2191,7 +2197,7 @@ Object.assign(ACTIONS, {
       <button type="button" class="non petit" id="m-sup" style="margin-top:14px;width:100%">Retirer ce produit du site</button>`,
       async () => { await app("site_produit_ecrire", { id: p.id, visible: $("#m-vis").checked, titre: $("#m-tit").value.trim(), titre_ar: $("#m-tar").value.trim(), categorie: $("#m-cat").value, sous_categorie: $("#m-sous").value.trim(),
         unite: $("#m-un").value, prix: String(nombre($("#m-px").value) || ""), prix_pro: String(nombre($("#m-pp").value) || ""), qmin_pro: String(nombre($("#m-qm").value) || ""), description: $("#m-desc").value.trim(),
-        paiement_reception: $("#m-rec").checked, ordre: $("#m-ord").value }); });
+        paiement_reception: $("#m-rec").checked, prix_cache: !$("#m-pxc").checked, ordre: $("#m-ord").value }); });
     $("#m-cat").value = p.categorie; $("#m-un").value = p.unite;
     const photos = async () => { $("#m-photos").innerHTML = p.photos.map((id) => `<div style="position:relative"><img data-ph="${id}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line)"><button type="button" class="petit non" data-phx="${id}" style="position:absolute;top:4px;right:4px;min-height:26px;padding:0 8px">✕</button></div>`).join("") || `<p class="s">Aucune photo.</p>`;
       $("#m-photos").querySelectorAll("[data-ph]").forEach(async (im) => { try { const r = await app("site_photo", { id: Number(im.dataset.ph) }); im.src = r.url ? (/^https?:/.test(r.url) ? r.url : LIEN_SITE + r.url) : "data:" + r.mime + ";base64," + r.data; } catch (_) {} });
