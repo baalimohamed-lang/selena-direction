@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-13-0535";
+  const ici = "12-13-0545";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2103,6 +2103,13 @@ async function vSite() {
           <div class="s">${daN(p.prix)}${p.unite === "m" ? " / m" : ""}${p.prix_pro ? " · pro " + da(p.prix_pro) + (p.qmin_pro ? " (min " + p.qmin_pro + ")" : "") : ""} · stock ${esc((p.stocks || []).reduce((s, x) => s + Number(x || 0), 0).toLocaleString("fr-FR"))} ${p.unite === "m" ? "m" : "p."}</div>
           <div class="s">${p.visible ? '<b class="vert">en ligne</b>' : "<b>caché</b>"}${p.prix_cache ? " · prix sur demande" : " · <b>prix affiché</b>"}</div></div>
           <div class="ligne-d"><button type="button" class="petit" data-action="sprod" data-id="${p.id}">Modifier</button></div></div>`).join("")}</div>` : ""; }).join("");
+    z.insertAdjacentHTML("beforeend", `<details class="carte" id="s-negos"><summary class="tag" style="cursor:pointer">Prix proposés par les clientes</summary><p class="s">Chargement…</p></details>`);
+    try { const N = await app("site_offres", {}); const acc = N.filter((x) => x.accepte).length;
+      $("#s-negos").innerHTML = `<summary class="tag" style="cursor:pointer">Prix proposés par les clientes · ${N.length} (${acc} acceptés)</summary>
+        <p class="s">Réponse automatique : acceptée si l'offre atteint le prix plancher de Navette (jamais montré à la cliente), valable 24 h. 3 essais par tissu et par jour.</p>` +
+        (N.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(x.titre)}</b>${x.couleur && x.couleur !== "Unique" ? " · " + esc(x.couleur) : ""}<div class="s">${esc(new Date(x.le).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${esc(x.tel)} · affiché ${da(x.prix_affiche)}${x.commande ? " · commandé " + esc(x.commande) : ""}</div></div>
+          <div class="ligne-d"><b class="${x.accepte ? "vert" : "rouge"}">${da(x.prix_offert)}</b><div class="s">${x.accepte ? "acceptée" : "refusée"}</div></div></div>`).join("") || `<p class="s">Aucune offre pour l'instant.</p>`);
+    } catch (_) {}
   } else if (sousSite === "comptes") {
     const C = SITE.comptes = await app("site_comptes", {});
     z.innerHTML = tete + `<div class="carte"><div class="tag">Espace professionnel</div><p class="s">Créez le compte, puis envoyez le lien sur WhatsApp : la personne choisit son propre code à 6 chiffres et se connecte ensuite avec son numéro de téléphone.</p>
