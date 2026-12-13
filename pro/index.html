@@ -369,7 +369,7 @@ async function stRupture() {
   const L = await app("rupture");
   const fams = [...new Set(L.map((x) => x.fam || "Autre"))].sort();
   const V = RUPT_FAM ? L.filter((x) => (x.fam || "Autre") === RUPT_FAM) : L;
-  $("#s-z").innerHTML = `<div class="bandeau">Articles qui se vendent (au moins 2 tickets en 60 jours) et dont le stock couvre moins de 2 semaines de ventes, ou sous le minimum fixé sur la caisse.</div>
+  $("#s-z").innerHTML = `<div class="bandeau">Articles qui se vendent (au moins 2 tickets en 60 jours) et dont le stock couvre moins de 2 semaines de ventes.</div>
     ${fams.length > 1 ? puces([["", "Tout"], ...fams.map((f) => [f, f])], RUPT_FAM, "data-rf") : ""}
     <div class="carte"><div class="tag"><span>${V.length} article${V.length > 1 ? "s" : ""}</span><span>à recommander</span></div>
     ${V.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(art(x))}</b><div class="s">${BQ.length > 1 ? esc(nomBq(x.boutique)) + " · " : ""}vendu ${esc(qte(x.vendu60, x.unite))} en 60 jours (${esc(x.tickets)} tickets)</div></div>
