@@ -422,8 +422,29 @@ async function vEquipe() {
           <div class="ligne-d"><button type="button" class="btn petit" data-ccode="${esc(b.code)}|${esc(x.id)}|${esc(x.nom)}">Nouveau code</button> <button type="button" class="btn petit non" data-cret="${esc(b.code)}|${esc(x.id)}|${esc(x.nom)}">Retirer</button></div></div>`).join("") || (P ? `<p class="s">Aucune vendeuse.</p>` : "")}
         ${A.map((x) => `<div class="ligne"><div class="ligne-g">${esc(x.nom || "")}<div class="s">${esc(TYP[x.type] || x.type)} en cours d'envoi au PC…</div></div><div class="ligne-d"><button type="button" class="btn petit" data-cann="${esc(x.id)}">Annuler</button></div></div>`).join("")}</div>`; }).join("")}
     <div class="duo"><button type="button" class="p" id="e-nouv">＋ Nouvelle vendeuse</button></div>
-    <p class="s">Le PC de la boutique applique le changement en une minute environ (il doit être allumé et connecté).</p></div>`;
+    <p class="s">Le PC de la boutique applique le changement en une minute environ (il doit être allumé et connecté).</p></div>
+    <div class="carte"><div class="tag">Code de facturation</div>
+      <p class="s">Sur la caisse, les factures, proformas et bons de livraison sont réservés au patron. Pour qu'une vendeuse en fasse, donnez-lui un code : il marche seulement pendant la durée choisie.</p>
+      <div id="f-liste"><p class="s">Chargement…</p></div>
+      <div class="duo"><button type="button" class="p" id="f-nouv">＋ Donner un code</button></div></div>`;
   $("#e-nouv").onclick = nouvelleVendeuse;
+  chargerFactu();
+  $("#f-nouv").onclick = () => {
+    fenetre(`<h2>Code de facturation</h2>
+      <label>Boutique</label><select id="m-fb">${BQ.length > 1 ? `<option value="">Toutes</option>` : ""}${BQ.map((b) => `<option value="${esc(b.code)}">${esc(b.nom)}</option>`).join("")}</select>
+      <label>Valable</label><select id="m-fh"><option value="1">1 heure</option><option value="4" selected>4 heures</option><option value="10">Jusqu'à ce soir (10 h)</option><option value="72">3 jours</option><option value="168">7 jours</option></select>
+      <label>Pour qui / pourquoi (facultatif)</label><input type="text" id="m-fn">
+      <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Créer le code</button></div>`);
+    $("#m-x").onclick = fermer;
+    $("#m-ok").onclick = async () => { try {
+      const r = await app("factu_code", { boutique: $("#m-fb").value, heures: Number($("#m-fh").value), note: $("#m-fn").value });
+      const jusqua = new Date(r.expire).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" });
+      const msg = `Code de facturation Navette Pro : ${r.code}\nOnglet « Factures » sur la caisse, tapez ce code. Valable jusqu'à ${jusqua}.`;
+      fenetre(`<h2>Code de facturation</h2><div class="code-grand">${esc(r.code)}</div><p class="s">${r.boutique ? esc(nomBq(r.boutique)) : "Toutes les boutiques"} · valable jusqu'à ${esc(jusqua)}. Le PC le reçoit en une minute environ (il doit être connecté).</p>
+        <div class="duo"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Envoyer par WhatsApp</a><button type="button" class="p" id="m-x">Terminé</button></div>`);
+      $("#m-x").onclick = () => { fermer(); chargerFactu(); };
+    } catch (e) { dire(e); } };
+  };
   document.querySelectorAll("[data-ccode]").forEach((b) => b.onclick = async () => { const [bq, id, nom] = b.dataset.ccode.split("|");
     if (!confirm(`Donner un nouveau code d'activation à ${nom} ? Son code actuel ne marchera plus.`)) return;
     try { codeVendeuse(nom, await app("compte_code", { boutique: bq, local_id: Number(id), nom }), "voici ton nouveau code"); } catch (e) { dire(e); } });
@@ -431,6 +452,15 @@ async function vEquipe() {
     if (!confirm(`Retirer le compte de ${nom} (${nomBq(bq)}) ? Elle ne pourra plus se connecter. Ses ventes restent dans l'historique.`)) return;
     try { await app("compte_retirer", { boutique: bq, local_id: Number(id), nom }); montrer("gestion"); } catch (e) { dire(e); } });
   document.querySelectorAll("[data-cann]").forEach((b) => b.onclick = async () => { try { await app("compte_annuler", { id: Number(b.dataset.cann) }); montrer("gestion"); } catch (e) { dire(e); } });
+}
+async function chargerFactu() {
+  const z = $("#f-liste"); if (!z) return;
+  try { const L = await app("factu_codes_liste");
+    z.innerHTML = L.map((c) => `<div class="ligne"><div class="ligne-g">Code actif · ${c.boutique ? esc(nomBq(c.boutique)) : "toutes les boutiques"}<div class="s">jusqu'à ${esc(new Date(c.expire).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" }))}${c.note ? " · " + esc(c.note) : ""}</div></div>
+      <div class="ligne-d"><button type="button" class="btn petit non" data-fstop="${c.id}">Arrêter</button></div></div>`).join("") || `<p class="s">Aucun code en cours.</p>`;
+    z.querySelectorAll("[data-fstop]").forEach((b) => b.onclick = async () => { if (!confirm("Arrêter ce code ?")) return;
+      try { await app("factu_code_annuler", { id: Number(b.dataset.fstop) }); chargerFactu(); } catch (e) { dire(e); } });
+  } catch (_) { z.innerHTML = `<p class="s">Indisponible.</p>`; }
 }
 function nouvelleVendeuse() {
   fenetre(`<h2>Nouvelle vendeuse</h2><label>Prénom</label><input type="text" id="m-nom" maxlength="40" placeholder="Ex. Yasmine">

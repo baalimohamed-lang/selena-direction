@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-13-0310";
+  const ici = "12-13-0400";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1928,6 +1928,9 @@ async function vEquipe() {
       <div class="duo"><button type="button" class="ok" data-dem="acceptee|${esc(d.ref)}">Accepter</button><button type="button" class="non" data-dem="refusee|${esc(d.ref)}">Refuser</button></div></div>`).join("")}</div>` : ""}
     <div class="carte"><div class="tag">Comptes des vendeuses (Navette)</div><div id="eq-comptes"><p class="s">Chargement…</p></div>
       <div class="duo"><button type="button" class="p" data-action="cnouv">＋ Nouvelle vendeuse</button></div></div>
+    <div class="carte"><div class="tag">Code de facturation (Navette)</div><p class="s">La facturation sur la caisse est réservée à la direction. Pour qu'une vendeuse fasse une facture, une proforma ou un bon de livraison, donnez-lui un code : il marche seulement pendant la durée choisie.</p>
+      <div id="eq-factu"><p class="s">Chargement…</p></div>
+      <div class="duo"><button type="button" class="p" data-action="factunew">＋ Donner un code</button></div></div>
     <div class="carte"><div class="tag">Où chaque vendeuse vend le mieux</div><div id="eq-ov"><p class="s">Calcul…</p></div></div>
     <div class="carte"><div class="tag">Programme et pointages · semaine du ${esc(jc(SEMAINE))}</div>
       <div class="duo" style="margin-top:4px"><button type="button" id="eq-prec">◀ Avant</button><button type="button" id="eq-suiv">Après ▶</button></div>
@@ -1955,7 +1958,7 @@ async function vEquipe() {
     try { const r = await app("photo_pointage", { boutique: bq, id }); if (!r || !r.image) return dire(new Error("Photo introuvable."));
       $("#modal").innerHTML = `<div class="modal"><div class="boite"><img class="photo" alt="Photo du pointage" src="data:image/jpeg;base64,${r.image}"><div class="duo"><button type="button" id="m-x">Fermer</button></div></div></div>`;
       $("#m-x").onclick = () => { $("#modal").innerHTML = ""; }; } catch (e) { dire(e); } });
-  chargerComptes();
+  chargerComptes(); chargerFactu();
   try {
     const cour = aujourdhui().slice(0, 7), OV = await app("vendeuses_par_boutique", { du: moisPlus(cour, -2) + "-01", au: aujourdhui() });
     $("#eq-ov").innerHTML = `<p class="s">3 derniers mois · chiffre par jour de présence</p>` + ((OV && OV.vendeuses) || []).map((x) => { const bs = x.boutiques || [], mx = Math.max(1, ...bs.map((b) => Number(b.par_jour) || 0));
@@ -2272,6 +2275,29 @@ const montrerCodeCompte = (nom, r, quoi) => {
   $("#m-cp").onclick = async () => { try { await navigator.clipboard.writeText(msg); $("#m-cp").textContent = "Copié ✓"; } catch (_) { $("#m-cp").textContent = "Copie impossible"; } };
   $("#m-x").onclick = () => { $("#modal").innerHTML = ""; chargerComptes(); };
 };
+async function chargerFactu() {
+  const z = $("#eq-factu"); if (!z) return;
+  try { const L = await app("factu_codes_liste", {});
+    z.innerHTML = L.length ? L.map((c) => `<div class="ligne"><div class="ligne-g">Code actif · ${c.boutique ? esc(nb(c.boutique)) : "les deux boutiques"}<div class="s">jusqu'à ${esc(new Date(c.expire).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" }))}${c.note ? " · " + esc(c.note) : ""}</div></div>
+      <div class="ligne-d"><button type="button" class="petit non" data-action="factustop" data-id="${c.id}">Arrêter</button></div></div>`).join("") : `<p class="s">Aucun code en cours.</p>`;
+  } catch (_) { z.innerHTML = `<p class="s">Indisponible.</p>`; }
+}
+Object.assign(ACTIONS, {
+  factunew: () => { fenetre("Code de facturation", `
+      <label>Boutique</label><select id="m-fb"><option value="rouiba">Rouiba</option><option value="lyre">Alger (Rue de la Lyre)</option><option value="">Les deux</option></select>
+      <label>Valable</label><select id="m-fh"><option value="1">1 heure</option><option value="4" selected>4 heures</option><option value="10">Jusqu'à ce soir (10 h)</option><option value="72">3 jours</option><option value="168">7 jours</option></select>
+      <label>Pour qui / pourquoi (facultatif)</label><input id="m-fn" placeholder="Ex. Sanaa, facture de la couturière">`, async () => {
+      const r = await app("factu_code", { boutique: $("#m-fb").value, heures: Number($("#m-fh").value), note: $("#m-fn").value });
+      const msg = `Code de facturation Navette : ${r.code}\nOnglet « Factures » sur la caisse, tapez ce code. Valable jusqu'à ${new Date(r.expire).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}.`;
+      setTimeout(() => { $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Code de facturation</h2>
+        <div class="grand" style="letter-spacing:6px;text-align:center;margin:14px 0">${esc(r.code)}</div>
+        <p class="s">${r.boutique ? esc(nb(r.boutique)) : "Les deux boutiques"} · valable jusqu'à ${esc(new Date(r.expire).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" }))}. Le PC le reçoit en une minute environ (il doit être connecté).</p>
+        <div class="duo"><a class="p" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Envoyer par WhatsApp</a><button type="button" id="m-x">Terminé</button></div></div></div>`;
+        $("#m-x").onclick = () => { $("#modal").innerHTML = ""; chargerFactu(); }; }, 50);
+    }, "Créer le code"); },
+  factustop: async (b) => { if (!confirm("Arrêter ce code ? Il ne marchera plus pour ouvrir la facturation.")) return;
+    try { await app("factu_code_annuler", { id: Number(b.dataset.id) }); chargerFactu(); } catch (e) { dire(e); } },
+});
 Object.assign(ACTIONS, {
   cnouv: () => { let r = null, nom = "";
     fenetre("Nouvelle vendeuse", `<label>Prénom</label><input id="m-nom" required placeholder="Ex. Yasmine" maxlength="40">
