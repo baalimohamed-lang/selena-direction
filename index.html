@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-13-0400";
+  const ici = "12-13-0415";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -397,12 +397,13 @@ async function vPro() {
     ${NP.length ? NP.map((c, i) => { const fin = c.etat === "essai" ? c.essai_fin : c.paye_jusqua; const echu = fin && fin < auj;
       return `<div class="carte"><div class="tag" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c.commerce)}</span>
         <span class="${c.etat === "suspendu" || echu ? "rouge" : "s"}">${esc(NP_ETAT[c.etat] || c.etat)}${fin ? " · jusqu'au " + dateFr(fin) : ""}${echu ? " (échu)" : ""}</span></div>
-        <div class="s">${esc([c.contact, c.telephone, c.ville].filter(Boolean).join(" · "))} · formule ${esc(c.formule)} · ${esc(c.ventes_30j)} vente(s) sur 30 jours</div>
+        <div class="s">${esc([c.contact, c.telephone, c.ville].filter(Boolean).join(" · "))} · formule ${esc(c.formule)} · ${esc(c.caisses || 1)} caisse${(c.caisses || 1) > 1 ? "s" : ""} par boutique · ${esc(c.ventes_30j)} vente(s) sur 30 jours</div>
         ${(c.boutiques || []).map((b) => `<div class="ligne"><div class="ligne-g"><b>${esc(b.nom)}</b><div class="s">${b.installe ? "PC installé" : "pas encore installé"} · ${b.synchro ? "dernier envoi " + esc(new Date(b.synchro).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })) : "aucun envoi"}</div></div>
           <button type="button" class="petit-btn" data-action="npinst" data-i="${i}" data-b="${esc(b.code)}">Code d'installation</button></div>`).join("")}
         <div class="duo" style="margin-top:10px;flex-wrap:wrap"><button type="button" class="p" data-action="nppaye" data-i="${i}">Paiement reçu</button>
           <button type="button" data-action="npsusp" data-i="${i}">${c.etat === "suspendu" ? "Réactiver" : "Suspendre"}</button>
-          <button type="button" data-action="npdir" data-i="${i}">Code du patron</button></div></div>`; }).join("")
+          <button type="button" data-action="npdir" data-i="${i}">Code du patron</button>
+          <button type="button" data-action="npcaisses" data-i="${i}">Caisses</button></div></div>`; }).join("")
       : `<p class="vide">Aucun client pour l'instant. « Nouveau client » crée son espace, ses codes d'installation et son mois d'essai gratuit.</p>`}`;
 }
 function npCodes(titre, lignes, note) {
@@ -2347,6 +2348,10 @@ Object.assign(ACTIONS, {
   npinst: async (b) => { const c = NP[+b.dataset.i]; const bq = (c.boutiques || []).find((x) => x.code === b.dataset.b);
     if (!confirm(`Créer un nouveau code d'installation pour ${bq ? bq.nom : ""} ? L'ancien code non utilisé ne marchera plus.`)) return;
     try { const r = await app("np_code_installation", { org: c.org, boutique: b.dataset.b }); npCodes("Installation · " + (bq ? bq.nom : ""), [["Code d'installation", r.installation]], NP_NOTE_INST); } catch (e) { dire(e); } },
+  npcaisses: async (b) => { const c = NP[+b.dataset.i];
+    const r = prompt(`Nombre de caisses par boutique pour ${c.commerce} (1 à 20) :`, String(c.caisses || 1)); if (r === null) return;
+    const n = parseInt(r, 10); if (!(n >= 1 && n <= 20)) return dire(new Error("Nombre invalide."));
+    try { await app("np_etat", { org: c.org, caisses: n }); vPro(); } catch (e) { dire(e); } },
   npdir: async (b) => { const c = NP[+b.dataset.i];
     if (!confirm(`Nouveau code d'activation pour le patron de ${c.commerce} ?`)) return;
     try { const r = await app("np_code_direction", { org: c.org, nom: c.contact || "Direction" }); npCodes("Patron · " + c.commerce, [["Sur les PC (caisse)", r.activation_direction], ["Appli patron sur téléphone", r.activation_appli]], NP_NOTE_DIR); } catch (e) { dire(e); } },
