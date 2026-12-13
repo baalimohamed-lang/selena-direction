@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-13-0545";
+  const ici = "12-13-0640";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1244,6 +1244,24 @@ async function vRentab(onglets) {
     <div class="carte">${vide ? `<p><b>Aucune dépense notée pour cette période.</b> Le résultat est donc trop beau : notez le loyer, les salaires, l'électricité… de chaque boutique (Trésorerie → Dépense → Selena → la boutique, « Déjà payé avant » pour les anciennes).</p>` : ""}
       <p class="s">Ne compte pas : les dépenses de la maison, les achats de marchandise et paiements fournisseurs (déjà comptés dans le prix d'achat du tissu vendu), ta poche. Plus il y a de codes d'achat remplis, plus le chiffre est juste.</p></div>`;
 }
+/* Vidéo du site : adresse d'envoi signée (fonction site-media), puis envoi direct du téléphone au stockage public. */
+async function envoyerVideo(pid, f) {
+  if (f.size > 50 * 1024 * 1024) throw new Error("Vidéo trop lourde (50 Mo au plus). Coupez-la à 30 secondes environ.");
+  const type = /quicktime|mov/i.test(f.type || f.name) ? "video/quicktime" : /webm/i.test(f.type || f.name) ? "video/webm" : "video/mp4";
+  const r = await fetch(URL_BASE + "/functions/v1/site-media", { method: "POST", headers: { "Content-Type": "application/json", apikey: CLE }, body: JSON.stringify({ jeton: JETON, produit: pid, type }) });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.erreur || "Envoi impossible.");
+  const up = await fetch(d.envoi, { method: "PUT", headers: { "Content-Type": type }, body: f });
+  if (!up.ok) throw new Error("La vidéo n'est pas partie (" + up.status + "). Réessayez avec le WiFi.");
+  const l = await app("site_video_lier", { produit: pid, url: d.url, mime: type });
+  return { id: l.id, url: d.url };
+}
+ACTIONS.screation = () => { fenSite("Nouvelle création haute couture", `<label>Nom de la création</label><input id="m-ct" placeholder="Ex. Karakou velours bordeaux">
+    <label>Type</label><select id="m-cs"><option>Robe de mariée</option><option>Robe de soirée</option><option>Karakou</option><option>Caftan</option><option>Blouza</option><option>Badroun</option><option>Autre</option></select>
+    <p class="s">Sur mesure, sans prix ni stock : sur le site, la cliente prend rendez-vous ou écrit sur WhatsApp.</p>`, async () => {
+    const t = $("#m-ct").value.trim(); if (t.length < 2) throw new Error("Nom trop court.");
+    const r = await app("site_produit_ecrire", { titre: t, categorie: "haute-couture", sous_categorie: $("#m-cs").value, unite: "piece", prix: "", variantes: [{ couleur: "Unique", refs: [] }], visible: false });
+    setTimeout(async () => { sousSite = "produits"; await rafraichir(); ACTIONS.sprod({ dataset: { id: String(r.id) } }); }, 50);
+  }, "Créer"); };
 ACTIONS.sprixtous = async (b) => { const c = b.dataset.c === "1";
   if (!confirm(c ? "Cacher le prix de tous les produits du site ? Ils afficheront « Prix sur demande ». Vous choisirez ensuite ceux à montrer." : "Montrer le prix de tous les produits du site ?")) return;
   try { await app("site_prix_tous", { cache: c }); rafraichir(); } catch (e) { dire(e); } };
@@ -2095,10 +2113,11 @@ async function vSite() {
     const vis = P.filter((p) => p.visible).length;
     z.innerHTML = tete + `<div class="carte"><div class="tag">${vis} produit${vis > 1 ? "s" : ""} en ligne sur ${P.length}</div>
       <p class="s">Choisissez les tissus à vendre en ligne (60 au plus). Les couleurs, le prix et la disponibilité viennent de Navette. Le métrage exact n'est jamais montré au public, seulement « disponible » ou « derniers mètres ».</p>
-      <div class="duo"><button type="button" class="p" data-action="sajout">＋ Ajouter depuis Navette</button></div>
+      <div class="duo"><button type="button" class="p" data-action="sajout">＋ Ajouter depuis Navette</button><button type="button" data-action="screation">＋ Création haute couture</button></div>
+      <p class="s">Tissus, accessoires, prêt-à-porter et parfums : créez d'abord l'article dans Navette (pour le stock), puis « Ajouter depuis Navette ». Les créations haute couture (sur mesure, sans stock) se créent ici directement.</p>
       <p class="s" style="margin-top:10px"><b>Prix sur demande :</b> ${P.filter((p) => p.prix_cache).length} produit(s) cachent leur prix aux visiteurs (« Prix sur demande » + bouton WhatsApp). Les comptes pro connectés voient toujours leur prix, et un produit en promotion montre toujours le sien.</p>
       <div class="duo"><button type="button" data-action="sprixtous" data-c="1">Cacher tous les prix</button><button type="button" data-action="sprixtous" data-c="0">Montrer tous les prix</button></div></div>` +
-      ["tissus", "haute-couture", "accessoires", "parfums"].map((cat) => { const L = P.filter((p) => p.categorie === cat); return L.length ? `<div class="carte"><div class="tag">${{ tissus: "Tissus", "haute-couture": "Haute couture", accessoires: "Accessoires", parfums: "Parfums" }[cat]}</div>
+      ["tissus", "haute-couture", "pret-a-porter", "accessoires", "parfums"].map((cat) => { const L = P.filter((p) => p.categorie === cat); return L.length ? `<div class="carte"><div class="tag">${{ tissus: "Tissus", "haute-couture": "Haute couture", "pret-a-porter": "Prêt-à-porter", accessoires: "Accessoires", parfums: "Parfums" }[cat]}</div>
         ${L.map((p) => `<div class="ligne"><div class="ligne-g"><b>${esc(p.titre)}</b><div class="s">${esc(p.sous_categorie || "")} · ${p.variantes.length} couleur${p.variantes.length > 1 ? "s" : ""} · ${p.photos.length} photo${p.photos.length > 1 ? "s" : ""}</div>
           <div class="s">${daN(p.prix)}${p.unite === "m" ? " / m" : ""}${p.prix_pro ? " · pro " + da(p.prix_pro) + (p.qmin_pro ? " (min " + p.qmin_pro + ")" : "") : ""} · stock ${esc((p.stocks || []).reduce((s, x) => s + Number(x || 0), 0).toLocaleString("fr-FR"))} ${p.unite === "m" ? "m" : "p."}</div>
           <div class="s">${p.visible ? '<b class="vert">en ligne</b>' : "<b>caché</b>"}${p.prix_cache ? " · prix sur demande" : " · <b>prix affiché</b>"}</div></div>
@@ -2167,7 +2186,7 @@ Object.assign(ACTIONS, {
     $("#m-cp").onclick = async () => { try { await navigator.clipboard.writeText(t); $("#m-cp").textContent = "Copié ✓"; } catch (_) { $("#m-cp").textContent = "Copie impossible"; } };
     $("#m-x").onclick = () => { $("#modal").innerHTML = ""; }; },
 
-  sajout: () => { fenSite("Ajouter depuis Navette", `<label>Chercher un tissu</label><input id="m-q" placeholder="Ex. tulle TRV, brocard, satin">
+  sajout: () => { fenSite("Ajouter depuis Navette", `<label>Chercher un article de Navette</label><input id="m-q" placeholder="Ex. tulle TRV, satin, broche, abaya, parfum…">
       <div id="m-res" style="max-height:52vh;overflow:auto;margin-top:8px"></div>`, async () => { throw new Error("Touchez un tissu dans la liste."); }, "—");
     $("#m-ok").style.display = "none"; let tmp;
     $("#m-q").oninput = () => { clearTimeout(tmp); tmp = setTimeout(async () => { const q = $("#m-q").value.trim(); if (q.length < 2) { $("#m-res").innerHTML = ""; return; }
@@ -2177,7 +2196,7 @@ Object.assign(ACTIONS, {
         $("#m-res").querySelectorAll("[data-ajg]").forEach((bt) => bt.onclick = async () => { const g = R[Number(bt.dataset.ajg)];
           const par = {}; g.refs.forEach((r) => { const k = (r.coul || "").trim() || "Unique"; const kk = k.charAt(0).toUpperCase() + k.slice(1); (par[kk] = par[kk] || []).push({ b: r.b, id: r.id }); });
           const variantes = Object.entries(par).map(([couleur, refs]) => ({ couleur, refs }));
-          const fam = (g.fam || "").toLowerCase(), cat = fam.startsWith("parf") ? "parfums" : fam.startsWith("tenue") ? "haute-couture" : fam.startsWith("acc") ? "accessoires" : "tissus";
+          const fam = (g.fam || "").toLowerCase(), cat = fam.startsWith("parf") ? "parfums" : fam.startsWith("tenue") ? "haute-couture" : fam.startsWith("pr") || fam.includes("porter") ? "pret-a-porter" : fam.startsWith("acc") ? "accessoires" : "tissus";
           const mot = g.des.split(" ")[0]; const sous = cat === "tissus" ? (fam.startsWith("coupon") ? "Coupons" : mot.charAt(0).toUpperCase() + mot.slice(1).toLowerCase()) : "";
           try { const r = await app("site_produit_ecrire", { titre: g.des, categorie: cat, sous_categorie: sous, unite: g.unite === "m" || cat === "tissus" && !fam.startsWith("coupon") ? "m" : "piece", prix: g.vente, variantes, visible: false, paiement_reception: fam.startsWith("coupon") });
             $("#modal").innerHTML = ""; sousSite = "produits"; await rafraichir(); ACTIONS.sprod({ dataset: { id: String(r.id) } }); } catch (e) { dire(e); } }); } catch (e) { dire(e); } }, 300); }; },
@@ -2187,7 +2206,7 @@ Object.assign(ACTIONS, {
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-vis" style="width:auto;min-height:0"${p.visible ? " checked" : ""}> En ligne sur le site</label>
       <label>Nom affiché</label><input id="m-tit" value="${esc(p.titre)}" required>
       <label>Nom en arabe (facultatif)</label><input id="m-tar" value="${esc(p.titre_ar || "")}" dir="rtl">
-      <label>Catégorie</label><select id="m-cat"><option value="tissus">Tissus</option><option value="haute-couture">Haute couture</option><option value="accessoires">Accessoires</option><option value="parfums">Parfums</option></select>
+      <label>Catégorie</label><select id="m-cat"><option value="tissus">Tissus</option><option value="haute-couture">Haute couture</option><option value="pret-a-porter">Prêt-à-porter</option><option value="accessoires">Accessoires</option><option value="parfums">Parfums</option></select>
       <label>Famille de tissu (filtre sur le site)</label><input id="m-sous" value="${esc(p.sous_categorie || "")}" placeholder="Ex. Tulle travaillé, Brocard, Satin">
       <label>Vendu</label><select id="m-un"><option value="m">au mètre</option><option value="piece">à la pièce</option></select>
       <label>Prix public (DA)</label><input id="m-px" inputmode="decimal" value="${p.prix ?? ""}">
@@ -2201,6 +2220,8 @@ Object.assign(ACTIONS, {
       ${p.variantes.map((v, i) => `<div class="s">${esc(v.couleur)} · stock ${esc(String((p.stocks || [])[i] ?? 0).replace(".", ","))}</div>`).join("")}
       <div class="tag" style="margin-top:14px">Photos</div><div id="m-photos" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
       <input type="file" id="m-ph" accept="image/*" multiple style="margin-top:8px">
+      <div class="tag" style="margin-top:14px">Vidéos</div><div id="m-vids"></div>
+      <input type="file" id="m-vd" accept="video/*" style="margin-top:8px"><p class="s">Une vidéo courte (30 secondes environ, 50 Mo au plus), filmée au téléphone.</p>
       <button type="button" class="non petit" id="m-sup" style="margin-top:14px;width:100%">Retirer ce produit du site</button>`,
       async () => { await app("site_produit_ecrire", { id: p.id, visible: $("#m-vis").checked, titre: $("#m-tit").value.trim(), titre_ar: $("#m-tar").value.trim(), categorie: $("#m-cat").value, sous_categorie: $("#m-sous").value.trim(),
         unite: $("#m-un").value, prix: String(nombre($("#m-px").value) || ""), prix_pro: String(nombre($("#m-pp").value) || ""), qmin_pro: String(nombre($("#m-qm").value) || ""), description: $("#m-desc").value.trim(),
@@ -2210,6 +2231,11 @@ Object.assign(ACTIONS, {
       $("#m-photos").querySelectorAll("[data-ph]").forEach(async (im) => { try { const r = await app("site_photo", { id: Number(im.dataset.ph) }); im.src = r.url ? (/^https?:/.test(r.url) ? r.url : LIEN_SITE + r.url) : "data:" + r.mime + ";base64," + r.data; } catch (_) {} });
       $("#m-photos").querySelectorAll("[data-phx]").forEach((x) => x.onclick = async () => { if (!confirm("Supprimer cette photo ?")) return; await app("site_photo_suppr", { id: Number(x.dataset.phx) }); p.photos = p.photos.filter((y) => y !== Number(x.dataset.phx)); photos(); }); };
     photos();
+    const videos = () => { $("#m-vids").innerHTML = (p.videos || []).map((x) => `<div class="ligne"><div class="ligne-g"><video src="${esc(x.url)}" muted playsinline style="width:120px;border-radius:8px;background:var(--line)"></video></div><div class="ligne-d"><button type="button" class="petit non" data-vdx="${x.id}">Retirer</button></div></div>`).join("") || `<p class="s">Aucune vidéo.</p>`;
+      $("#m-vids").querySelectorAll("[data-vdx]").forEach((x) => x.onclick = async () => { if (!confirm("Retirer cette vidéo ?")) return; await app("site_photo_suppr", { id: Number(x.dataset.vdx) }); p.videos = p.videos.filter((y) => String(y.id) !== x.dataset.vdx); videos(); }); };
+    videos();
+    $("#m-vd").onchange = async () => { const f = $("#m-vd").files[0]; if (!f) return; $("#m-vids").innerHTML = `<p class="s">Envoi de la vidéo… ne fermez pas cette fenêtre.</p>`;
+      try { const r = await envoyerVideo(p.id, f); p.videos = [...(p.videos || []), r]; } catch (e) { dire(e); } $("#m-vd").value = ""; videos(); };
     $("#m-ph").onchange = async () => { for (const f of $("#m-ph").files) { try { const img = await photoProduit(f); const r = await app("site_photo_ajouter", { produit: p.id, ...img }); p.photos.push(r.id); } catch (e) { dire(e); } } $("#m-ph").value = ""; photos(); };
     $("#m-sup").onclick = async () => { if (!confirm("Retirer ce produit du site ? (Rien ne change dans Navette.)")) return; await app("site_produit_ecrire", { id: p.id, supprimer: true }); $("#modal").innerHTML = ""; rafraichir(); };
   },
