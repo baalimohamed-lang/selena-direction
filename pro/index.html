@@ -117,7 +117,7 @@ details.ticket .lg{padding:0 0 10px 10px;font-size:14px}
   <section id="v-accueil"></section>
   <section id="v-ventes" class="cache"></section>
   <section id="v-stock" class="cache"></section>
-  <section id="v-equipe" class="cache"></section>
+  <section id="v-gestion" class="cache"></section>
   <section id="v-reglages" class="cache"></section>
 </main>
 <nav id="nav"></nav>
@@ -128,7 +128,7 @@ details.ticket .lg{padding:0 0 10px 10px;font-size:14px}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.0 · 13/12/2026";
+const VERSION = "1.1 · 13/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -243,9 +243,10 @@ const IC = {
   ventes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12l1 5H5z"/><path d="M5 7v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7"/><path d="M9 12h6M9 16h6"/></svg>',
   stock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>',
   equipe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14.5c2.3 0 4 1.5 4.6 4"/></svg>',
+  gestion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   reglages: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
 };
-const ONGLETS = [["accueil", "Accueil"], ["ventes", "Ventes"], ["stock", "Stock"], ["equipe", "Équipe"], ["reglages", "Réglages"]];
+const ONGLETS = [["accueil", "Accueil"], ["ventes", "Ventes"], ["stock", "Stock"], ["gestion", "Gestion"], ["reglages", "Réglages"]];
 $("#nav").innerHTML = ONGLETS.map(([k, t]) => `<button type="button" data-v="${k}">${IC[k]}<span>${t}</span></button>`).join("");
 $("#nav").querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { window.scrollTo(0, 0); montrer(b.dataset.v); });
 $("#b-maj").onclick = () => montrer(vue);
@@ -254,7 +255,7 @@ async function montrer(v) {
   ONGLETS.forEach(([k]) => { $("#v-" + k).classList.toggle("cache", k !== v); });
   $("#nav").querySelectorAll("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
   if (!JETON) return;
-  try { await ({ accueil: vAccueil, ventes: vVentes, stock: vStock, equipe: vEquipe, reglages: vReglages })[v](); }
+  try { await ({ accueil: vAccueil, ventes: vVentes, stock: vStock, gestion: vGestion, reglages: vReglages })[v](); }
   catch (e) { if (!/session/i.test(e.message)) { $("#v-" + v).innerHTML = `<div class="bandeau r">${esc(e.message)}</div>`; } }
 }
 function fenetre(html) {
@@ -269,7 +270,7 @@ const ALERTE = {
   copie_pc: (a) => [`Installation sur un autre PC · ${esc(nomBq(a.boutique))}`, `Un autre ordinateur a essayé d'utiliser l'installation de cette boutique (${esc(a.fois)} fois, dernière ${esc(quand(a.quand))}). Il a été bloqué.`,
     `<div class="duo"><button type="button" class="btn petit" data-pcnouveau="${esc(a.boutique)}">C'est mon nouveau PC</button></div>`],
   silence: (a) => [`${esc(nomBq(a.boutique))} n'envoie plus rien`, `Dernier envoi le ${esc(quand(a.quand))}. Le PC est peut-être éteint ou sans Internet.`, ""],
-  stock_bas: (a) => [`${esc(a.nb)} article(s) sous le stock minimum`, `À recommander bientôt.`, `<div class="duo"><button type="button" class="btn petit" data-allerbas="1">Voir la liste</button></div>`],
+  rupture: (a) => [`${esc(a.nb)} article(s) bientôt en rupture`, `Ils se vendent et il en reste pour moins de 2 semaines${(a.exemples || []).length ? " : " + a.exemples.map((x) => esc(art(x)) + " (" + esc(qte(x.stock, x.unite)) + ")").join(", ") + (a.nb > 3 ? "…" : "") : "."}`, `<div class="duo"><button type="button" class="btn petit" data-allerbas="1">Voir la liste</button></div>`],
 };
 async function vAccueil() {
   const A = ACC = await app("accueil");
@@ -300,7 +301,7 @@ async function vAccueil() {
       <div class="s" style="margin-top:6px">Les 14 derniers jours, toutes boutiques.</div>
       <div class="duo"><button type="button" class="btn" id="a-ventes">Voir les ventes du jour</button></div></div>`;
   $("#a-ventes").onclick = () => montrer("ventes");
-  document.querySelectorAll("[data-allerbas]").forEach((b) => b.onclick = () => { STOCK.bas = true; montrer("stock"); });
+  document.querySelectorAll("[data-allerbas]").forEach((b) => b.onclick = () => { STOCK.onglet = "rupture"; montrer("stock"); });
   document.querySelectorAll("[data-pcnouveau]").forEach((b) => b.onclick = async () => {
     if (!confirm("Ce nouvel ordinateur devient celui de la boutique ? L'ancien ne pourra plus vendre. Si vous ne connaissez pas ce PC, ne confirmez pas : c'est peut-être une copie.")) return;
     try { await app("poste_liberer", { boutique: b.dataset.pcnouveau }); montrer("accueil"); } catch (e) { dire(e); } });
@@ -337,37 +338,84 @@ async function vVentes() {
 }
 
 /* ------------------------------------------------------------ stock */
-const STOCK = { q: "", bas: false, b: null };
+const STOCK = { q: "", b: null, onglet: "articles", jours: 30, lundi: null };
+const lundiDe = (j) => { const d = new Date(j + "T12:00:00"); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.toISOString().slice(0, 10); };
+const puces = (liste, actif, attr) => `<div class="puces">${liste.map(([k, t]) => `<button type="button" ${attr}="${esc(k)}" class="${actif === k ? "on" : ""}">${esc(t)}</button>`).join("")}</div>`;
 async function vStock() {
   if (!BQ.length) { try { BQ = (await app("compte_liste")).boutiques || []; } catch (_) {} }
-  $("#t-titre").textContent = "Stock"; $("#t-sous").textContent = STOCK.bas ? "Sous le stock minimum" : "Recherche dans les articles";
-  if (!$("#s-q")) {
-    $("#v-stock").innerHTML = `<input type="search" id="s-q" placeholder="Chercher : nom, numéro, couleur, code…" autocomplete="off" style="margin-bottom:10px">
-      <div class="puces" id="s-puces"></div><div id="s-liste"></div>`;
-    let t = null; $("#s-q").oninput = (e) => { clearTimeout(t); t = setTimeout(() => { STOCK.q = e.target.value.trim(); chargerStock(); }, 300); };
-  }
+  const O = [["articles", "Articles"], ["rupture", "Bientôt en rupture"], ["semaine", "La semaine"], ["meilleurs", "Meilleurs produits"]];
+  $("#t-titre").textContent = "Stock"; $("#t-sous").textContent = (O.find((x) => x[0] === STOCK.onglet) || O[0])[1];
+  $("#v-stock").innerHTML = puces(O, STOCK.onglet, "data-so") + `<div id="s-z"><p class="vide">Chargement…</p></div>`;
+  document.querySelectorAll("[data-so]").forEach((b) => b.onclick = () => { STOCK.onglet = b.dataset.so; vStock(); });
+  await ({ articles: stArticles, rupture: stRupture, semaine: stSemaine, meilleurs: stMeilleurs })[STOCK.onglet]();
+}
+async function stArticles() {
+  $("#s-z").innerHTML = `<input type="search" id="s-q" placeholder="Chercher : nom, numéro, couleur, code…" autocomplete="off" style="margin-bottom:10px">
+    ${BQ.length > 1 ? puces([["", "Toutes"], ...BQ.map((b) => [b.code, b.nom])], STOCK.b || "", "data-sb") : ""}<div id="s-liste"></div>`;
   $("#s-q").value = STOCK.q;
-  $("#s-puces").innerHTML = `<button type="button" data-sb="" class="${!STOCK.b ? "on" : ""}">${BQ.length > 1 ? "Toutes" : "Tout"}</button>${BQ.length > 1 ? BQ.map((b) => `<button type="button" data-sb="${esc(b.code)}" class="${STOCK.b === b.code ? "on" : ""}">${esc(b.nom)}</button>`).join("") : ""}
-    <button type="button" id="s-bas" class="${STOCK.bas ? "on" : ""}">Stock bas</button>`;
-  document.querySelectorAll("[data-sb]").forEach((b) => b.onclick = () => { STOCK.b = b.dataset.sb || null; vStock(); });
-  $("#s-bas").onclick = () => { STOCK.bas = !STOCK.bas; vStock(); };
+  let t = null; $("#s-q").oninput = (e) => { clearTimeout(t); t = setTimeout(() => { STOCK.q = e.target.value.trim(); chargerStock(); }, 300); };
+  document.querySelectorAll("[data-sb]").forEach((b) => b.onclick = () => { STOCK.b = b.dataset.sb || null; stArticles(); });
   await chargerStock();
 }
 async function chargerStock() {
-  const L = await app("stock", { q: STOCK.q, bas: STOCK.bas, boutique: STOCK.b });
+  const L = await app("stock", { q: STOCK.q, boutique: STOCK.b });
   const val = L.reduce((s, x) => s + Math.max(0, Number(x.stock) || 0) * (Number(x.achat) || 0), 0);
   $("#s-liste").innerHTML = `<div class="carte"><div class="tag"><span>${L.length >= 300 ? "300 premiers articles" : L.length + " article" + (L.length > 1 ? "s" : "")}</span><span>${val ? "valeur d'achat " + da(val) : ""}</span></div>
-    ${L.map((x) => { const bas = x.mini != null && Number(x.stock) <= Number(x.mini);
-      return `<div class="ligne"><div class="ligne-g"><b>${esc(art(x))}</b><div class="s">${BQ.length > 1 ? esc(nomBq(x.boutique)) + " · " : ""}${esc(x.fam || "")} · vente ${da(x.vente)}${x.achat != null ? " · achat " + da(x.achat) : ""}</div></div>
-        <div class="ligne-d"><b class="${Number(x.stock) < 0 || bas ? "rouge" : ""}">${esc(qte(x.stock, x.unite))}</b>${x.mini != null ? `<div class="s">mini ${esc(qte(x.mini, x.unite))}</div>` : ""}</div></div>`; }).join("") || `<p class="vide">${STOCK.q || STOCK.bas ? "Aucun article trouvé." : "Aucun article pour l'instant."}</p>`}</div>`;
+    ${L.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(art(x))}</b><div class="s">${BQ.length > 1 ? esc(nomBq(x.boutique)) + " · " : ""}${esc(x.fam || "")} · vente ${da(x.vente)}${x.achat != null ? " · achat " + da(x.achat) : ""}</div></div>
+        <div class="ligne-d"><b class="${Number(x.stock) < 0 ? "rouge" : ""}">${esc(qte(x.stock, x.unite))}</b></div></div>`).join("") || `<p class="vide">${STOCK.q ? "Aucun article trouvé." : "Aucun article pour l'instant."}</p>`}</div>`;
+}
+let RUPT_FAM = "";
+async function stRupture() {
+  const L = await app("rupture");
+  const fams = [...new Set(L.map((x) => x.fam || "Autre"))].sort();
+  const V = RUPT_FAM ? L.filter((x) => (x.fam || "Autre") === RUPT_FAM) : L;
+  $("#s-z").innerHTML = `<div class="bandeau">Articles qui se vendent (au moins 2 tickets en 60 jours) et dont le stock couvre moins de 2 semaines de ventes, ou sous le minimum fixé sur la caisse.</div>
+    ${fams.length > 1 ? puces([["", "Tout"], ...fams.map((f) => [f, f])], RUPT_FAM, "data-rf") : ""}
+    <div class="carte"><div class="tag"><span>${V.length} article${V.length > 1 ? "s" : ""}</span><span>à recommander</span></div>
+    ${V.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(art(x))}</b><div class="s">${BQ.length > 1 ? esc(nomBq(x.boutique)) + " · " : ""}vendu ${esc(qte(x.vendu60, x.unite))} en 60 jours (${esc(x.tickets)} tickets)</div></div>
+      <div class="ligne-d"><b class="${Number(x.stock) <= 0 ? "rouge" : ""}">${Number(x.stock) <= 0 ? "épuisé" : esc(qte(x.stock, x.unite))}</b>${Number(x.stock) > 0 ? `<div class="s">≈ ${esc(x.jours)} jour${x.jours > 1 ? "s" : ""}</div>` : ""}</div></div>`).join("") || `<p class="vide">Rien ne manque pour l'instant.</p>`}</div>`;
+  document.querySelectorAll("[data-rf]").forEach((b) => b.onclick = () => { RUPT_FAM = b.dataset.rf; stRupture(); });
+}
+async function stSemaine() {
+  STOCK.lundi = STOCK.lundi || lundiDe(ajd());
+  const S = await app("semaine", { lundi: STOCK.lundi });
+  const B = S.boutiques || [], dim = plusJ(STOCK.lundi, 6);
+  const tot = (k) => B.reduce((s, b) => s + Number(b[k] || 0), 0);
+  $("#s-z").innerHTML = `<div class="duo" style="margin:0 0 10px"><button type="button" class="btn" id="w-av">◀</button><div style="flex:3;text-align:center;align-self:center"><b>Du ${esc(dateFr(STOCK.lundi, { day: "numeric", month: "short" }))} au ${esc(dateFr(dim, { day: "numeric", month: "short" }))}</b></div><button type="button" class="btn" id="w-ap"${dim >= ajd() ? " disabled" : ""}>▶</button></div>
+    <div class="carte"><div class="tag"><span>Mouvements de la semaine</span><span>au prix d'achat</span></div>
+      ${[["Entrées (arrivages, transferts reçus)", "entrees", ""], ["Vendu", "ventes", ""], ["Autres sorties (transferts, atelier, commandes)", "sorties", ""], ["Écarts trouvés aux comptages", "ecart", "e"]].map(([t, k, e]) => `<div class="ligne"><div class="ligne-g">${t}${BQ.length > 1 ? `<div class="s">${B.map((b) => esc(b.nom) + " " + da(b[k])).join(" · ")}</div>` : ""}</div><div class="ligne-d"><b class="${e && tot(k) < 0 ? "rouge" : ""}">${da(tot(k))}</b></div></div>`).join("")}
+      <div class="ligne"><div class="ligne-g">Valeur du stock aujourd'hui${BQ.length > 1 ? `<div class="s">${B.map((b) => esc(b.nom) + " " + da(b.stock_val)).join(" · ")}</div>` : ""}</div><div class="ligne-d"><b>${da(tot("stock_val"))}</b></div></div>
+      ${tot("stock_neg") ? `<p class="s rouge">${tot("stock_neg")} article(s) en stock négatif : vendu plus que ce qui était noté. À recompter.</p>` : ""}
+      <p class="s">${tot("comptages") ? tot("comptages") + " correction(s) de comptage cette semaine." : "Aucun comptage cette semaine. Faites compter une partie du stock chaque semaine (Inventaire sur la caisse) : c'est comme ça qu'on voit les pertes."}</p></div>
+    ${(S.ecarts || []).length ? `<div class="carte"><div class="tag"><span>Écarts de comptage</span><span>${S.ecarts.length}</span></div>${S.ecarts.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(art(x))}</b><div class="s">${BQ.length > 1 ? esc(nomBq(x.boutique)) + " · " : ""}compté par ${esc(x.par || "?")} · ${esc(quand(x.date))}</div></div>
+      <div class="ligne-d"><b class="${Number(x.qte) < 0 ? "rouge" : "vert"}">${Number(x.qte) > 0 ? "+" : ""}${esc(qte(x.qte, x.unite))}</b><div class="s">${da(x.valeur)}</div></div></div>`).join("")}</div>` : ""}
+    ${(S.entrees_liste || []).length ? `<details class="carte"><summary class="tag" style="cursor:pointer">Ce qui est entré (${S.entrees_liste.length})</summary>${S.entrees_liste.map((x) => `<div class="ligne"><div class="ligne-g">${esc(art(x))}<div class="s">${esc(x.type)} · ${BQ.length > 1 ? esc(nomBq(x.boutique)) + " · " : ""}${esc(x.par || "")} · ${esc(quand(x.date))}</div></div><div class="ligne-d"><b>+${esc(qte(x.qte, x.unite))}</b></div></div>`).join("")}</details>` : ""}`;
+  $("#w-av").onclick = () => { STOCK.lundi = plusJ(STOCK.lundi, -7); stSemaine(); };
+  $("#w-ap").onclick = () => { STOCK.lundi = plusJ(STOCK.lundi, 7); stSemaine(); };
+}
+let MEIL_VUE = "modeles";
+async function stMeilleurs() {
+  const P = await app("produits", { jours: STOCK.jours });
+  const total = Number(P.total_ca) || 1;
+  const ligne = (x, rang) => `<div class="ligne"><div class="ligne-g"><b>${rang}. ${esc(x.num !== undefined ? art(x) : x.des)}</b><div class="s">${x.boutique && BQ.length > 1 ? esc(nomBq(x.boutique)) + " · " : ""}${esc(qte(x.qte, x.unite))} · ${esc(x.tickets)} tickets${x.variantes > 1 ? " · " + esc(x.variantes) + " couleurs/numéros" : ""} · marge ${da(x.marge)}${x.jours_restants != null ? ` · <span class="${x.jours_restants < 14 ? "rouge" : ""}">stock ≈ ${esc(x.jours_restants)} j</span>` : ""}</div></div>
+    <div class="ligne-d"><b>${da(x.ca)}</b><div class="s">${Math.round(Number(x.ca) / total * 100)} %</div></div></div>`;
+  $("#s-z").innerHTML = puces([["7", "7 jours"], ["30", "30 jours"], ["90", "3 mois"], ["365", "1 an"]], String(STOCK.jours), "data-mj")
+    + puces([["modeles", "Par modèle"], ["articles", "Par article"], ["dormants", "Stock qui dort"]], MEIL_VUE, "data-mv")
+    + (MEIL_VUE === "modeles" ? `<div class="carte"><div class="tag"><span>Ce qui rapporte le plus</span><span>${da(P.total_ca)}</span></div>${(P.modeles || []).map((x, i) => ligne({ ...x, num: undefined }, i + 1)).join("") || `<p class="vide">Pas de ventes sur cette période.</p>`}<p class="s">Tous les numéros et couleurs d'un même tissu ensemble.</p></div>`
+      : MEIL_VUE === "articles" ? `<div class="carte"><div class="tag"><span>Articles les plus vendus</span><span>${da(P.total_ca)}</span></div>${(P.articles || []).map((x, i) => ligne(x, i + 1)).join("") || `<p class="vide">Pas de ventes sur cette période.</p>`}</div>`
+      : `<div class="carte"><div class="tag"><span>Rien vendu depuis 60 jours</span><span>${esc(P.dormants_nb)} articles</span></div><div class="grand" style="font-size:24px">${da(P.dormants_valeur)}</div><p class="s">d'argent immobilisé au prix d'achat. Pensez promotion, coupons ou déplacement vers l'autre boutique.</p>
+        ${(P.dormants || []).map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(art(x))}</b><div class="s">${BQ.length > 1 ? esc(nomBq(x.boutique)) + " · " : ""}${x.derniere ? "dernière vente " + esc(new Date(x.derniere).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })) : "jamais vendu"}</div></div><div class="ligne-d"><b>${esc(qte(x.stock, x.unite))}</b><div class="s">${da(x.valeur)}</div></div></div>`).join("")}</div>`);
+  document.querySelectorAll("[data-mj]").forEach((b) => b.onclick = () => { STOCK.jours = Number(b.dataset.mj); stMeilleurs(); });
+  document.querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => { MEIL_VUE = b.dataset.mv; stMeilleurs(); });
 }
 
 /* ------------------------------------------------------------ équipe */
 async function vEquipe() {
   const C = await app("compte_liste"); BQ = C.boutiques || BQ;
   $("#t-titre").textContent = "Équipe"; $("#t-sous").textContent = "Comptes des vendeuses sur les caisses";
+  const Z = $("#g-z");
   const TYP = { creer: "création", code: "nouveau code", retirer: "retrait" };
-  $("#v-equipe").innerHTML = `<div class="carte"><div class="tag">Comptes des vendeuses</div>
+  Z.innerHTML = `<div class="carte"><div class="tag">Comptes des vendeuses</div>
     ${BQ.map((b) => { const P = (C.postes || []).find((x) => x.boutique === b.code), L = ((P && P.liste) || []).filter((x) => x.role !== "direction"), A = (C.attente || []).filter((x) => x.boutique === b.code);
       return `<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(b.nom)}</b><span class="s">${P ? "PC vu " + esc(quand(P.maj)) : "PC pas encore installé"}</span></div>
         ${L.map((x) => `<div class="ligne"><div class="ligne-g">${esc(x.nom)}<div class="s">${x.role === "gestion" ? "gestion · " : ""}${x.actif ? '<span class="vert">actif</span>' : x.activation ? "en attente d'activation" : '<span class="rouge">sans code</span>'}</div></div>
@@ -381,8 +429,8 @@ async function vEquipe() {
     try { codeVendeuse(nom, await app("compte_code", { boutique: bq, local_id: Number(id), nom }), "voici ton nouveau code"); } catch (e) { dire(e); } });
   document.querySelectorAll("[data-cret]").forEach((b) => b.onclick = async () => { const [bq, id, nom] = b.dataset.cret.split("|");
     if (!confirm(`Retirer le compte de ${nom} (${nomBq(bq)}) ? Elle ne pourra plus se connecter. Ses ventes restent dans l'historique.`)) return;
-    try { await app("compte_retirer", { boutique: bq, local_id: Number(id), nom }); montrer("equipe"); } catch (e) { dire(e); } });
-  document.querySelectorAll("[data-cann]").forEach((b) => b.onclick = async () => { try { await app("compte_annuler", { id: Number(b.dataset.cann) }); montrer("equipe"); } catch (e) { dire(e); } });
+    try { await app("compte_retirer", { boutique: bq, local_id: Number(id), nom }); montrer("gestion"); } catch (e) { dire(e); } });
+  document.querySelectorAll("[data-cann]").forEach((b) => b.onclick = async () => { try { await app("compte_annuler", { id: Number(b.dataset.cann) }); montrer("gestion"); } catch (e) { dire(e); } });
 }
 function nouvelleVendeuse() {
   fenetre(`<h2>Nouvelle vendeuse</h2><label>Prénom</label><input type="text" id="m-nom" maxlength="40" placeholder="Ex. Yasmine">
@@ -406,7 +454,208 @@ function codeVendeuse(nom, r, quoi) {
     <div class="duo"><button type="button" class="btn" id="m-cp">Copier</button><a class="btn" id="m-wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a></div>
     <div class="duo"><button type="button" class="p" id="m-x">Terminé</button></div>`);
   $("#m-cp").onclick = async () => { try { await navigator.clipboard.writeText(msg); $("#m-cp").textContent = "Copié ✓"; } catch (_) { $("#m-cp").textContent = "Copie impossible"; } };
-  $("#m-x").onclick = () => { fermer(); montrer("equipe"); };
+  $("#m-x").onclick = () => { fermer(); montrer("gestion"); };
+}
+
+/* ------------------------------------------------------------ gestion */
+let GEST = "fournisseurs";
+const nombre = (v) => parseFloat(String(v || "").replace(/\s/g, "").replace(",", "."));
+const DEVISES = ["DA", "EUR", "USD", "AED", "CNY", "TRY"];
+const MODES = [["especes", "Espèces"], ["virement", "Virement"], ["cheque", "Chèque"], ["carte", "Carte"], ["autre", "Autre"]];
+const CATS = ["Loyer", "Salaires", "Électricité, eau, gaz", "Internet, téléphone", "Transport, livraison", "Emballages, fournitures", "Publicité", "Impôts, CASNOS", "Entretien, réparations", "Autre"];
+async function vGestion() {
+  if (!BQ.length) { try { BQ = (await app("compte_liste")).boutiques || []; } catch (_) {} }
+  const O = [["fournisseurs", "Fournisseurs"], ["depenses", "Dépenses"], ["bilan", "Bilan de l'année"], ["finannee", "Fin d'année · zakat"], ["equipe", "Équipe"]];
+  $("#v-gestion").innerHTML = puces(O, GEST, "data-go") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
+  document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { GEST = b.dataset.go; vGestion(); });
+  $("#t-titre").textContent = (O.find((x) => x[0] === GEST) || O[0])[1]; $("#t-sous").textContent = lire("np.commerce") || "";
+  await ({ fournisseurs: gFournisseurs, depenses: gDepenses, bilan: gBilan, finannee: gFinAnnee, equipe: vEquipe })[GEST]();
+}
+const soldeTxt = (S) => (S || []).filter((x) => Number(x.reste)).map((x) => Math.round(x.reste).toLocaleString("fr-FR") + " " + x.devise).join(" + ") || "rien";
+
+/* --- fournisseurs */
+async function gFournisseurs() {
+  const F = await app("fournisseurs"); const Z = $("#g-z");
+  const du = {}; F.forEach((f) => (f.soldes || []).forEach((s) => { if (Number(s.reste) > 0) du[s.devise] = (du[s.devise] || 0) + Number(s.reste); }));
+  Z.innerHTML = `<div class="carte"><div class="tag">Je dois à mes fournisseurs</div><div class="grand" style="font-size:26px">${Object.keys(du).length ? Object.entries(du).map(([d, v]) => Math.round(v).toLocaleString("fr-FR") + " " + d).join(" + ") : "0 DA"}</div></div>
+    <div class="carte"><div class="tag"><span>Fournisseurs</span><span>${F.length}</span></div>
+      ${F.map((f) => `<div class="ligne" data-four="${esc(f.id)}" style="cursor:pointer"><div class="ligne-g"><b>${esc(f.nom)}</b><div class="s">${esc([f.pays, f.contact].filter(Boolean).join(" · "))}${f.dernier ? " · dernier mouvement " + esc(dateFr(f.dernier, { day: "numeric", month: "short" })) : ""}</div></div>
+        <div class="ligne-d"><b class="${f.du ? "rouge" : "s"}">${esc(soldeTxt(f.soldes))}</b></div></div>`).join("") || `<p class="vide">Aucun fournisseur. Ajoutez-en un pour suivre ce que vous lui achetez et ce que vous lui devez.</p>`}
+      <div class="duo"><button type="button" class="p" id="f-nouv">＋ Nouveau fournisseur</button></div></div>`;
+  $("#f-nouv").onclick = () => {
+    fenetre(`<h2>Nouveau fournisseur</h2><label>Nom</label><input type="text" id="m-nom" maxlength="60"><label>Pays / ville</label><input type="text" id="m-pays" placeholder="Ex. Dubaï, Alger"><label>Contact (téléphone)</label><input type="tel" id="m-con">
+      <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Ajouter</button></div>`);
+    $("#m-x").onclick = fermer;
+    $("#m-ok").onclick = async () => { try { const r = await app("fournisseur_creer", { nom: $("#m-nom").value, pays: $("#m-pays").value, contact: $("#m-con").value }); fermer(); ficheFournisseur(r.id); } catch (e) { dire(e); } };
+  };
+  document.querySelectorAll("[data-four]").forEach((l) => l.onclick = () => ficheFournisseur(l.dataset.four));
+}
+async function ficheFournisseur(id) {
+  const H = await app("fournisseur", { id: Number(id) }), f = H.fournisseur || {};
+  const solde = {}; (H.achats || []).filter((x) => !x.annule).forEach((x) => { solde[x.devise] = (solde[x.devise] || 0) + Number(x.montant); });
+  (H.paiements || []).filter((x) => !x.annule).forEach((x) => { solde[x.devise] = (solde[x.devise] || 0) - Number(x.montant); });
+  const mv = [...(H.achats || []).map((x) => ({ ...x, q: "achat" })), ...(H.paiements || []).map((x) => ({ ...x, q: "paiement" }))].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+  fenetre(`<h2>${esc(f.nom)}</h2><div class="s">${esc([f.pays, f.contact].filter(Boolean).join(" · "))}</div>
+    <div class="carte" style="background:var(--creme);margin-top:10px"><div class="tag">Reste à payer</div><div class="grand" style="font-size:24px">${Object.entries(solde).filter(([, v]) => Math.round(v)).map(([d, v]) => Math.round(v).toLocaleString("fr-FR") + " " + d).join(" + ") || "0 DA"}</div></div>
+    <div class="duo"><button type="button" class="btn" id="f-ach">＋ Achat reçu</button><button type="button" class="p" id="f-pay">＋ Paiement</button></div>
+    <div style="margin-top:10px">${mv.map((x) => `<div class="ligne"><div class="ligne-g" style="${x.annule ? "text-decoration:line-through;opacity:.55" : ""}"><b>${x.q === "achat" ? "Achat" : "Paiement"}</b> · ${esc(dateFr(x.date, { day: "numeric", month: "short", year: "numeric" }))}<div class="s">${esc(x.q === "achat" ? [x.ref, x.description].filter(Boolean).join(" · ") : (MODES.find((m) => m[0] === x.mode) || [, x.mode])[1])}${x.note ? " · " + esc(x.note) : ""}${x.annule ? " · annulé : " + esc(x.motif || "") : ""}</div></div>
+      <div class="ligne-d"><b class="${x.q === "achat" ? "" : "vert"}">${x.q === "achat" ? "" : "− "}${Math.round(x.montant).toLocaleString("fr-FR")} ${esc(x.devise)}</b>${x.annule ? "" : `<div><button type="button" class="btn petit" data-fann="${x.q}|${x.id}" style="min-height:28px;font-size:12px;margin-top:3px">Annuler</button></div>`}</div></div>`).join("") || `<p class="vide">Rien encore.</p>`}</div>
+    <div class="duo"><button type="button" class="btn" id="m-x">Fermer</button></div>`);
+  $("#m-x").onclick = () => { fermer(); gFournisseurs(); };
+  const saisie = (quoi) => {
+    fenetre(`<h2>${quoi === "achat" ? "Achat reçu" : "Paiement"} · ${esc(f.nom)}</h2>
+      <label>Date</label><input type="date" id="m-d" value="${ajd()}" max="${ajd()}">
+      <label>Montant</label><div style="display:flex;gap:8px"><input type="text" inputmode="decimal" id="m-mt" style="flex:2"><select id="m-dev" style="flex:1">${DEVISES.map((d) => `<option>${d}</option>`).join("")}</select></div>
+      ${quoi === "achat" ? `<label>Ce que vous avez reçu</label><input type="text" id="m-desc" placeholder="Ex. 12 rouleaux de satin"><label>N° de facture / bon (facultatif)</label><input type="text" id="m-ref">`
+        : `<label>Payé par</label><select id="m-mode">${MODES.map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select><label>Note (facultatif)</label><input type="text" id="m-note">`}
+      <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Enregistrer</button></div>`);
+    $("#m-x").onclick = () => ficheFournisseur(id);
+    $("#m-ok").onclick = async () => { const m = nombre($("#m-mt").value); if (!(m > 0)) return dire("Montant invalide.");
+      try { if (quoi === "achat") await app("achat_creer", { fournisseur_id: Number(id), date: $("#m-d").value, montant: m, devise: $("#m-dev").value, description: $("#m-desc").value, ref: $("#m-ref").value });
+        else await app("paiement_fournisseur", { fournisseur_id: Number(id), date: $("#m-d").value, montant: m, devise: $("#m-dev").value, mode: $("#m-mode").value, note: $("#m-note").value });
+        ficheFournisseur(id); } catch (e) { dire(e); } };
+  };
+  $("#f-ach").onclick = () => saisie("achat"); $("#f-pay").onclick = () => saisie("paiement");
+  document.querySelectorAll("[data-fann]").forEach((b) => b.onclick = async () => { const [q, i] = b.dataset.fann.split("|");
+    const motif = prompt("Pourquoi annuler ? (ex. erreur de montant)"); if (!motif) return;
+    try { await app("fournisseur_annuler", { quoi: q, id: Number(i), motif }); ficheFournisseur(id); } catch (e) { dire(e); } });
+}
+
+/* --- dépenses */
+let DEP_MOIS = ajd().slice(0, 7);
+async function gDepenses() {
+  const D = await app("depenses", { mois: DEP_MOIS + "-01" }); const Z = $("#g-z");
+  const L = D.liste || [], ok = L.filter((x) => !x.annule), tot = ok.reduce((s, x) => s + Number(x.montant), 0);
+  const parCat = {}; ok.forEach((x) => { parCat[x.categorie] = (parCat[x.categorie] || 0) + Number(x.montant); });
+  const moisTxt = new Date(DEP_MOIS + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  Z.innerHTML = `<div class="duo" style="margin:0 0 10px"><button type="button" class="btn" id="d-av">◀</button><div style="flex:3;text-align:center;align-self:center"><b>${esc(moisTxt)}</b></div><button type="button" class="btn" id="d-ap"${DEP_MOIS >= ajd().slice(0, 7) ? " disabled" : ""}>▶</button></div>
+    <div class="carte"><div class="tag"><span>Dépenses du mois</span><span>${ok.length}</span></div><div class="grand" style="font-size:26px">${da(tot)}</div>
+      <div class="s">${Object.entries(parCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => esc(c) + " " + da(v)).join(" · ")}</div>
+      <div class="duo"><button type="button" class="p" id="d-nouv">＋ Noter une dépense</button></div></div>
+    <div class="carte"><div class="tag">Détail</div>${L.map((x) => `<div class="ligne"><div class="ligne-g" style="${x.annule ? "text-decoration:line-through;opacity:.55" : ""}"><b>${esc(x.libelle)}</b><div class="s">${esc(dateFr(x.date, { day: "numeric", month: "short" }))} · ${esc(x.categorie)} · ${x.boutique ? esc(nomBq(x.boutique)) : "commun"}${x.annule ? " · annulée : " + esc(x.motif || "") : ""}</div></div>
+      <div class="ligne-d"><b>${da(x.montant)}</b>${x.annule ? "" : `<div><button type="button" class="btn petit" data-dann="${x.id}" style="min-height:28px;font-size:12px;margin-top:3px">Annuler</button></div>`}</div></div>`).join("") || `<p class="vide">Aucune dépense notée ce mois-ci. Notez le loyer, les salaires, l'électricité… pour connaître votre vrai bénéfice.</p>`}</div>`;
+  $("#d-av").onclick = () => { const d = new Date(DEP_MOIS + "-15T12:00:00"); d.setMonth(d.getMonth() - 1); DEP_MOIS = d.toISOString().slice(0, 7); gDepenses(); };
+  $("#d-ap").onclick = () => { const d = new Date(DEP_MOIS + "-15T12:00:00"); d.setMonth(d.getMonth() + 1); DEP_MOIS = d.toISOString().slice(0, 7); gDepenses(); };
+  document.querySelectorAll("[data-dann]").forEach((b) => b.onclick = async () => { const motif = prompt("Pourquoi annuler cette dépense ?"); if (!motif) return;
+    try { await app("depense_annuler", { id: Number(b.dataset.dann), motif }); gDepenses(); } catch (e) { dire(e); } });
+  $("#d-nouv").onclick = () => {
+    const cats = [...new Set([...CATS, ...(D.categories || [])])];
+    fenetre(`<h2>Noter une dépense</h2>
+      <label>Catégorie</label><select id="m-cat">${cats.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
+      <label>Détail</label><input type="text" id="m-lib" placeholder="Ex. Loyer décembre, salaire de Yasmine">
+      <label>Montant (DA)</label><input type="text" inputmode="decimal" id="m-mt">
+      <label>Date</label><input type="date" id="m-d" value="${DEP_MOIS === ajd().slice(0, 7) ? ajd() : DEP_MOIS + "-01"}" max="${ajd()}">
+      <label>Pour</label><select id="m-bq"><option value="">Tout le commerce (commun)</option>${BQ.map((b) => `<option value="${esc(b.code)}">${esc(b.nom)}</option>`).join("")}</select>
+      <label>Payé par</label><select id="m-mode"><option value="especes">Espèces</option><option value="banque">Banque</option><option value="cheque">Chèque</option><option value="carte">Carte</option><option value="autre">Autre</option></select>
+      <p class="s">Les achats de marchandise se notent dans Fournisseurs, pas ici.</p>
+      <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Enregistrer</button></div>`);
+    $("#m-x").onclick = fermer;
+    $("#m-ok").onclick = async () => { const m = nombre($("#m-mt").value); if (!(m > 0)) return dire("Montant invalide.");
+      try { await app("depense_ecrire", { categorie: $("#m-cat").value, libelle: $("#m-lib").value, montant: m, date: $("#m-d").value, boutique: $("#m-bq").value, mode: $("#m-mode").value }); fermer(); DEP_MOIS = $("#m-d").value.slice(0, 7) || DEP_MOIS; gDepenses(); } catch (e) { dire(e); } };
+  };
+}
+
+/* --- bilan de l'année */
+let AN = Number(ajd().slice(0, 4));
+async function gBilan() {
+  const B = await app("bilan", { annee: AN }); const Z = $("#g-z");
+  const M = B.mois || [], s = (k) => M.reduce((t, x) => t + Number(x[k] || 0), 0);
+  const ca = s("ca"), cout = s("cout"), dep = s("depenses"), marge = ca - cout, res = marge - dep;
+  const lg = (t, v, cls, sous) => `<div class="ligne"><div class="ligne-g">${t}${sous ? `<div class="s">${sous}</div>` : ""}</div><div class="ligne-d"><b class="${cls || ""}">${v}</b></div></div>`;
+  const nm = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "short" });
+  const mx = Math.max(1, ...M.map((x) => Number(x.ca)));
+  Z.innerHTML = `<div class="duo" style="margin:0 0 10px"><button type="button" class="btn" id="b-av">◀</button><div style="flex:3;text-align:center;align-self:center"><b>Année ${AN}</b></div><button type="button" class="btn" id="b-ap"${AN >= Number(ajd().slice(0, 4)) ? " disabled" : ""}>▶</button></div>
+    <div class="carte"><div class="tag">Résultat de l'année</div>
+      ${lg("Chiffre d'affaires", da(ca), "", s("tickets") + " tickets")}
+      ${lg("− Prix d'achat de ce qui a été vendu", "− " + da(cout), "rouge", Number(B.part_estimee) ? `dont ${B.part_estimee} % des ventes sans prix d'achat, estimé à ${Math.round(Number(B.ratio) * 100)} % du prix de vente` : "")}
+      ${lg("= Marge sur les ventes", da(marge), "", ca ? Math.round(marge / ca * 100) + " % du chiffre" : "")}
+      ${lg("− Dépenses notées", "− " + da(dep), "rouge")}
+      ${lg("<b>= Bénéfice</b>", da(res), res >= 0 ? "vert" : "rouge")}
+      ${!dep ? `<p class="s">Aucune dépense notée cette année : le bénéfice est trop beau. Notez loyer, salaires, factures dans « Dépenses ».</p>` : ""}</div>
+    <div class="carte"><div class="tag">Mois par mois</div>
+      <div class="barres" style="height:110px">${M.map((x) => `<div title="${esc(da(x.ca))}"><i style="height:${(Number(x.ca) / mx * 100).toFixed(1)}%"></i><span>${esc(nm(x.mois).slice(0, 3))}</span></div>`).join("")}</div>
+      <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr class="s"><td>Mois</td><td style="text-align:right">Ventes</td><td style="text-align:right">Marge</td><td style="text-align:right">Dépenses</td><td style="text-align:right">Bénéfice</td></tr>
+        ${M.filter((x) => Number(x.ca) || Number(x.depenses)).map((x) => { const r = Number(x.ca) - Number(x.cout) - Number(x.depenses);
+          return `<tr style="border-top:1px solid var(--line)"><td style="padding:6px 0">${esc(nm(x.mois))}</td><td style="text-align:right">${Math.round(x.ca).toLocaleString("fr-FR")}</td><td style="text-align:right">${Math.round(x.ca - x.cout).toLocaleString("fr-FR")}</td><td style="text-align:right">${Math.round(x.depenses).toLocaleString("fr-FR")}</td><td style="text-align:right" class="${r >= 0 ? "vert" : "rouge"}"><b>${Math.round(r).toLocaleString("fr-FR")}</b></td></tr>`; }).join("")}</table></div><p class="s">En dinars.</p></div>
+    ${(B.boutiques || []).length > 1 ? `<div class="carte"><div class="tag">Par boutique</div>${B.boutiques.map((b) => lg(esc(b.nom), da(Number(b.ca) - Number(b.cout) - Number(b.depenses)), "", `ventes ${da(b.ca)} · marge ${da(Number(b.ca) - Number(b.cout))} · dépenses propres ${da(b.depenses)}`)).join("")}
+      ${Number(B.depenses_communes) ? `<p class="s">Plus ${da(B.depenses_communes)} de dépenses communes, non réparties.</p>` : ""}</div>` : ""}
+    ${(B.categories || []).length ? `<div class="carte"><div class="tag">Où part l'argent</div>${B.categories.map((c) => lg(esc(c.categorie), da(c.montant), "", dep ? Math.round(c.montant / dep * 100) + " %" : "")).join("")}</div>` : ""}`;
+  $("#b-av").onclick = () => { AN--; gBilan(); }; $("#b-ap").onclick = () => { AN++; gBilan(); };
+}
+
+/* --- fin d'année : actif, passif, zakat */
+const RUB = {
+  actif: [["banque", "Banque (comptes)", true], ["caisses", "Argent en caisse et à la maison", true], ["or", "Or, devises, argent placé", true],
+          ["route", "Marchandise en route", true], ["creance", "On me doit (clients, prêts)", true], ["avance_four", "Avances versées aux fournisseurs", true],
+          ["materiel", "Matériel, mobilier, machines", false], ["autre", "Autre", true]],
+  passif: [["salaires", "Salaires dus", true], ["loyers", "Loyers dus", true], ["impots", "Impôts, CASNOS dus", true], ["dette", "Dettes (prêts, famille)", true], ["autre", "Autre", true]],
+};
+async function gFinAnnee() {
+  const I = await app("inventaire", { annee: AN }); const Z = $("#g-z");
+  const R = I.reglages || {}, base = R.base_stock || "achat", pv = Number(R.pct_vente || 60), taux = Number(R.taux_zakat || 2.5);
+  const st = I.stock || [], lg = I.lignes || [], man = (c) => lg.filter((l) => l.cote === c);
+  const valStock = (x, b = base) => b === "vente" ? Number(x.vente) : b === "pourcentage" ? Number(x.vente) * pv / 100 : Number(x.achat_total);
+  const stockTot = (b) => st.reduce((t, x) => t + valStock(x, b), 0);
+  const dettes = Number(I.dettes_fournisseurs || 0);
+  const tA = stockTot(base) + man("actif").reduce((t, l) => t + Number(l.montant), 0);
+  const tP = dettes + man("passif").reduce((t, l) => t + Number(l.montant), 0);
+  const assiette = (b) => stockTot(b) + man("actif").filter((l) => l.zakat).reduce((t, l) => t + Number(l.montant), 0) - dettes - man("passif").filter((l) => l.zakat).reduce((t, l) => t + Number(l.montant), 0);
+  const nisab = R.prix_or_gramme ? 85 * Number(R.prix_or_gramme) : null;
+  const ligneMan = (l) => `<div class="ligne"><div class="ligne-g">${esc(l.libelle)}<div class="s">${esc((RUB[l.cote].find((r) => r[0] === l.rubrique) || [, l.rubrique])[1])}${l.zakat ? "" : " · hors zakat"}</div></div><div class="ligne-d"><b>${da(l.montant)}</b><div><button type="button" class="btn petit" data-invmod="${l.id}" style="min-height:28px;font-size:12px;margin-top:3px">Modifier</button></div></div></div>`;
+  const zk = (b, nom) => { const a = assiette(b), due = nisab != null && a >= nisab; return `<div class="ligne"${b === base ? ' style="font-weight:700"' : ""}><div class="ligne-g">${nom}<div class="s">assiette ${da(a)}</div></div><div class="ligne-d"><b>${nisab == null ? "?" : due ? da(a * taux / 100) : "0"}</b>${nisab != null && !due ? `<div class="s">sous le nisab</div>` : ""}</div></div>`; };
+  Z.innerHTML = `<div class="duo" style="margin:0 0 10px"><button type="button" class="btn" id="i-av">◀</button><div style="flex:3;text-align:center;align-self:center"><b>Inventaire ${AN}</b></div><button type="button" class="btn" id="i-ap"${AN >= Number(ajd().slice(0, 4)) ? " disabled" : ""}>▶</button></div>
+    <div class="carte"><div class="tag">Réglages</div>
+      <label>Prix de l'or 24 carats aujourd'hui (DA le gramme)</label><input type="text" inputmode="decimal" id="i-or" value="${R.prix_or_gramme != null ? Math.round(R.prix_or_gramme) : ""}" placeholder="à saisir pour calculer le nisab">
+      <label>Taux de zakat (%)</label><input type="text" inputmode="decimal" id="i-taux" value="${taux}">
+      <label>Valeur du stock retenue</label><select id="i-base"><option value="achat"${base === "achat" ? " selected" : ""}>Prix d'achat</option><option value="vente"${base === "vente" ? " selected" : ""}>Prix de vente</option><option value="pourcentage"${base === "pourcentage" ? " selected" : ""}>Pourcentage du prix de vente</option></select>
+      ${base === "pourcentage" ? `<label>Pourcentage</label><input type="text" inputmode="decimal" id="i-pct" value="${pv}">` : ""}
+      <div class="duo"><button type="button" class="btn" id="i-regl">Enregistrer</button></div></div>
+    <div class="carte"><div class="tag"><span>Ce que je possède</span><span>${da(tA)}</span></div>
+      ${st.map((x) => `<div class="ligne"><div class="ligne-g">Stock · ${esc(x.nom || nomBq(x.boutique))}<div class="s">${esc(x.lignes)} articles · au prix de vente ${da(x.vente)}${x.sans_prix ? ` · ${esc(x.sans_prix)} sans prix d'achat (estimés)` : ""}</div></div><div class="ligne-d"><b>${da(valStock(x))}</b></div></div>`).join("")}
+      ${man("actif").map(ligneMan).join("")}
+      <div class="duo"><button type="button" class="btn" data-invaj="actif">＋ Banque, argent, or, créances…</button></div></div>
+    <div class="carte"><div class="tag"><span>Ce que je dois</span><span>${da(tP)}</span></div>
+      <div class="ligne"><div class="ligne-g">Fournisseurs (reste à payer en DA)${(I.dettes_fournisseurs_devises || []).length ? `<div class="s">Plus en devises : ${I.dettes_fournisseurs_devises.map((d) => esc(d.nom) + " " + Math.round(d.reste) + " " + esc(d.devise)).join(", ")} — à ajouter converties en DA.</div>` : ""}</div><div class="ligne-d"><b>${da(dettes)}</b></div></div>
+      ${man("passif").map(ligneMan).join("")}
+      <div class="duo"><button type="button" class="btn" data-invaj="passif">＋ Salaires, loyers, dettes…</button></div></div>
+    <div class="carte"><div class="tag">Situation nette</div><div class="grand" style="font-size:26px">${da(tA - tP)}</div></div>
+    <div class="carte"><div class="tag">Zakat</div>
+      <p>Nisab (85 g d'or) : <b>${nisab != null ? da(nisab) : "saisissez le prix de l'or"}</b></p>
+      ${zk("achat", "Stock au prix d'achat")}${zk("vente", "Stock au prix de vente")}${zk("pourcentage", "Stock à " + pv + " % du prix de vente")}
+      <p class="s">Assiette = stock + argent, or et créances comptés − dettes à payer. Le matériel n'est pas compté. La ligne en gras est celle choisie dans les réglages ; la façon de compter le stock varie selon les avis : à confirmer avec votre imam.</p></div>
+    <div class="carte"><div class="tag">Garder une copie</div><p class="s">Enregistre cet inventaire tel qu'il est aujourd'hui, pour le comparer l'année prochaine.</p>
+      <div class="duo"><button type="button" class="p" id="i-fig">Figer l'inventaire ${AN}</button></div>
+      ${(I.figes || []).map((f) => `<div class="s" style="margin-top:6px">Figé le ${esc(new Date(f.le).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }))} <button type="button" class="btn petit" data-invvoir="${f.id}" style="min-height:28px;font-size:12px">Voir</button></div>`).join("")}</div>`;
+  $("#i-av").onclick = () => { AN--; gFinAnnee(); }; $("#i-ap").onclick = () => { AN++; gFinAnnee(); };
+  $("#i-base").onchange = async (e) => { try { await app("inventaire_ecrire", { annee: AN, quoi: "reglages", base_stock: e.target.value }); gFinAnnee(); } catch (er) { dire(er); } };
+  $("#i-regl").onclick = async () => { try { await app("inventaire_ecrire", { annee: AN, quoi: "reglages", prix_or_gramme: $("#i-or").value.replace(/\s/g, ""), taux_zakat: $("#i-taux").value.replace(",", "."), base_stock: $("#i-base").value, pct_vente: $("#i-pct") ? $("#i-pct").value.replace(",", ".") : "" }); gFinAnnee(); } catch (e) { dire(e); } };
+  const fen = (cote, l) => {
+    fenetre(`<h2>${l ? "Modifier" : cote === "actif" ? "Ce que je possède" : "Ce que je dois"}</h2>
+      <label>Rubrique</label><select id="m-rub">${RUB[cote].map(([k, n, z]) => `<option value="${k}" data-z="${z ? 1 : 0}"${l && l.rubrique === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      <label>Libellé</label><input type="text" id="m-lib" value="${l ? esc(l.libelle) : ""}" placeholder="${cote === "actif" ? "Ex. Compte CPA, argent du coffre" : "Ex. Loyer de décembre"}">
+      <label>Montant (DA)</label><input type="text" inputmode="decimal" id="m-mt" value="${l ? Math.round(l.montant) : ""}">
+      <label class="coche" style="color:var(--txt)"><input type="checkbox" id="m-zk"${!l || l.zakat ? " checked" : ""}> ${cote === "actif" ? "Compte dans la zakat" : "Se déduit de la zakat"}</label>
+      <div class="duo">${l ? `<button type="button" class="btn non" id="m-sup">Supprimer</button>` : ""}<button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Enregistrer</button></div>`);
+    $("#m-rub").onchange = (e) => { $("#m-zk").checked = e.target.selectedOptions[0].dataset.z === "1"; };
+    if (!l) $("#m-rub").dispatchEvent(new Event("change"));
+    $("#m-x").onclick = fermer;
+    $("#m-ok").onclick = async () => { const m = nombre($("#m-mt").value); if (!(m >= 0)) return dire("Montant invalide.");
+      try { await app("inventaire_ecrire", { annee: AN, quoi: "ligne", id: l ? l.id : null, cote, rubrique: $("#m-rub").value, libelle: $("#m-lib").value, montant: m, zakat: $("#m-zk").checked }); fermer(); gFinAnnee(); } catch (e) { dire(e); } };
+    if (l) $("#m-sup").onclick = async () => { if (!confirm("Supprimer « " + l.libelle + " » ?")) return; try { await app("inventaire_ecrire", { annee: AN, quoi: "supprimer", id: l.id }); fermer(); gFinAnnee(); } catch (e) { dire(e); } };
+  };
+  document.querySelectorAll("[data-invaj]").forEach((b) => b.onclick = () => fen(b.dataset.invaj, null));
+  document.querySelectorAll("[data-invmod]").forEach((b) => b.onclick = () => { const l = lg.find((x) => String(x.id) === b.dataset.invmod); if (l) fen(l.cote, l); });
+  $("#i-fig").onclick = async () => { if (!confirm("Figer l'inventaire " + AN + " tel qu'il est maintenant ?")) return;
+    const contenu = { annee: AN, date: ajd(), actif: [...st.map((x) => ["Stock " + (x.nom || x.boutique), valStock(x)]), ...man("actif").map((l) => [l.libelle, Number(l.montant)])],
+      passif: [["Fournisseurs", dettes], ...man("passif").map((l) => [l.libelle, Number(l.montant)])], total_actif: tA, total_passif: tP, net: tA - tP,
+      base, assiette: assiette(base), nisab, taux, zakat: nisab != null && assiette(base) >= nisab ? assiette(base) * taux / 100 : 0 };
+    try { await app("inventaire_ecrire", { annee: AN, quoi: "figer", contenu }); gFinAnnee(); } catch (e) { dire(e); } };
+  document.querySelectorAll("[data-invvoir]").forEach((b) => b.onclick = async () => { try { const c = await app("inventaire_ecrire", { annee: AN, quoi: "fige", id: b.dataset.invvoir });
+    fenetre(`<h2>Inventaire ${esc(c.annee)} figé</h2><p class="s">Le ${esc(c.date || "")}</p>
+      <div class="tag" style="margin-top:8px">Possédé · ${da(c.total_actif)}</div>${(c.actif || []).map(([n, v]) => `<div class="ligne"><div class="ligne-g">${esc(n)}</div><div class="ligne-d">${da(v)}</div></div>`).join("")}
+      <div class="tag" style="margin-top:8px">Dû · ${da(c.total_passif)}</div>${(c.passif || []).map(([n, v]) => `<div class="ligne"><div class="ligne-g">${esc(n)}</div><div class="ligne-d">${da(v)}</div></div>`).join("")}
+      <p><b>Situation nette : ${da(c.net)}</b><br>Zakat : <b>${da(c.zakat)}</b> (assiette ${da(c.assiette)})</p>
+      <div class="duo"><button type="button" class="p" id="m-x">Fermer</button></div>`); $("#m-x").onclick = fermer; } catch (e) { dire(e); } });
 }
 
 /* ------------------------------------------------------------ réglages */
