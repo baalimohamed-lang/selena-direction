@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-16-0740";
+  const ici = "12-16-0800";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -361,12 +361,14 @@ function demarrer() {
   const o = ONGLETS[MOI.personne] || (/^at\d+$/.test(MOI.personne) ? [["atelier_moi", "Mon atelier"], ["reglages", "Réglages"]] : []);
   appliquerLangue();
   $("#nav").innerHTML = o.map(([v, t]) => `<button data-v="${v}">${tr(t)}</button>`).join("");
-  montrer(o[0][0]);
+  let der = null; try { der = JSON.parse(localStorage.getItem("selena.onglet") || "null"); } catch (_) {}
+  montrer(der && der.qui === MOI.personne && Date.now() - der.t < 12 * 3600e3 && o.some((x) => x[0] === der.v) ? der.v : o[0][0]);
   if (NOTIF_A_OUVRIR) { NOTIF_A_OUVRIR = false; history.replaceState(null, "", location.pathname + location.search); setTimeout(ouvrirNotifs, 400); }
 }
 $("#nav").onclick = (e) => { const b = e.target.closest("button"); if (b) montrer(b.dataset.v); };
 function montrer(v) {
   vueActive = v;
+  try { if (MOI) localStorage.setItem("selena.onglet", JSON.stringify({ qui: MOI.personne, v, t: Date.now() })); } catch (_) {}
   document.querySelectorAll(".vue").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
   const dansNav = !!document.querySelector(`#nav button[data-v="${v}"]`);
   document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === v || (!dansNav && b.dataset.v === "plus")));
@@ -1795,7 +1797,7 @@ async function vStock() {
   const act = PROMOS.filter((p) => p.actif), er = (TD && TD.en_route) || [];
   $("#v-stock").innerHTML = `
     <div class="carte"><div class="tag">Chercher un tissu dans les deux boutiques</div>
-      <form id="st-f" style="display:flex;gap:8px;margin-top:6px"><input id="st-q" placeholder="Ex. tulle trv royale 5, satin noir…" autocomplete="off"><button class="p" style="flex:none">Chercher</button></form>
+      <form id="st-f" style="display:flex;gap:8px;margin-top:6px"><input id="st-q" type="search" placeholder="Ex. tulle trv royale 5, satin noir…" autocomplete="off" enterkeyhint="search"><button class="p" style="flex:none">Chercher</button></form>
       <div id="st-res"></div></div>
     <div class="carte" id="st-reassort"><div class="tag">Bientôt en rupture</div><p class="s">Calcul…</p></div>
     ${st.map((b) => `<div class="carte"><div class="tag">${esc(nb(b.boutique))}</div>
@@ -1812,14 +1814,19 @@ async function vStock() {
     <div class="carte"><div class="tag">Transferts en route</div>${er.length ? er.map((t) => `<div class="ligne"><div class="ligne-g">${esc(t.des)}<div class="s">${esc(nb(t.de))} → ${esc(nb(t.vers))} · ${esc(t.par || "")}</div></div><div class="ligne-d"><b>${qte(t.qte)} ${esc(t.unite || "m")}</b></div></div>`).join("") : `<p class="s">Aucun.</p>`}</div>
     <details class="carte"><summary class="tag" style="cursor:pointer">Détail des mouvements d'aujourd'hui</summary>${((I && I.mouvements) || []).map((m) => `<div class="ligne"><div class="ligne-g">${esc(m.heure)} · ${esc(m.des || "?")}<div class="s">${esc(nb(m.boutique))} · ${esc(TYPES[m.type] || m.type)} · ${esc(m.par || "")}</div></div><div class="ligne-d"><b class="${Number(m.qte) < 0 ? "rouge" : "vert"}">${Number(m.qte) > 0 ? "+" : ""}${qte(m.qte)} ${esc(m.unite || "m")}</b></div></div>`).join("") || `<p class="s">Aucun mouvement.</p>`}</details>`;
   carteReassort();
-  $("#st-f").onsubmit = async (e) => { e.preventDefault();
-    const t = $("#st-q").value.trim().toLowerCase(); if (t.length < 2) return;
-    $("#st-res").innerHTML = `<p class="s">Recherche…</p>`;
-    try { const R = await app("chercher_stock", { q: t }) || [];
+  let stTour = 0, stMinuteur = 0;
+  const stChercher = async () => {
+    const t = $("#st-q").value.trim().toLowerCase(); try { localStorage.setItem("selena.stock.q", t); } catch (_) {}
+    if (t.length < 2) { $("#st-res").innerHTML = ""; return; }
+    const tour = ++stTour; if (!$("#st-res").innerHTML) $("#st-res").innerHTML = `<p class="s">Recherche…</p>`;
+    try { const R = await app("chercher_stock", { q: t }) || []; if (tour !== stTour || !$("#st-res")) return;
       $("#st-res").innerHTML = R.length ? R.map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(a.des)}</b>${a.num || a.coul ? `<div style="font-weight:600">${a.num ? "N°" + esc(a.num) : ""}${a.num && a.coul ? " · " : ""}${a.coul ? esc(a.coul) : ""}</div>` : ""}<div class="s">${esc(nb(a.boutique))} · code ${esc(a.code || "—")}${Number(a.achat) ? " · achat " + da(a.achat) : ""}</div></div>
         <div class="ligne-d"><b class="${Number(a.stock) < 0 ? "rouge" : ""}">${qte(a.stock)} ${esc(a.unite || "m")}</b><span class="s">${da(a.vente)}</span><a href="#" class="s" data-promoart="${esc(a.boutique)}|${esc(a.id)}" data-lib="${esc(a.des)}">Promo</a></div></div>`).join("") : `<p class="s">Aucun tissu trouvé.</p>`;
       $("#st-res").querySelectorAll("[data-promoart]").forEach((x) => x.onclick = (ev) => { ev.preventDefault(); const [b, id] = x.dataset.promoart.split("|"); fenetrePromo({ boutique: b, article: id, lib: x.dataset.lib }); });
-    } catch (er2) { $("#st-res").innerHTML = `<div class="err">${esc(er2.message)}</div>`; } };
+    } catch (er2) { if (tour === stTour && $("#st-res")) $("#st-res").innerHTML = `<div class="err">${esc(er2.message)}</div>`; } };
+  $("#st-f").onsubmit = (e) => { e.preventDefault(); clearTimeout(stMinuteur); stChercher(); $("#st-q").blur(); };
+  $("#st-q").oninput = () => { clearTimeout(stMinuteur); stMinuteur = setTimeout(stChercher, 300); };
+  try { const q0 = localStorage.getItem("selena.stock.q") || ""; if (q0) { $("#st-q").value = q0; stChercher(); } } catch (_) {}
   document.querySelectorAll("[data-promostop]").forEach((b) => b.onclick = async () => { if (!confirm("Arrêter cette promotion ?")) return;
     try { await app("promo_arreter", { id: b.dataset.promostop }); rafraichir(); } catch (e) { dire(e); } });
 }
