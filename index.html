@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-13-0640";
+  const ici = "12-16-0740";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1795,7 +1795,7 @@ async function vStock() {
   const act = PROMOS.filter((p) => p.actif), er = (TD && TD.en_route) || [];
   $("#v-stock").innerHTML = `
     <div class="carte"><div class="tag">Chercher un tissu dans les deux boutiques</div>
-      <form id="st-f" style="display:flex;gap:8px;margin-top:6px"><input id="st-q" placeholder="Ex. brocard noir, satin 94…" autocomplete="off"><button class="p" style="flex:none">Chercher</button></form>
+      <form id="st-f" style="display:flex;gap:8px;margin-top:6px"><input id="st-q" placeholder="Ex. tulle trv royale 5, satin noir…" autocomplete="off"><button class="p" style="flex:none">Chercher</button></form>
       <div id="st-res"></div></div>
     <div class="carte" id="st-reassort"><div class="tag">Bientôt en rupture</div><p class="s">Calcul…</p></div>
     ${st.map((b) => `<div class="carte"><div class="tag">${esc(nb(b.boutique))}</div>
@@ -1816,7 +1816,7 @@ async function vStock() {
     const t = $("#st-q").value.trim().toLowerCase(); if (t.length < 2) return;
     $("#st-res").innerHTML = `<p class="s">Recherche…</p>`;
     try { const R = await app("chercher_stock", { q: t }) || [];
-      $("#st-res").innerHTML = R.length ? R.map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(a.des)}</b><div class="s">${esc(nb(a.boutique))} · code ${esc(a.code || "—")}${Number(a.achat) ? " · achat " + da(a.achat) : ""}</div></div>
+      $("#st-res").innerHTML = R.length ? R.map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(a.des)}</b>${a.num || a.coul ? `<div style="font-weight:600">${a.num ? "N°" + esc(a.num) : ""}${a.num && a.coul ? " · " : ""}${a.coul ? esc(a.coul) : ""}</div>` : ""}<div class="s">${esc(nb(a.boutique))} · code ${esc(a.code || "—")}${Number(a.achat) ? " · achat " + da(a.achat) : ""}</div></div>
         <div class="ligne-d"><b class="${Number(a.stock) < 0 ? "rouge" : ""}">${qte(a.stock)} ${esc(a.unite || "m")}</b><span class="s">${da(a.vente)}</span><a href="#" class="s" data-promoart="${esc(a.boutique)}|${esc(a.id)}" data-lib="${esc(a.des)}">Promo</a></div></div>`).join("") : `<p class="s">Aucun tissu trouvé.</p>`;
       $("#st-res").querySelectorAll("[data-promoart]").forEach((x) => x.onclick = (ev) => { ev.preventDefault(); const [b, id] = x.dataset.promoart.split("|"); fenetrePromo({ boutique: b, article: id, lib: x.dataset.lib }); });
     } catch (er2) { $("#st-res").innerHTML = `<div class="err">${esc(er2.message)}</div>`; } };
