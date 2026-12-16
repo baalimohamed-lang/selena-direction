@@ -172,8 +172,17 @@ function pave() {
   $("#v-pave").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => touche(b.dataset.k));
 }
 function points() { $("#v-points").querySelectorAll("i").forEach((p, i) => p.classList.toggle("on", i < saisie.length)); }
+/* iPhone : l'icône de l'écran d'accueil ne partage pas la mémoire de Safari. On n'active donc jamais dans Safari. */
+const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const DANS_SAFARI = IOS && !(window.navigator.standalone || matchMedia("(display-mode: standalone)").matches);
 function montrerVerrou() {
   const act = etape === "activation";
+  if (act && DANS_SAFARI) {
+    $("#v-activ").classList.add("cache"); $("#v-pin").classList.add("cache"); $("#v-autre").classList.add("cache");
+    $("#v-titre").textContent = "Installez d'abord l'appli";
+    $("#v-texte").innerHTML = "Sur iPhone, l'activation se fait dans l'appli, pas dans Safari.<br><br>1. Touchez le bouton <b>Partager</b> (carré avec une flèche).<br>2. Choisissez <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.<br>3. Fermez Safari et ouvrez <b>Navette Pro</b> depuis l'icône.<br>4. Tapez votre code d'activation dans l'appli.";
+    return;
+  }
   $("#v-activ").classList.toggle("cache", !act);
   $("#v-pin").classList.toggle("cache", act);
   $("#v-autre").classList.toggle("cache", act || !ORG || etape !== "pin");
