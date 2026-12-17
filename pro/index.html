@@ -89,6 +89,19 @@ details.ticket .lg{padding:0 0 10px 10px;font-size:14px}
 .pave button{height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:27px}
 .pave button.vide2{background:none}
 #v-err{min-height:22px;color:#ffd3c9;font-weight:600;text-align:center}
+/* Carrés (même principe que l'appli Selena) */
+.tuiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tuiles button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:96px;padding:13px;border-radius:16px;border:1px solid var(--line);text-align:left;color:var(--txt);cursor:pointer}
+.tuiles b{font-size:15.5px}.tuiles i{font-style:normal;font-size:12.5px;color:var(--s)}
+.t1{background:#F4ECDF}.t2{background:#F6E8E6}.t3{background:#F5EBD2}.t4{background:#EDE6E0}.t5{background:#ECEEE2}.t6{background:#E6EEF0}
+body.th-sombre .t1,body.th-sombre .t2,body.th-sombre .t3,body.th-sombre .t4,body.th-sombre .t5,body.th-sombre .t6{background:var(--carte)}
+body.th-sombre .t1{border-left:3px solid var(--th-accent)}body.th-sombre .t3{border-left:3px solid #8a7a5a}body.th-sombre .t5{border-left:3px solid #5f6b55}
+.bq-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.bq-c{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:112px;padding:14px;border-radius:16px;border:1px solid #C9DEE2;background:#E4EFF1;text-align:left;color:var(--txt);cursor:pointer}
+.bq-c .n{font-size:21px;font-weight:700;color:var(--teal)}
+body.th-sombre .bq-c{background:#1d1514;border-color:#3a2421}
+.point-r{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rouge);margin-left:6px;vertical-align:middle}
+.retour{margin-bottom:12px}
 /* Thème du commerce (réglé par Navette Pro pour chaque client) */
 .sceau{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;background:var(--teal);color:#fff;font-size:19px;font-weight:700;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;transform:rotate(-4deg)}
 #verrou .sceau{width:72px;height:72px;font-size:42px;border-radius:12px;margin-bottom:14px}
@@ -150,7 +163,7 @@ body.th-sombre main::before{content:"";position:fixed;right:-40px;bottom:70px;wi
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.3 · 17/12/2026";
+const VERSION = "1.4 · 17/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -318,13 +331,14 @@ const ALERTE = {
   silence: (a) => [`${esc(nomBq(a.boutique))} n'envoie plus rien`, `Dernier envoi le ${esc(quand(a.quand))}. Le PC est peut-être éteint ou sans Internet.`, ""],
   rupture: (a) => [`${esc(a.nb)} article(s) bientôt en rupture`, `Ils se vendent et il en reste pour moins de 2 semaines${(a.exemples || []).length ? " : " + a.exemples.map((x) => esc(art(x)) + " (" + esc(qte(x.stock, x.unite)) + ")").join(", ") + (a.nb > 3 ? "…" : "") : "."}`, `<div class="duo"><button type="button" class="btn petit" data-allerbas="1">Voir la liste</button></div>`],
 };
+let ACC_SEC = null;
 async function vAccueil() {
   const A = ACC = await app("accueil");
   BQ = A.boutiques || [];
   ecrire("np.commerce", (A.theme && A.theme.titre) || A.commerce || "");
   if (JSON.stringify(A.theme || null) !== JSON.stringify(themeGarde())) { ecrire("np.theme", A.theme ? JSON.stringify(A.theme) : null); appliquerTheme(A.theme); }
   $("#t-titre").textContent = (A.theme && A.theme.titre) || A.commerce || "Navette Pro";
-  $("#t-sous").textContent = dateFr(ajd()) + " · mis à jour " + heure(new Date());
+  $("#t-sous").textContent = dateFr(ajd());
   const tot = BQ.reduce((s, b) => s + Number(b.ca_jour || 0), 0), tk = BQ.reduce((s, b) => s + Number(b.tickets_jour || 0), 0);
   const ab = A.abonnement || {}, jours = A.jours || [], mx = Math.max(1, ...jours.map((j) => Number(j.ca) || 0));
   const reste = ab.fin ? Math.round((new Date(ab.fin + "T12:00:00") - new Date()) / 864e5) : null;
@@ -332,22 +346,32 @@ async function vAccueil() {
   $("#v-accueil").innerHTML = `
     ${ab.echu ? `<div class="bandeau r">Votre abonnement est arrivé à échéance le ${esc(dateFr(ab.fin, { day: "numeric", month: "long" }))}. Pensez à le renouveler pour ne pas bloquer les caisses.</div>`
       : reste != null && reste <= 7 ? `<div class="bandeau">${ab.etat === "essai" ? "Votre essai gratuit" : "Votre abonnement"} se termine ${reste <= 0 ? "aujourd'hui" : "dans " + reste + " jour" + (reste > 1 ? "s" : "")}.</div>` : ""}
-    <div class="carte"><div class="tag"><span>Aujourd'hui</span><span>${tk} ticket${tk > 1 ? "s" : ""}</span></div>
+    <div id="a-grille"><div class="bq-duo">${BQ.map((b) => { const c = b.caisse || {}; const ouv = ((b.caisses && b.caisses.length) ? b.caisses : [c]).some((k) => k.ouverte);
+        return `<button type="button" class="bq-c" data-abq="${esc(b.code)}"><span class="n">${esc(b.nom)}</span><span class="s">${esc(b.tickets_jour)} ticket(s) aujourd'hui</span><span class="s">${ouv ? "Caisse ouverte" : "Caisse fermée"} · touchez pour voir ›</span></button>`; }).join("")}</div>
+      ${tuilesHTML([["jour", "Aujourd'hui", "le total du jour"], ["mois", "Ce mois-ci", "14 derniers jours"], ...((A.alertes || []).length ? [["alertes", "À regarder", (A.alertes || []).length + " point(s)", true]] : []), ["ventes", "Ventes du jour", "tous les tickets"]], "data-at")}</div>
+    ${boutonRetour("a-ret")}
+    <div class="carte" data-asec="jour"><div class="tag"><span>Aujourd'hui</span><span>${tk} ticket${tk > 1 ? "s" : ""}</span></div>
       <div class="grand">${da(tot)}</div>
       <div class="boutiques" style="margin-top:12px">${BQ.map((b) => { const c = b.caisse || {}, ok = b.synchro && Date.now() - new Date(b.synchro) < 15 * 60 * 1000;
         return `<div class="bq"><b>${esc(b.nom)}</b><div style="font-size:19px;font-weight:700">${da(b.ca_jour)}</div>
           <div class="s">${esc(b.tickets_jour)} ticket(s)</div>
           ${((b.caisses && b.caisses.length) ? b.caisses : [{ ...c, no: 1 }]).map((k) => `<div class="s" style="margin-top:4px">${k.ouverte ? `<span class="pastille" style="background:var(--vert)"></span>${b.caisses && b.caisses.length > 1 ? "Caisse " + esc(k.no) : "Caisse"} ouverte${k.par ? " par " + esc(k.par) : ""}${k.debut ? " à " + esc(heure(k.debut)) : ""}` : `<span class="pastille" style="background:#bbb"></span>${b.caisses && b.caisses.length > 1 ? "Caisse " + esc(k.no) : "Caisse"} fermée`}</div>`).join("")}
           <div class="s">${b.synchro ? `<span class="pastille" style="background:${ok ? "var(--vert)" : "var(--or)"}"></span>${ok ? "PC connecté" : "Dernier envoi " + esc(quand(b.synchro))}` : "PC pas encore installé"}</div></div>`; }).join("")}</div></div>
-    ${(A.alertes || []).length ? `<div class="carte"><div class="tag"><span>À regarder</span><span>${A.alertes.length}</span></div>${A.alertes.map((a) => { const f = ALERTE[a.type]; if (!f) return ""; const [t, s, act] = f(a);
+    ${(A.alertes || []).length ? `<div class="carte" data-asec="alertes"><div class="tag"><span>À regarder</span><span>${A.alertes.length}</span></div>${A.alertes.map((a) => { const f = ALERTE[a.type]; if (!f) return ""; const [t, s, act] = f(a);
       return `<div class="alerte"><div class="ic">!</div><div style="flex:1"><b>${t}</b><div class="s">${s}</div>${act}</div></div>`; }).join("")}</div>` : ""}
-    <div class="carte"><div class="tag"><span>Ce mois-ci</span><span>${esc(A.mois_tickets)} tickets</span></div>
+    <div class="carte" data-asec="mois"><div class="tag"><span>Ce mois-ci</span><span>${esc(A.mois_tickets)} tickets</span></div>
       <div class="grand" style="font-size:25px">${da(A.mois)}</div>
       ${evo != null ? `<div class="s">${evo >= 0 ? `<span class="vert">+${evo} %</span>` : `<span class="rouge">${evo} %</span>`} par rapport au même moment le mois dernier</div>` : ""}
       <div class="barres">${jours.map((j) => `<div title="${esc(j.jour)} : ${esc(da(j.ca))}"><i class="${j.jour === ajd() ? "auj" : ""}" style="height:${(Number(j.ca) / mx * 100).toFixed(1)}%"></i><span>${new Date(j.jour + "T12:00:00").getDate()}</span></div>`).join("")}</div>
       <div class="s" style="margin-top:6px">Les 14 derniers jours, toutes boutiques.</div>
       <div class="duo"><button type="button" class="btn" id="a-ventes">Voir les ventes du jour</button></div></div>`;
   $("#a-ventes").onclick = () => montrer("ventes");
+  const ouvrirA = (k) => { ACC_SEC = k; $("#a-grille").style.display = k ? "none" : ""; $("#a-ret").style.display = k ? "" : "none";
+    document.querySelectorAll("#v-accueil [data-asec]").forEach((el) => { el.style.display = el.dataset.asec === k ? "" : "none"; }); };
+  document.querySelectorAll("#v-accueil [data-at]").forEach((b) => b.onclick = () => b.dataset.at === "ventes" ? montrer("ventes") : ouvrirA(b.dataset.at));
+  document.querySelectorAll("#v-accueil [data-abq]").forEach((b) => b.onclick = () => { FILTRE_V = b.dataset.abq; JOUR = ajd(); montrer("ventes"); });
+  $("#a-ret").onclick = () => ouvrirA(null);
+  ouvrirA(document.querySelector(`#v-accueil [data-asec="${ACC_SEC}"]`) ? ACC_SEC : null);
   document.querySelectorAll("[data-allerbas]").forEach((b) => b.onclick = () => { STOCK.onglet = "rupture"; montrer("stock"); });
   document.querySelectorAll("[data-pcnouveau]").forEach((b) => b.onclick = async () => {
     if (!confirm("Ce nouvel ordinateur devient celui de la boutique ? L'ancien ne pourra plus vendre. Si vous ne connaissez pas ce PC, ne confirmez pas : c'est peut-être une copie.")) return;
@@ -385,15 +409,25 @@ async function vVentes() {
 }
 
 /* ------------------------------------------------------------ stock */
-const STOCK = { q: "", b: null, onglet: "articles", jours: 30, lundi: null };
+const STOCK = { q: "", b: null, onglet: null, jours: 30, lundi: null };
 const lundiDe = (j) => { const d = new Date(j + "T12:00:00"); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.toISOString().slice(0, 10); };
+const TEINTES = ["t1", "t2", "t3", "t4", "t5", "t6"];
+const tuilesHTML = (liste, attr) => `<div class="tuiles">${liste.map(([k, t, sous, point], i) => `<button type="button" class="${TEINTES[i % 6]}" ${attr}="${esc(k)}"><b>${esc(t)}${point ? '<span class="point-r"></span>' : ""}</b><i>${esc(sous || "ouvrir ›")}</i></button>`).join("")}</div>`;
+const boutonRetour = (id) => `<button type="button" class="btn petit retour" id="${id}">← Toutes les rubriques</button>`;
 const puces = (liste, actif, attr) => `<div class="puces">${liste.map(([k, t]) => `<button type="button" ${attr}="${esc(k)}" class="${actif === k ? "on" : ""}">${esc(t)}</button>`).join("")}</div>`;
 async function vStock() {
   if (!BQ.length) { try { BQ = (await app("compte_liste")).boutiques || []; } catch (_) {} }
   const O = [["articles", "Articles"], ["rupture", "Bientôt en rupture"], ["semaine", "La semaine"], ["meilleurs", "Meilleurs produits"]];
+  const SO = { articles: "chercher, modifier", rupture: "à commander", semaine: "entrées et sorties", meilleurs: "ce qui se vend" };
+  if (!STOCK.onglet) {
+    $("#t-titre").textContent = "Stock"; $("#t-sous").textContent = "Touchez une rubrique";
+    $("#v-stock").innerHTML = tuilesHTML(O.map(([k, t]) => [k, t, SO[k]]), "data-so");
+    document.querySelectorAll("[data-so]").forEach((b) => b.onclick = () => { STOCK.onglet = b.dataset.so; vStock(); });
+    return;
+  }
   $("#t-titre").textContent = "Stock"; $("#t-sous").textContent = (O.find((x) => x[0] === STOCK.onglet) || O[0])[1];
-  $("#v-stock").innerHTML = puces(O, STOCK.onglet, "data-so") + `<div id="s-z"><p class="vide">Chargement…</p></div>`;
-  document.querySelectorAll("[data-so]").forEach((b) => b.onclick = () => { STOCK.onglet = b.dataset.so; vStock(); });
+  $("#v-stock").innerHTML = boutonRetour("s-ret") + `<div id="s-z"><p class="vide">Chargement…</p></div>`;
+  $("#s-ret").onclick = () => { STOCK.onglet = null; vStock(); };
   await ({ articles: stArticles, rupture: stRupture, semaine: stSemaine, meilleurs: stMeilleurs })[STOCK.onglet]();
 }
 async function stArticles() {
@@ -535,7 +569,7 @@ function codeVendeuse(nom, r, quoi) {
 }
 
 /* ------------------------------------------------------------ gestion */
-let GEST = "fournisseurs";
+let GEST = null;
 const nombre = (v) => parseFloat(String(v || "").replace(/\s/g, "").replace(",", "."));
 const DEVISES = ["DA", "EUR", "USD", "AED", "CNY", "TRY"];
 const MODES = [["especes", "Espèces"], ["virement", "Virement"], ["cheque", "Chèque"], ["carte", "Carte"], ["autre", "Autre"]];
@@ -543,8 +577,15 @@ const CATS = ["Loyer", "Salaires", "Électricité, eau, gaz", "Internet, télép
 async function vGestion() {
   if (!BQ.length) { try { BQ = (await app("compte_liste")).boutiques || []; } catch (_) {} }
   const O = [["fournisseurs", "Fournisseurs"], ["depenses", "Dépenses"], ["bilan", "Bilan de l'année"], ["finannee", "Fin d'année · zakat"], ["equipe", "Équipe"]];
-  $("#v-gestion").innerHTML = puces(O, GEST, "data-go") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
-  document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { GEST = b.dataset.go; vGestion(); });
+  const GS = { fournisseurs: "soldes et paiements", depenses: "du mois", bilan: "l'année", finannee: "zakat", equipe: "comptes des vendeuses" };
+  if (!GEST) {
+    $("#t-titre").textContent = "Gestion"; $("#t-sous").textContent = "Touchez une rubrique";
+    $("#v-gestion").innerHTML = tuilesHTML(O.map(([k, t]) => [k, t, GS[k]]), "data-go");
+    document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { GEST = b.dataset.go; vGestion(); });
+    return;
+  }
+  $("#v-gestion").innerHTML = boutonRetour("g-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
+  $("#g-ret").onclick = () => { GEST = null; vGestion(); };
   $("#t-titre").textContent = (O.find((x) => x[0] === GEST) || O[0])[1]; $("#t-sous").textContent = lire("np.commerce") || "";
   await ({ fournisseurs: gFournisseurs, depenses: gDepenses, bilan: gBilan, finannee: gFinAnnee, equipe: vEquipe })[GEST]();
 }
@@ -770,6 +811,20 @@ async function vReglages() {
 pave();
 try { JETON = sessionStorage.getItem("np.j"); } catch (_) {}
 appliquerTheme(themeGarde());
+/* Gestes comme dans l'appli Selena : sur une page principale, glisser à gauche = onglet suivant,
+   à droite = onglet précédent ; à l'intérieur (fenêtre ou rubrique ouverte), glisser = revenir en arrière. */
+document.addEventListener("visibilitychange", () => { if (document.hidden) { STOCK.onglet = null; GEST = null; ACC_SEC = null; } });
+(() => { let x0 = null, y0 = 0, t0 = 0, bloque = false;
+  const dedans = () => { if ($("#modal").innerHTML.trim()) return "modal";
+    const v = $("#v-" + vue); const b = v && [...v.querySelectorAll("button.retour")].find((x) => x.offsetParent !== null); return b || null; };
+  document.addEventListener("touchstart", (e) => { if (e.touches.length !== 1 || !JETON) { x0 = null; return; } const t = e.touches[0];
+    bloque = !!(e.target.closest && e.target.closest("input, textarea, select, .puces, table, .barres")); x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
+  document.addEventListener("touchend", (e) => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); x0 = null;
+    if (bloque || Math.abs(dx) < 70 || dy > 60 || Date.now() - t0 > 800 || Math.abs(dx) < dy * 1.5) return;
+    const d = dedans(); if (d === "modal") return fermer(); if (d) return d.click();
+    const k = ONGLETS.findIndex(([o]) => o === vue), n = ONGLETS[k + (dx < 0 ? 1 : -1)]; if (n) montrer(n[0]);
+  }, { passive: true });
+})();
 if (JETON) { $("#verrou").classList.add("cache"); montrer("accueil"); } else verrouiller();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
