@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1530";
+  const ici = "12-17-1545";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -147,6 +147,14 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
 .carte-bq .tag{color:#7A2E3A}
 .carte-bq .tag>span:first-child{font-size:21px;font-weight:700;letter-spacing:.01em;text-transform:none}
 .carte-bq .s{color:#6E5157}
+.bq-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.bq-tuile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:118px;margin:0;font:inherit;color:inherit;cursor:pointer;position:relative}
+.bq-nom{font-size:21px;font-weight:700;color:#7A2E3A}
+.bq-hier{margin-top:auto;font-size:13px;font-weight:600;color:#7A2E3A;background:rgba(255,255,255,.6);border-radius:999px;padding:3px 10px}
+.vt-tuiles button{border:1px solid var(--line)}
+.vt-tuiles b{color:var(--ink,#3b2a22)}
+.vt-tuiles button.t-sable{background:#F4ECDF}.vt-tuiles button.t-rose{background:#F6E8E6}.vt-tuiles button.t-or{background:#F5EBD2}.vt-tuiles button.t-taupe{background:#EDE6E0}.vt-tuiles button.t-olive{background:#ECEEE2}
+button.bq-tuile{background:#F5E6E9;border:1px solid #E6C9CF;border-radius:16px;padding:14px 16px}
 </style></head><body>
 
 <div class="ecran" id="verrou"><form class="boite" id="f-code" autocomplete="off">
@@ -809,17 +817,29 @@ async function vVentes() {
   const tot = (r) => Number(r.ventes) + Number(r.acomptes), max = Math.max(1, ...L.map(tot));
   $("#t-titre").textContent = "Ventes"; $("#t-sous").textContent = "Jour par jour et mois par mois";
   const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-  $("#v-ventes").innerHTML = `<div class="carte"><div class="tag">Détail d'une journée</div><p class="s">Tous les tickets avec les articles, les versements et la caisse. Changez de jour avec ‹ ›.</p>
-      <div class="duo"><button type="button" data-jr="rouiba|${hier}">Rouiba · hier</button><button type="button" data-jr="lyre|${hier}">Alger · hier</button></div>
-      <div class="duo"><button type="button" data-jr="rouiba|">Rouiba · aujourd'hui</button><button type="button" data-jr="lyre|">Alger · aujourd'hui</button></div></div>
-    <div class="carte"><div class="tag">Mois par mois</div>${L.map((r) => {
+  const VT = [["mois", "Mois par mois", "l'évolution", "t-sable"], ["vend", "Vendeuses", "aujourd'hui", "t-rose"], ["class", "Classement", "des vendeuses", "t-or"],
+    ["comp", "Comparer", "deux périodes", "t-taupe"], ["meil", "Meilleurs tissus", "ce mois", "t-olive"]];
+  $("#v-ventes").innerHTML = `<div id="vt-grille">
+      <div class="bq-duo">${[["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([c, n]) => `<button type="button" class="carte carte-bq bq-tuile" data-jr="${c}|">
+        <span class="bq-nom">${n}</span><span class="s">Ventes du jour, tickets et caisse ›</span>
+        <span class="bq-hier" data-jr="${c}|${hier}">hier ›</span></button>`).join("")}</div>
+      <div class="tuiles vt-tuiles">${VT.map(([k, t, v, c]) => `<button type="button" class="${c}" data-vsec="${k}"><b>${t}</b><i>${v}</i></button>`).join("")}</div></div>
+    <button type="button" id="vt-retour" class="cache" style="margin-bottom:10px">← Toutes les rubriques</button>
+    <div class="carte" data-vs="mois"><div class="tag">Mois par mois</div>${L.map((r) => {
       const p = L.find((x) => x.mois < r.mois); const e = p ? Math.round((tot(r) - tot(p)) / tot(p) * 100) : null;
       return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nomMois(r.mois))}</b><b>${da(tot(r))}</b></div>
         <div class="barre"><i style="width:${(tot(r) / max * 100).toFixed(1)}%"></i></div>
         <div class="s" style="display:flex;justify-content:space-between;gap:8px"><span>Rouiba ${da(r.rouiba)} · Alger ${da(r.lyre)}</span>${e != null && r.mois !== aujourdhui().slice(0, 7) ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</div></div>`; }).join("")}
     <p class="s">Ventes + acomptes encaissés.</p></div><div id="vt-plus"></div>`;
-  document.querySelectorAll("[data-jr]").forEach((b) => b.onclick = () => { const [c, d] = b.dataset.jr.split("|"); ACTIONS.journee(c, d || null); });
-  ventesPlus(L).catch(() => {});
+  document.querySelectorAll("#v-ventes [data-jr]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const [c, d] = b.dataset.jr.split("|"); ACTIONS.journee(c, d || null); });
+  const ouvrirV = (k) => { vVentes.sec = k; $("#vt-grille").style.display = k ? "none" : ""; $("#vt-retour").classList.toggle("cache", !k);
+    document.querySelectorAll("#v-ventes [data-vs]").forEach((el) => { el.style.display = el.dataset.vs === k ? "" : "none"; }); window.scrollTo(0, 0); };
+  document.querySelectorAll("#v-ventes [data-vsec]").forEach((b) => b.onclick = () => ouvrirV(b.dataset.vsec));
+  $("#vt-retour").onclick = () => ouvrirV(null);
+  ouvrirV(null);
+  ventesPlus(L).then(() => { const k = ["vend", "class", "comp", "meil"];
+    [...($("#vt-plus") || { children: [] }).children].forEach((el, i) => { if (k[i]) el.dataset.vs = k[i]; });
+    ouvrirV(VT.some((x) => x[0] === vVentes.sec) ? vVentes.sec : null); }).catch(() => {});
 }
 
 /* ------------------------------------------------------------ direction : atelier */
