@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1320";
+  const ici = "12-17-1340";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -719,7 +719,7 @@ async function vTresor() {
   const [T, M] = await Promise.all([app("tresor_tableau", {}), app("tresor_mouvements", { lim: 40 })]);
   TT = T;
   const CL = await coffreLocal();
-  $("#t-titre").textContent = CL ? "Coffre : " + da(CL.solde) : "Trésorerie"; $("#t-sous").textContent = "Dépenses du mois : " + da(T.depenses_mois);
+  $("#t-titre").textContent = "Trésorerie"; $("#t-sous").textContent = "Touchez une rubrique pour l'ouvrir";
   const av = T.avance_mohammed || {};
   const aValider = (M.depenses || []).filter((d) => d.statut === "a_valider" && !d.annule);
   const pctAn = T.objectif_annuel ? Math.min(100, Number(T.ca_an) / Number(T.objectif_annuel) * 100) : null;
@@ -763,10 +763,10 @@ async function vTresor() {
   chargerBilan(); chargerComptages(); chargerEngagements(); chargerDemandesPaiement("direction"); chargerPoche(); chargerCaisses(CL); if (CL) chargerDecoupe(CL.solde);
   /* Trésorerie en carrés : un carré par rubrique, on touche pour l'ouvrir, « ← Retour » pour revenir. */
   const blocs = [...$("#v-tresor").children];
-  const defs = [["coffre", "Coffre", CL ? da(CL.solde) : "à compter", "shield"], ["poche", "Ma poche", "", "cash"], ["dpaie", "Paiements demandés", "", "receipt"],
-    ["caisses", "Argent des boutiques", "caisses et enveloppes", "store"], ["engag", "Échéances", "", "file"], ["mohammed", "Mohammed", da(av.en_main) + (aValider.length ? " · " + aValider.length + " à valider" : ""), "users"],
-    ["objectif", "Objectif", pctAn != null ? pctAn.toFixed(0) + " %" : "—", "chart"], ["charges", "Charges", da(T.charges_an) + " / an", "package"],
-    ["depenses", "Dépenses du mois", da(T.depenses_mois), "receipt"], ["bilan", "Bilan", "par mois et catégorie", "chart"], ["mvts", "Mouvements", "historique", "book"], ["reglages", "Réglages", "", "settings"]];
+  const defs = [["coffre", "Coffre", "solde, comptage, historique", "shield"], ["poche", "Ma poche", "mon argent de poche", "cash"], ["dpaie", "Paiements demandés", "à valider", "receipt"],
+    ["caisses", "Argent des boutiques", "caisses et enveloppes", "store"], ["engag", "Échéances", "à venir", "file"], ["mohammed", "Mohammed", aValider.length ? aValider.length + " dépense(s) à valider" : "son compte", "users"],
+    ["objectif", "Objectif", "de l'année", "chart"], ["charges", "Charges", "qui reviennent", "package"],
+    ["depenses", "Dépenses du mois", "par catégorie", "receipt"], ["bilan", "Bilan", "par mois et catégorie", "chart"], ["mvts", "Mouvements", "historique", "book"], ["reglages", "Réglages", "", "settings"]];
   blocs.forEach((el, k) => { if (defs[k]) { el.dataset.tsec = defs[k][0]; el.style.display = "none"; } });
   const grille = document.createElement("div");
   grille.innerHTML = `<div class="duo" style="margin-bottom:10px"><button type="button" class="p" data-action="depense">+ Dépense</button><button type="button" data-action="avance">Avance Mohammed</button></div>
@@ -1702,6 +1702,7 @@ ACTIONS.journee = async (b, jour) => {
       ${A.length ? `<div class="ligne"><div class="ligne-g">Versements des commandes (${A.length})</div><div class="ligne-d"><b>${da(ta)}</b></div></div>
         <div class="ligne"><div class="ligne-g"><b>Total encaissé</b></div><div class="ligne-d"><b>${da(tv + ta)}</b></div></div>` : ""}
       <div class="ligne"><div class="ligne-g">Sorties de caisse</div><div class="ligne-d"><b class="${ts ? "rouge" : ""}">${ts ? "− " + da(ts) : "0 DA"}</b></div></div>
+      ${(() => { const bt = ((typeof TD !== "undefined" && TD && TD.boutiques) || []).find((x) => x.code === code); return bt ? `<div class="ligne"><div class="ligne-g">Ventes du mois en cours</div><div class="ligne-d"><b>${da(bt.mois)}</b></div></div>` : ""; })()}
       ${fond != null ? `<div class="ligne"><div class="ligne-g">Espèces attendues dans la caisse<div class="s">fond ${da(fond)} + ventes espèces ${da(esp)}${aEsp ? " + acomptes espèces " + da(aEsp) : ""} − sorties</div></div><div class="ligne-d"><b>${da(fond + esp + aEsp - ts)}</b></div></div>` : ""}
       ${K && K.ouverte && j === aujourdhui() ? `<p class="s">Caisse ouverte par ${esc(K.par || "?")} à ${esc(h(K.debut))} · mis à jour ${esc(h(J.caisse_maj))}</p>` : ""}</div>
     ${sorties.length ? `<div class="carte"><div class="tag">Sorties de caisse</div>${sorties.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(x.motif || "")}</b><div class="s">${esc(h(x.heure))} · ${esc(x.par || "")}</div></div><div class="ligne-d"><b class="rouge">− ${da(x.montant)}</b></div></div>`).join("")}</div>` : ""}
@@ -1781,15 +1782,14 @@ async function vAccueil() {
   const T = TD = await app("tableau_direction", {});
   const bs = T.boutiques || [];
   const jour = bs.reduce((s, b) => s + Number(b.jour), 0), mois = bs.reduce((s, b) => s + Number(b.mois), 0);
-  $("#t-titre").textContent = da(jour) + " aujourd'hui"; $("#t-sous").textContent = "Mois : " + da(mois);
+  $("#t-titre").textContent = "Selena"; $("#t-sous").textContent = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const al = (T.alertes || []).filter((a) => a.type !== "doublon" && a.type !== "ecart");
   const ec = (T.ecarts || []).filter((e) => !e.decision);
   const jj = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
   const caisse = (code) => { const c = (T.clotures || []).find((x) => x.boutique === code && String(x.fin || "").startsWith(jj));
-    return c ? `<div class="s"><b>Caisse clôturée</b> à ${esc(String(c.fin).slice(6))}${c.par ? " · " + esc(c.par) : ""} · ${Number(c.ecart) ? `<b class="rouge">écart ${da(c.ecart)}</b>` : "juste"}</div>` : `<div class="s">Caisse pas encore clôturée</div>`; };
+    return c ? `<div class="s"><b>Caisse clôturée</b> à ${esc(String(c.fin).slice(6))}${c.par ? " · " + esc(c.par) : ""} · ${Number(c.ecart) ? `<b class="rouge">écart à voir</b>` : "juste"}</div>` : `<div class="s">Caisse pas encore clôturée</div>`; };
   $("#v-accueil").innerHTML = bs.map((b) => `<div class="carte" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
-      <div class="grand">${da(b.jour)}</div>
-      <div class="s">${esc(b.tickets)} ticket(s)${Number(b.nb_versements_jour) ? ` + ${esc(b.nb_versements_jour)} versement(s) (${da(b.versements_jour)})` : ""} · mois ${da(b.mois)}</div>
+      <div class="s">${esc(b.tickets)} ticket(s) aujourd'hui${Number(b.nb_versements_jour) ? ` + ${esc(b.nb_versements_jour)} versement(s)` : ""} · <b>touchez pour voir les chiffres</b></div>
       ${caisse(b.code)}
       <div class="s">Dernier envoi du PC : ${b.synchro ? esc(new Date(b.synchro).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })) : "jamais"}</div></div>`).join("")
     + (ec.length ? `<div class="carte decider"><div class="tag">Écarts de transfert à décider · ${ec.length}</div>${ec.map((e) => `<div class="aval">
