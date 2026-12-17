@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1340";
+  const ici = "12-17-1355";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -727,7 +727,7 @@ async function vTresor() {
   const maxCat = Math.max(1, ...(T.depenses_categories || []).map((c) => Number(c.montant)));
   const barresCat = (g) => (T.depenses_categories || []).filter((c) => (c.groupe || "selena") === g).map((c) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(c.categorie)}</span><b>${da(c.montant)}</b></div><div class="barre"><i style="width:${(Number(c.montant) / maxCat * 100).toFixed(1)}%"></i></div></div>`).join("");
   $("#v-tresor").innerHTML = `
-    <div class="carte"><div class="tag">Coffre <span class="s">· calculé sur ce téléphone</span></div><div class="grand">${CL ? da(CL.solde) : "—"}</div><div id="decoupe"></div>
+    <div class="carte"><div class="tag">Coffre <span class="s">· calculé sur ce téléphone</span></div><div class="grand" id="coffre-solde" style="cursor:pointer">${CL ? "•••••• <span class='s'>toucher pour voir</span>" : "—"}</div><div id="decoupe" style="display:none"></div>
       <div class="duo"><button type="button" data-action="entree">+ Entrée</button><button type="button" data-action="sortie">− Sortie</button></div>
       <div class="duo"><button type="button" data-action="coffrehist">Historique du coffre</button></div>
       <div id="cpt"></div></div>
@@ -778,7 +778,10 @@ async function vTresor() {
     blocs.forEach((el) => { el.style.display = el.dataset.tsec === k ? "" : "none"; }); window.scrollTo(0, 0); };
   grille.querySelectorAll("[data-tuile]").forEach((b) => b.onclick = () => ouvrir(b.dataset.tuile));
   $("#t-retour").onclick = () => ouvrir(null);
-  ouvrir(defs.some((d) => d[0] === vTresor.sec) ? vTresor.sec : null);
+  if ($("#coffre-solde") && CL) $("#coffre-solde").onclick = () => { const v = $("#coffre-solde"), d = $("#decoupe");
+    if (v.dataset.vu) { v.innerHTML = "•••••• <span class='s'>toucher pour voir</span>"; delete v.dataset.vu; d.style.display = "none"; }
+    else { v.textContent = da(CL.solde); v.dataset.vu = "1"; d.style.display = ""; } };
+  ouvrir(null);
 }
 function tableMouvements(M, direction) {
   const l = [
@@ -1787,7 +1790,7 @@ async function vAccueil() {
   const ec = (T.ecarts || []).filter((e) => !e.decision);
   const jj = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
   const caisse = (code) => { const c = (T.clotures || []).find((x) => x.boutique === code && String(x.fin || "").startsWith(jj));
-    return c ? `<div class="s"><b>Caisse clôturée</b> à ${esc(String(c.fin).slice(6))}${c.par ? " · " + esc(c.par) : ""} · ${Number(c.ecart) ? `<b class="rouge">écart à voir</b>` : "juste"}</div>` : `<div class="s">Caisse pas encore clôturée</div>`; };
+    return c ? `<div class="s"><b>Caisse clôturée</b> à ${esc(String(c.fin).slice(6))}${c.par ? " · " + esc(c.par) : ""} · touchez pour le détail</div>` : `<div class="s">Caisse pas encore clôturée</div>`; };
   $("#v-accueil").innerHTML = bs.map((b) => `<div class="carte" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
       <div class="s">${esc(b.tickets)} ticket(s) aujourd'hui${Number(b.nb_versements_jour) ? ` + ${esc(b.nb_versements_jour)} versement(s)` : ""} · <b>touchez pour voir les chiffres</b></div>
       ${caisse(b.code)}
