@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1300";
+  const ici = "12-17-1315";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -611,12 +611,17 @@ const POUR_SORTIE = `<option value="maison|perso">La maison (marché, enfants, �
   <option value="selena|lyre">Boutique d'Alger</option><option value="selena|selena">Selena en général</option>
   <option value="jack|">Argent de poche de Jack (pas une dépense)</option>
   <option value="mohammed|">Donner à Mohammed (avance à justifier)</option><option value="|">Autre sortie (remise à Jack, banque…)</option>`;
+/* Coffre maison (ta femme) : seulement la maison, le compte de Jack et celui de Mohammed. Les dépenses Selena
+   (loyer, boutiques, atelier…) sont notées par Jack : ainsi une même dépense n'est jamais notée deux fois. */
+const POUR_SORTIE_EPOUSE = `<option value="maison|perso">Dépense de la maison (marché, enfants, école, factures…)</option>
+  <option value="jack|">Donner à Jack (son compte)</option><option value="mohammed|">Donner à Mohammed (son compte)</option>`;
 function fenetreCoffre(sens) {
   const entree = sens === "entree";
+  const pourSortie = MOI && MOI.personne === "epouse" ? POUR_SORTIE_EPOUSE : POUR_SORTIE;
   fenetre(entree ? "Entrée dans le coffre" : "Sortie du coffre", `
     <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" required>
     ${entree ? `<label>D'où vient l'argent ?</label><select id="m-cat">${optCats(["caisse Rouiba", "caisse Alger", "retrait banque", "remise de Jack", "reste d'avance rendu", "autre entrée"])}</select>`
-      : `<label>Pour qui ?</label><select id="m-pourc">${POUR_SORTIE}</select><div id="m-catz"><label>Catégorie</label><select id="m-cat"></select></div>`}
+      : `<label>Pour qui ?</label><select id="m-pourc">${pourSortie}</select><div id="m-catz"><label>Catégorie</label><select id="m-cat"></select></div>`}
     <label>Détail (facultatif)</label><input id="m-mot" placeholder="${entree ? "Ex. enveloppe du 09/12" : "Ex. cantine de décembre, pour maman"}">
     <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">
     ${champPhoto(false)}`, async () => {
