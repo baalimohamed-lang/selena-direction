@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1440";
+  const ici = "12-17-1500";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1815,9 +1815,7 @@ async function vAccueil() {
         <div>Annoncé <b>${qte(e.qte)}</b> · reçu <b>${qte(e.recu)}</b> ${esc(e.unite || "m")} · écart <b class="rouge">${Number(e.ecart) > 0 ? "+" : ""}${qte(e.ecart)}</b> <span class="s">(≈ ${da(e.valeur)})</span></div>
         ${e.motif ? `<div class="s">Motif : ${esc(e.motif)}</div>` : ""}
         <div class="duo"><button type="button" class="ok" data-ecart="valide|${esc(e.ref)}">Valider l'écart</button><button type="button" class="non" data-ecart="recompter|${esc(e.ref)}">Faire recompter</button></div></div>`).join("")}</div>` : "")
-    + `<div class="carte"><div class="tag">À traiter${al.length ? `<span class="badge">${al.length}</span>` : ""}</div>
-      ${al.length ? al.slice(0, 40).map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(LIB_ALERTE[a.type] || a.type)}</b><div class="s">${esc(a.detail)}</div></div>${a.type === "copie_pc" && a.ref ? `<button type="button" class="petit-btn" data-action="pcnouveau" data-b="${esc(a.ref)}">Nouveau PC</button>` : a.cle ? `<button type="button" class="petit-btn" data-action="altraite" data-cle="${esc(a.cle)}">Traité</button>` : ""}</div>`).join("") : `<p class="s">Rien à signaler. Les deux boutiques tournent normalement.</p>`}
-      <p class="s" style="margin-top:10px"><button type="button" data-action="alhisto" class="lien-btn">Alertes déjà traitées</button></p></div>
+    + (al.length ? `<div class="carte" data-action="atraiter" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>À traiter <span class="badge">${al.length}</span></span><span class="s">ouvrir ›</span></div></div>` : "")
     <div id="acc-livr"></div><div id="acc-resa"></div><div id="acc-prog"></div>
     <div class="carte" data-action="codes" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Codes d'achat</span><span class="s">ouvrir ›</span></div>
       <p class="s">Donner un code d'achat aux tissus qui n'en ont pas.</p></div>`;
@@ -2523,6 +2521,10 @@ Object.assign(ACTIONS, {
       <label>Ce qui a été fait (facultatif)</label><textarea id="m-note" rows="3" maxlength="300" placeholder="ex. tissu bien arrivé à Alger, entré sous un autre nom"></textarea>
       <p class="s">L'alerte disparaît de la liste. Vous la retrouvez dans « Alertes déjà traitées ».</p>`,
       () => app("alerte_traiter", { cle: a.cle, type: a.type, detail: a.detail, note: $("#m-note").value }), "Marquer traitée"); },
+  /* Les alertes ne restent plus affichées sur l'accueil : une ligne « À traiter », on touche pour les voir. */
+  atraiter: () => { const al = ((TD && TD.alertes) || []).filter((a) => a.type !== "doublon" && a.type !== "ecart");
+    panneau("À traiter", `<div class="carte">${al.length ? al.slice(0, 40).map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(LIB_ALERTE[a.type] || a.type)}</b><div class="s">${esc(a.detail)}</div></div>${a.type === "copie_pc" && a.ref ? `<button type="button" class="petit-btn" data-action="pcnouveau" data-b="${esc(a.ref)}">Nouveau PC</button>` : a.cle ? `<button type="button" class="petit-btn" data-action="altraite" data-cle="${esc(a.cle)}">Traité</button>` : ""}</div>`).join("") : `<p class="s">Rien à signaler.</p>`}
+      <p class="s" style="margin-top:10px"><button type="button" data-action="alhisto" class="lien-btn">Alertes déjà traitées</button></p></div>`); },
   alhisto: async () => { try { const L = await app("alertes_historique", {}) || [];
     $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>Alertes traitées</h2>
       ${L.length ? L.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(LIB_ALERTE[x.type] || x.type || "")}</b><div class="s">${esc(x.detail || "")}</div>
