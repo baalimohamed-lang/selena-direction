@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1145";
+  const ici = "12-17-1215";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1832,21 +1832,53 @@ async function vStock() {
     <div class="carte"><div class="tag">Transferts en route</div>${er.length ? er.map((t) => `<div class="ligne"><div class="ligne-g">${esc(t.des)}<div class="s">${esc(nb(t.de))} → ${esc(nb(t.vers))} · ${esc(t.par || "")}</div></div><div class="ligne-d"><b>${qte(t.qte)} ${esc(t.unite || "m")}</b></div></div>`).join("") : `<p class="s">Aucun.</p>`}</div>
     <details class="carte"><summary class="tag" style="cursor:pointer">Détail des mouvements d'aujourd'hui</summary>${((I && I.mouvements) || []).map((m) => `<div class="ligne"><div class="ligne-g">${esc(m.heure)} · ${esc(m.des || "?")}<div class="s">${esc(nb(m.boutique))} · ${esc(TYPES[m.type] || m.type)} · ${esc(m.par || "")}</div></div><div class="ligne-d"><b class="${Number(m.qte) < 0 ? "rouge" : "vert"}">${Number(m.qte) > 0 ? "+" : ""}${qte(m.qte)} ${esc(m.unite || "m")}</b></div></div>`).join("") || `<p class="s">Aucun mouvement.</p>`}</details>`;
   carteReassort();
-  let stTour = 0, stMinuteur = 0;
+  let stTour = 0, stMinuteur = 0, stR = [];
   const stChercher = async () => {
     const t = $("#st-q").value.trim().toLowerCase(); try { localStorage.setItem("selena.stock.q", t); } catch (_) {}
     if (t.length < 2) { $("#st-res").innerHTML = ""; return; }
     const tour = ++stTour; if (!$("#st-res").innerHTML) $("#st-res").innerHTML = `<p class="s">Recherche…</p>`;
     try { const R = await app("chercher_stock", { q: t }) || []; if (tour !== stTour || !$("#st-res")) return;
-      $("#st-res").innerHTML = R.length ? R.map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(a.des)}</b>${a.num || a.coul ? `<div style="font-weight:600">${a.num ? "N°" + esc(a.num) : ""}${a.num && a.coul ? " · " : ""}${a.coul ? esc(a.coul) : ""}</div>` : ""}<div class="s">${esc(nb(a.boutique))} · code ${esc(a.code || "—")}${Number(a.achat) ? " · achat " + da(a.achat) : ""}</div></div>
+      stR = R;
+      $("#st-res").innerHTML = R.length ? R.map((a, k) => `<div class="ligne" data-stk="${k}" style="cursor:pointer${a.actif === false ? ";opacity:.5" : ""}"><div class="ligne-g"><b>${esc(a.des)}</b>${a.num || a.coul ? `<div style="font-weight:600">${a.num ? "N°" + esc(a.num) : ""}${a.num && a.coul ? " · " : ""}${a.coul ? esc(a.coul) : ""}</div>` : ""}<div class="s">${esc(nb(a.boutique))} · code ${esc(a.code || "—")}${Number(a.achat) ? " · achat " + da(a.achat) : ""}</div></div>
         <div class="ligne-d"><b class="${Number(a.stock) < 0 ? "rouge" : ""}">${qte(a.stock)} ${esc(a.unite || "m")}</b><span class="s">${da(a.vente)}</span><a href="#" class="s" data-promoart="${esc(a.boutique)}|${esc(a.id)}" data-lib="${esc(a.des)}">Promo</a></div></div>`).join("") : `<p class="s">Aucun tissu trouvé.</p>`;
-      $("#st-res").querySelectorAll("[data-promoart]").forEach((x) => x.onclick = (ev) => { ev.preventDefault(); const [b, id] = x.dataset.promoart.split("|"); fenetrePromo({ boutique: b, article: id, lib: x.dataset.lib }); });
+      $("#st-res").querySelectorAll("[data-promoart]").forEach((x) => x.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); const [b, id] = x.dataset.promoart.split("|"); fenetrePromo({ boutique: b, article: id, lib: x.dataset.lib }); });
+      $("#st-res").querySelectorAll("[data-stk]").forEach((x) => x.onclick = () => fenetreArticle(stR[Number(x.dataset.stk)]));
     } catch (er2) { if (tour === stTour && $("#st-res")) $("#st-res").innerHTML = `<div class="err">${esc(er2.message)}</div>`; } };
   $("#st-f").onsubmit = (e) => { e.preventDefault(); clearTimeout(stMinuteur); stChercher(); $("#st-q").blur(); };
   $("#st-q").oninput = () => { clearTimeout(stMinuteur); stMinuteur = setTimeout(stChercher, 300); };
   try { const q0 = localStorage.getItem("selena.stock.q") || ""; if (q0) { $("#st-q").value = q0; stChercher(); } } catch (_) {}
   document.querySelectorAll("[data-promostop]").forEach((b) => b.onclick = async () => { if (!confirm("Arrêter cette promotion ?")) return;
     try { await app("promo_arreter", { id: b.dataset.promostop }); rafraichir(); } catch (e) { dire(e); } });
+}
+/* Modifier un article depuis le téléphone : la demande part au PC de la boutique (environ une minute). */
+async function fenetreArticle(a) {
+  if (!a) return;
+  let H = []; try { H = await app("article_modifs", { b: a.boutique, id: a.id }) || []; } catch (_) {}
+  const att = H.filter((h) => !h.applique);
+  const quand = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  fenetre("Modifier l'article", `<p class="s">${esc(nb(a.boutique))} · code ${esc(a.code || "—")} · stock actuel <b>${qte(a.stock)} ${esc(a.unite || "m")}</b></p>
+    ${att.length ? `<p class="s" style="color:var(--cu)">${att.length} modification${att.length > 1 ? "s" : ""} en attente : le PC de la boutique doit être allumé.</p>` : ""}
+    <label>Désignation</label><input id="ma-des" value="${esc(a.des || "")}">
+    <div class="duo"><div><label>N°</label><input id="ma-num" value="${esc(a.num || "")}"></div><div><label>Couleur</label><input id="ma-coul" value="${esc(a.coul || "")}"></div></div>
+    <label>Famille</label><input id="ma-fam" value="${esc(a.fam || "")}">
+    <div class="duo"><div><label>Prix de vente (DA)</label><input id="ma-vente" inputmode="decimal" value="${esc(a.vente ?? "")}"></div><div><label>Prix minimum (DA)</label><input id="ma-mini" inputmode="decimal" value="${esc(a.mini ?? "")}"></div></div>
+    <label>Stock réel (${esc(a.unite || "m")}) <span class="s">· seulement si vous avez recompté</span></label><input id="ma-stock" inputmode="decimal" placeholder="${qte(a.stock)}">
+    <label>Motif du changement de stock</label><input id="ma-motif" placeholder="Ex. recomptage du 17/12">
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ma-actif" ${a.actif === false ? "" : "checked"} style="width:auto"> Article actif (visible à la caisse)</label>
+    ${H.length ? `<details style="margin-top:10px"><summary class="s">Dernières modifications</summary>${H.map((h) => `<div class="s" style="margin:4px 0">${esc(quand(h.cree))} · ${h.applique ? (h.erreur ? `<b class="rouge">${esc(h.erreur)}</b>` : "appliquée") : "en attente"} · ${esc(Object.keys(h.champs).filter((k) => k !== "stock_vu").join(", "))}</div>`).join("")}</details>` : ""}
+    <p class="s">La modification part au PC de ${esc(nb(a.boutique))} et s'applique en une minute environ, si le PC est allumé.</p>`, async () => {
+    const ch = {}, v = (id) => $(id).value.trim(), num = (x) => nombre(x);
+    if (v("#ma-des") !== (a.des || "")) ch.des = v("#ma-des");
+    if (v("#ma-num") !== String(a.num ?? "")) ch.num = v("#ma-num");
+    if (v("#ma-coul") !== (a.coul || "")) ch.coul = v("#ma-coul");
+    if (v("#ma-fam") !== (a.fam || "")) ch.fam = v("#ma-fam");
+    if (v("#ma-vente") && num(v("#ma-vente")) !== Number(a.vente)) ch.vente = String(num(v("#ma-vente")));
+    if (v("#ma-mini") !== String(a.mini ?? "")) ch.mini = v("#ma-mini") ? String(num(v("#ma-mini"))) : "";
+    if ($("#ma-actif").checked !== (a.actif !== false)) ch.actif = $("#ma-actif").checked;
+    if (v("#ma-stock")) { const st = num(v("#ma-stock")); if (!(st >= 0)) throw new Error("Stock invalide."); if (st !== Number(a.stock)) { ch.stock = String(st); ch.motif = v("#ma-motif"); if (ch.motif.length < 3) throw new Error("Écrivez le motif du changement de stock."); } }
+    if (!Object.keys(ch).length) throw new Error("Rien n'a changé.");
+    await app("article_modifier", { b: a.boutique, id: a.id, champs: ch });
+  }, "Envoyer");
 }
 function fenetrePromo(art) {
   fenetre(art ? "Promotion · " + art.lib : "Nouvelle promotion", `
