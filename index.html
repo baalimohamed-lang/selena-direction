@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1510";
+  const ici = "12-17-1520";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1802,7 +1802,7 @@ async function vAccueil() {
   const T = TD = await app("tableau_direction", {});
   const bs = T.boutiques || [];
   const jour = bs.reduce((s, b) => s + Number(b.jour), 0), mois = bs.reduce((s, b) => s + Number(b.mois), 0);
-  $("#t-titre").textContent = "Selena"; $("#t-sous").textContent = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  $("#t-titre").textContent = "Aujourd'hui"; $("#t-sous").textContent = "Rouiba et Alger";
   const al = (T.alertes || []).filter((a) => a.type !== "doublon" && a.type !== "ecart");
   const ec = (T.ecarts || []).filter((e) => !e.decision);
   const jj = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
