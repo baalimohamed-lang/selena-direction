@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1410";
+  const ici = "12-17-1440";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -759,14 +759,15 @@ async function vTresor() {
       <div class="duo"><button type="button" class="p" data-action="depense">+ Dépense</button></div></div>
     <div class="carte" id="bilan"><div class="tag">Bilan des dépenses</div><p class="s">Chargement…</p></div>
     <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
+    <div class="carte" id="livr"><div class="tag">Livraisons et CCP</div><p class="s">Chargement…</p></div>
     <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
-  chargerBilan(); chargerComptages(); chargerEngagements(); chargerDemandesPaiement("direction"); chargerPoche(); chargerCaisses(CL); if (CL) chargerDecoupe(CL.solde);
+  chargerLivraisons(); chargerBilan(); chargerComptages(); chargerEngagements(); chargerDemandesPaiement("direction"); chargerPoche(); chargerCaisses(CL); if (CL) chargerDecoupe(CL.solde);
   /* Trésorerie en carrés : un carré par rubrique, on touche pour l'ouvrir, « ← Retour » pour revenir. */
   const blocs = [...$("#v-tresor").children];
   const defs = [["coffre", "Coffre", "solde, comptage, historique", "shield"], ["poche", "Ma poche", "mon argent de poche", "cash"], ["dpaie", "Paiements demandés", "à valider", "receipt"],
     ["caisses", "Argent des boutiques", "caisses et enveloppes", "store"], ["engag", "Échéances", "à venir", "file"], ["mohammed", "Mohammed", aValider.length ? aValider.length + " dépense(s) à valider" : "son compte", "users"],
     ["objectif", "Objectif", "de l'année", "chart"], ["charges", "Charges", "qui reviennent", "package"],
-    ["depenses", "Dépenses du mois", "par catégorie", "receipt"], ["bilan", "Bilan", "par mois et catégorie", "chart"], ["mvts", "Mouvements", "historique", "book"], ["reglages", "Réglages", "", "settings"]];
+    ["depenses", "Dépenses du mois", "par catégorie", "receipt"], ["bilan", "Bilan", "par mois et catégorie", "chart"], ["mvts", "Mouvements", "historique", "book"], ["livr", "Livraisons et CCP", "colis payés à la réception", "cash"], ["reglages", "Réglages", "", "settings"]];
   blocs.forEach((el, k) => { if (defs[k]) { el.dataset.tsec = defs[k][0]; el.style.display = "none"; } });
   const grille = document.createElement("div");
   grille.innerHTML = `<div class="duo" style="margin-bottom:10px"><button type="button" class="p" data-action="depense">+ Dépense</button><button type="button" data-action="avance">Avance Mohammed</button></div>
@@ -781,8 +782,10 @@ async function vTresor() {
   if ($("#coffre-solde") && CL) $("#coffre-solde").onclick = () => { const v = $("#coffre-solde"), d = $("#decoupe");
     if (v.dataset.vu) { v.innerHTML = "•••••• <span class='s'>toucher pour voir</span>"; delete v.dataset.vu; d.style.display = "none"; }
     else { v.textContent = da(CL.solde); v.dataset.vu = "1"; d.style.display = ""; } };
-  ouvrir(null);
+  ouvrir(defs.some((d) => d[0] === vTresor.sec) ? vTresor.sec : null);
 }
+/* Quand l'appli passe en arrière-plan, la trésorerie revient sur les carrés : rien d'ouvert devant quelqu'un à la réouverture. */
+document.addEventListener("visibilitychange", () => { if (document.hidden) vTresor.sec = null; });
 function tableMouvements(M, direction) {
   const l = [
     ...(M.coffre || []).filter((c) => !c.lien).map((c) => ({ d: c.date, id: c.id, t: "coffre", txt: `Coffre · ${c.sens === "entree" ? "entrée" : "sortie"} · ${c.categorie}${c.motif ? " · " + c.motif : ""}`, m: c.sens === "entree" ? c.montant : -c.montant, par: c.par, ph: c.justificatif, an: c.annule, mot: c.annule_motif })),
@@ -1815,7 +1818,7 @@ async function vAccueil() {
     + `<div class="carte"><div class="tag">À traiter${al.length ? `<span class="badge">${al.length}</span>` : ""}</div>
       ${al.length ? al.slice(0, 40).map((a) => `<div class="ligne"><div class="ligne-g"><b>${esc(LIB_ALERTE[a.type] || a.type)}</b><div class="s">${esc(a.detail)}</div></div>${a.type === "copie_pc" && a.ref ? `<button type="button" class="petit-btn" data-action="pcnouveau" data-b="${esc(a.ref)}">Nouveau PC</button>` : a.cle ? `<button type="button" class="petit-btn" data-action="altraite" data-cle="${esc(a.cle)}">Traité</button>` : ""}</div>`).join("") : `<p class="s">Rien à signaler. Les deux boutiques tournent normalement.</p>`}
       <p class="s" style="margin-top:10px"><button type="button" data-action="alhisto" class="lien-btn">Alertes déjà traitées</button></p></div>
-    <div id="acc-resa"></div><div id="acc-prog"></div>
+    <div id="acc-livr"></div><div id="acc-resa"></div><div id="acc-prog"></div>
     <div class="carte" data-action="codes" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Codes d'achat</span><span class="s">ouvrir ›</span></div>
       <p class="s">Donner un code d'achat aux tissus qui n'en ont pas.</p></div>`;
   document.querySelectorAll("[data-ecart]").forEach((b) => b.onclick = () => {
@@ -1823,6 +1826,8 @@ async function vAccueil() {
     fenetre(dec === "valide" ? "Valider l'écart" : "Faire recompter", `<label>Note (facultatif)</label><input id="m-not" placeholder="Ex. coupe ratée, à refacturer">`, async () => {
       await app("decider_ecart", { ref, decision: dec, note: $("#m-not").value }); }, dec === "valide" ? "Valider" : "Demander le recomptage");
   });
+  app("livraisons", {}).then((Lv) => { const n = ((Lv && Lv.attente) || []).length; if (n && $("#acc-livr"))
+    $("#acc-livr").innerHTML = `<div class="carte" data-action="livraisons" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Colis à encaisser · ${n}</span><span class="s">ouvrir ›</span></div><p class="s">Payés par la cliente à la réception.</p></div>`; }).catch(() => {});
   try {
     const [R, P] = await Promise.all([app("reservations_direction", {}), app("programme_etat", {})]);
     const ET = { demandee: "attend la réponse", disponible: "disponible, pas bloqué", indisponible: "pas disponible", bloquee: "bloqué", payee: "payé, à couper et envoyer", envoyee: "envoyé", annulee: "annulée" };
@@ -2651,6 +2656,43 @@ Object.assign(ACTIONS, {
 });
 
 /* Poche de Jack : l'argent pris au coffre reste a lui ; seules les depenses « de ma poche » le diminuent. */
+/* Colis envoyés, payés par la cliente à la réception (mode « À la livraison » dans Navette).
+   L'argent ne passe pas par la caisse : on note ici comment il est arrivé (CCP, espèces) ou si le colis est revenu. */
+const ISSUE_LIV = { ccp: "Payé par CCP", especes: "Payé en espèces", retour: "Colis retourné" };
+function htmlLivraisons(Lv) {
+  const A = Lv.attente || [], G = Lv.reglees || [];
+  return `<div class="s">Reçu par CCP ce mois : <b>${da(Lv.ccp_mois)}</b> · depuis le début : ${da(Lv.ccp_total)}</div>
+    <div class="tag" style="margin-top:12px">En attente de paiement · ${A.length}${A.length ? ` · ${da(A.reduce((t, x) => t + Number(x.total), 0))}` : ""}</div>
+    ${A.map((x) => `<div class="aval"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.cliente || "cliente ?")}</b><b>${da(x.total)}</b></div>
+      <div class="s">${esc(nb(x.boutique))} · ticket N° ${esc(x.no)} · ${esc(jourFr(String(x.date || "").slice(0, 10)))} · ${esc(x.vendeur || "")}${x.tel ? ` · <a href="tel:${esc(x.tel)}">${esc(x.tel)}</a>` : ""}</div>
+      <div class="s">${(x.lignes || []).map((l) => esc(l.des) + " · " + esc(l.qte) + " " + esc(l.unite || "")).join("<br>")}</div>
+      <div class="duo"><button type="button" class="ok" data-livr="ccp|${esc(x.boutique)}|${esc(x.no)}|${esc(x.total)}">Payé par CCP</button><button type="button" data-livr="especes|${esc(x.boutique)}|${esc(x.no)}|${esc(x.total)}">Payé en espèces</button></div>
+      <div class="duo"><button type="button" class="non" data-livr="retour|${esc(x.boutique)}|${esc(x.no)}|0">Colis retourné</button></div></div>`).join("") || `<p class="s">Aucun colis en attente.</p>`}
+    ${G.length ? `<details style="margin-top:10px"><summary class="s">Déjà réglés (${G.length})</summary><table>${G.map((g) => `<tr><td>${esc(jourFr(String(g.le).slice(0, 10)))}</td><td>${esc(g.cliente || "")} <span class="s">${esc(nb(g.boutique))} N° ${esc(g.no)}${g.note ? " · " + esc(g.note) : ""}</span><div class="s">${esc(ISSUE_LIV[g.issue] || g.issue)}</div></td><td class="r">${g.issue === "retour" ? "—" : da(g.montant)}<div><button type="button" data-livx="${esc(g.boutique)}|${esc(g.no)}" style="min-height:30px;font-size:12.5px;padding:2px 8px">Annuler</button></div></td></tr>`).join("")}</table></details>` : ""}
+    <p class="s" style="margin-top:8px">L'argent CCP n'entre pas dans le coffre (le coffre = espèces à la maison). « Payé en espèces » : pensez à le mettre au coffre quand il arrive.</p>`;
+}
+function lierLivraisons(racine, apres) {
+  racine.querySelectorAll("[data-livr]").forEach((b) => b.onclick = () => {
+    const [issue, boutique, no, total] = b.dataset.livr.split("|");
+    fenetre(ISSUE_LIV[issue] + " · N° " + no, issue === "retour"
+      ? `<p class="s">Le colis est revenu. À la boutique, faites le retour du ticket N° ${esc(no)} dans Navette pour remettre le tissu en stock.</p><label>Note (facultatif)</label><input id="m-not">`
+      : `<label>Montant reçu (DA)</label><input id="m-mt" inputmode="decimal" value="${esc(total)}"><label>Note (facultatif)</label><input id="m-not" placeholder="Ex. frais de livraison retenus">`,
+      async () => { const m = issue === "retour" ? 0 : nombre($("#m-mt").value); if (issue !== "retour" && !(m >= 0)) throw new Error("Montant invalide.");
+        await app("livraison_regler", { boutique, no, issue, montant: m, note: $("#m-not").value }); if (apres) apres(); }, "Confirmer");
+  });
+  racine.querySelectorAll("[data-livx]").forEach((b) => b.onclick = async () => { const [boutique, no] = b.dataset.livx.split("|");
+    if (!confirm("Remettre ce colis en attente ?")) return; try { await app("livraison_annuler", { boutique, no }); apres ? apres() : rafraichir(); } catch (e) { dire(e); } });
+}
+async function chargerLivraisons() {
+  const el = $("#livr"); if (!el) return;
+  try { const Lv = await app("livraisons", {}); el.innerHTML = `<div class="tag">Livraisons et CCP</div>` + htmlLivraisons(Lv); lierLivraisons(el); }
+  catch (e) { el.innerHTML = `<div class="tag">Livraisons et CCP</div><p class="s">${esc(e.message)}</p>`; }
+}
+ACTIONS.livraisons = async () => {
+  let Lv; try { Lv = await app("livraisons", {}); } catch (e) { return dire(e); }
+  panneau("Colis à encaisser", `<div class="carte" id="livr-p">${htmlLivraisons(Lv)}</div>`);
+  lierLivraisons($("#livr-p"), () => ACTIONS.livraisons());
+};
 async function chargerPoche() {
   const el = $("#poche"); if (!el) return;
   let P; try { P = await app("poche", {}); } catch (_) { el.innerHTML = ""; return; }
