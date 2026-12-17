@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1635";
+  const ici = "12-17-1645";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -411,10 +411,35 @@ function retourArriere() {
   if (btn) { btn.click(); return; }
   const prec = HISTO_VUES.pop(); if (prec) montrer(prec, true);
 }
-(() => { let x0 = null, y0 = 0, t0 = 0;
-  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; if (e.touches.length === 1 && t.clientX < 36) { x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); } else x0 = null; }, { passive: true });
-  document.addEventListener("touchend", (e) => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); x0 = null;
-    if (dx > 70 && dy < 60 && Date.now() - t0 < 800) retourArriere(); }, { passive: true });
+/* Gestes :
+   - à l'intérieur (fenêtre ouverte, rubrique ouverte, écran ouvert depuis Plus) : glisser à gauche ou à droite,
+     n'importe où sur l'écran, revient en arrière ;
+   - sur une page principale : glisser depuis le bord de l'écran change d'onglet (bord gauche → onglet précédent,
+     bord droit → onglet suivant). */
+function estDedans() {
+  const md = $("#modal"); if (md && md.innerHTML.trim()) return true;
+  const vue = document.querySelector(".vue.on");
+  if (vue && [...vue.querySelectorAll("button")].some((b) => b.offsetParent !== null && /^\s*←/.test(b.textContent))) return true;
+  return !document.querySelector(`#nav button[data-v="${vueActive}"]`);
+}
+function ongletVoisin(sens) {
+  const tabs = [...document.querySelectorAll("#nav button[data-v]")].filter((b) => b.offsetParent !== null).map((b) => b.dataset.v);
+  const k = tabs.indexOf(vueActive); if (k < 0) return;
+  const n = tabs[k + sens]; if (n) { HISTO_VUES = []; montrer(n, true); }
+}
+(() => { let x0 = null, y0 = 0, t0 = 0, bord = 0, bloque = false;
+  document.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { x0 = null; return; }
+    const t = e.touches[0], w = window.innerWidth;
+    bloque = !!(e.target.closest && e.target.closest("input, textarea, select, .puces, table, [data-defile]"));
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); bord = t.clientX < 36 ? -1 : t.clientX > w - 36 ? 1 : 0;
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); const b = bord; x0 = null;
+    if (Math.abs(dx) < 70 || dy > 60 || Date.now() - t0 > 800 || Math.abs(dx) < dy * 1.5) return;
+    if (estDedans()) { if (!bloque || b) retourArriere(); return; }
+    if (b === -1 && dx > 0) ongletVoisin(-1);
+    else if (b === 1 && dx < 0) ongletVoisin(1);
+  }, { passive: true });
 })();
 let occupe = false;
 async function rafraichir() {
