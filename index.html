@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1030";
+  const ici = "12-17-1045";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2115,6 +2115,9 @@ async function ficheCliente(b, id) {
   const f = c.fiche || {}, dt = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "2-digit" }) : "—";
   const reseau = (v, base, nom) => v ? `<a href="${esc(lienReseau(v, base))}" target="_blank" rel="noopener">${nom} : ${esc(v)}</a><br>` : "";
   const html = `<p class="s">${esc(BQ[c.b] || c.b)} · ${c.type === "couturiere" ? "Couturière professionnelle" : "Particulière"} · cliente depuis ${dt(c.cree)}${Number(c.avoir) ? " · avoir " + da(c.avoir) : ""}</p>
+    ${c.tel ? (() => { const t = String(c.tel).replace(/\D/g, ""), wa = t.startsWith("0") ? "213" + t.slice(1) : t;
+      return `<div class="duo" style="margin:8px 0"><a class="bouton p" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="text-align:center">WhatsApp</a><a class="bouton" href="tel:${esc(c.tel)}" style="text-align:center">Appeler ${esc(c.tel)}</a></div>`; })()
+      : `<p class="s">Numéro : il arrivera avec la mise à jour 13.1 des caisses.</p>`}
     ${c.notes ? `<p class="s">Note de la caisse : ${esc(c.notes)}</p>` : ""}
     <div class="tag" style="margin-top:12px">Carte de visite</div><div id="fc-carte"><p class="s">${f.carte ? "Chargement…" : "Aucune carte."}</p></div>
     <input type="file" id="fc-file" accept="image/*" style="margin-top:6px">
