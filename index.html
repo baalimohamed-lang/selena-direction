@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-0045";
+  const ici = "12-18-0050";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2723,8 +2723,8 @@ Object.assign(ACTIONS, {
   fdet: async (b) => {
     let D; try { D = await app("formation_eleve", { id: Number(b.dataset.id) }); } catch (e) { return dire(e); }
     const j = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "";
-    $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>${esc(b.dataset.nom)}</h2><table>${(D.fiches || []).map((x) => `<tr><td>${esc(x.titre)}<div class="s">${x.lu ? "lue le " + j(x.lu) : x.ouvert ? "ouverte, pas finie" : "pas ouverte"}${x.vues > 1 ? " · " + x.vues + " fois" : ""}</div></td>
-      <td class="r">${x.quiz ? (x.meilleur != null ? `<b class="${x.meilleur === x.quiz ? "vert" : x.meilleur < x.quiz / 2 ? "rouge" : ""}">${x.meilleur}/${x.quiz}</b><div class="s">${x.essais} essai${x.essais > 1 ? "s" : ""}</div><button type="button" class="petit-btn" data-action="freps" data-e="${esc(b.dataset.id)}" data-f="${esc(x.id)}" data-t="${esc(x.titre)}" data-n="${esc(b.dataset.nom)}">Ses réponses</button>` : `<span class="s">quiz pas fait</span>`) : ""}</td></tr>`).join("")}</table>
+    $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>${esc(b.dataset.nom)}</h2><table>${(D.fiches || []).map((x) => `<tr${x.essais ? ` data-action="freps" data-e="${esc(b.dataset.id)}" data-f="${esc(x.id)}" data-t="${esc(x.titre)}" data-n="${esc(b.dataset.nom)}" style="cursor:pointer"` : ""}><td>${esc(x.titre)}<div class="s">${x.lu ? "lue le " + j(x.lu) : x.ouvert ? "ouverte, pas finie" : "pas ouverte"}${x.vues > 1 ? " · " + x.vues + " fois" : ""}</div></td>
+      <td class="r">${x.quiz ? (x.meilleur != null ? `<b class="${x.meilleur === x.quiz ? "vert" : x.meilleur < x.quiz / 2 ? "rouge" : ""}">${x.meilleur}/${x.quiz}</b><div class="s">${x.essais} essai${x.essais > 1 ? "s" : ""}</div><div class="s" style="color:var(--or,#9a7b3c);font-weight:600">voir ses réponses ›</div>` : `<span class="s">quiz pas fait</span>`) : ""}</td></tr>`).join("")}</table>
       <div class="duo"><button type="button" class="p" id="m-x">Fermer</button></div></div></div>`;
     $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
   },
