@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1500";
+  const ici = "12-17-1510";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -143,6 +143,9 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   .bon-n{font-weight:700;margin-top:8px!important}.bon-coupe{text-align:center;margin:14px 0;color:#555;font-size:12px;letter-spacing:1px}}
 .petit-btn{flex:none;width:auto;min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;align-self:center}
 .lien-btn{background:none;border:0;padding:0;min-height:0;color:inherit;text-decoration:underline;font-size:inherit;width:auto}
+.carte-bq{background:#F5E6E9;border:1px solid #E6C9CF}
+.carte-bq .tag{color:#7A2E3A}
+.carte-bq .s{color:#6E5157}
 </style></head><body>
 
 <div class="ecran" id="verrou"><form class="boite" id="f-code" autocomplete="off">
@@ -1805,7 +1808,7 @@ async function vAccueil() {
   const jj = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
   const caisse = (code) => { const c = (T.clotures || []).find((x) => x.boutique === code && String(x.fin || "").startsWith(jj));
     return c ? `<div class="s"><b>Caisse clôturée</b> à ${esc(String(c.fin).slice(6))}${c.par ? " · " + esc(c.par) : ""} · touchez pour le détail</div>` : `<div class="s">Caisse pas encore clôturée</div>`; };
-  $("#v-accueil").innerHTML = bs.map((b) => `<div class="carte" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
+  $("#v-accueil").innerHTML = bs.map((b) => `<div class="carte carte-bq" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
       <div class="s">${esc(b.tickets)} ticket(s) aujourd'hui${Number(b.nb_versements_jour) ? ` + ${esc(b.nb_versements_jour)} versement(s)` : ""} · <b>touchez pour voir les chiffres</b></div>
       ${caisse(b.code)}
       <div class="s">Dernier envoi du PC : ${b.synchro ? esc(new Date(b.synchro).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })) : "jamais"}</div></div>`).join("")
