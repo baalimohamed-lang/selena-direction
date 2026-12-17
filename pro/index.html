@@ -89,6 +89,28 @@ details.ticket .lg{padding:0 0 10px 10px;font-size:14px}
 .pave button{height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:27px}
 .pave button.vide2{background:none}
 #v-err{min-height:22px;color:#ffd3c9;font-weight:600;text-align:center}
+/* Thème du commerce (réglé par Navette Pro pour chaque client) */
+.sceau{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;background:var(--teal);color:#fff;font-size:19px;font-weight:700;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;transform:rotate(-4deg)}
+#verrou .sceau{width:72px;height:72px;font-size:42px;border-radius:12px;margin-bottom:14px}
+body.th-sombre{--teal:var(--th-accent);--teal2:var(--th-accent)}
+body.th-sombre header{background:#000;border-bottom:2px solid var(--th-accent)}
+body.th-sombre header h1,body.th-sombre #verrou h1{letter-spacing:.14em;font-weight:700}
+body.th-sombre #verrou{background:#000}
+body.th-sombre #verrou .p{background:var(--th-accent);border-color:var(--th-accent);color:#fff}
+body.th-sombre #verrou input{background:#1d1d20;color:var(--txt);border-color:#333}
+body.th-sombre nav{background:#000;border-top-color:var(--line)}
+body.th-sombre nav button.on{color:var(--th-accent)}
+body.th-sombre .btn,body.th-sombre .puces button,body.th-sombre input[type=text],body.th-sombre input[type=search],body.th-sombre input[type=date],body.th-sombre input[type=password],body.th-sombre input[type=tel],body.th-sombre select,body.th-sombre .boite{background:var(--carte);color:var(--txt)}
+body.th-sombre .puces button.on,body.th-sombre .p{background:var(--th-accent);border-color:var(--th-accent);color:#fff}
+body.th-sombre .carte{box-shadow:none;border:1px solid var(--line)}
+body.th-sombre .bandeau{background:#221d14;border-color:#4a3c22;color:#e6cf9b}
+body.th-sombre .bandeau.r,body.th-sombre .alerte .ic{background:#2a1714;border-color:#5a2a22}
+body.th-sombre .modal{background:rgba(0,0,0,.6)}
+body.th-sombre .msg{background:#111113}
+body.th-sombre .barres i.auj{background:var(--th-accent)}
+body.th-sombre .barres i{background:#4a4a4f}
+body.th-sombre main::before{content:"";position:fixed;right:-40px;bottom:70px;width:220px;height:220px;pointer-events:none;opacity:.05;
+  background:radial-gradient(circle at 50% 50%,transparent 58%,var(--th-accent) 59%,var(--th-accent) 63%,transparent 64%);z-index:0}
 </style>
 </head>
 <body>
@@ -128,7 +150,7 @@ details.ticket .lg{padding:0 0 10px 10px;font-size:14px}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.2 · 13/12/2026";
+const VERSION = "1.3 · 17/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -141,6 +163,21 @@ const ajd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.
 const plusJ = (j, n) => { const d = new Date(j + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const lire = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const ecrire = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (_) {} };
+/* Thème propre à chaque commerce : couleurs, nom en titre, sceau. Gardé sur le téléphone
+   pour habiller aussi l'écran du code avant la connexion. */
+function appliquerTheme(T) {
+  const b = document.body, r = document.documentElement.style;
+  if (!T || typeof T !== "object") T = null;
+  b.classList.toggle("th-sombre", !!(T && T.sombre));
+  const v = { "--creme": T && T.fond, "--carte": T && T.carte, "--line": T && T.ligne, "--txt": T && T.texte, "--s": T && T.doux, "--th-accent": T && T.accent };
+  Object.entries(v).forEach(([k, x]) => (x && /^#[0-9a-fA-F]{3,8}$/.test(x) ? r.setProperty(k, x) : r.removeProperty(k)));
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", T && T.sombre ? "#000000" : "#0f4c5c");
+  document.querySelectorAll("header img, #verrou img, header .sceau, #verrou .sceau").forEach((el) => {
+    if (el.classList.contains("sceau")) el.remove(); else el.style.display = T && T.sceau ? "none" : ""; });
+  if (T && T.sceau) [["header", "afterbegin"], ["#verrou", "afterbegin"]].forEach(([q, w]) => {
+    const z = document.querySelector(q); if (z) z.insertAdjacentHTML(w, `<span class="sceau" aria-hidden="true">${esc(String(T.sceau).slice(0, 2))}</span>`); });
+}
+function themeGarde() { try { return JSON.parse(lire("np.theme") || "null"); } catch (_) { return null; } }
 const art = (x) => [x.des, x.num != null && x.num !== "" ? "N°" + x.num : "", x.coul].filter(Boolean).join(" · ");
 
 let JETON = null, ORG = lire("np.org"), BQ = [], vue = "accueil", ACC = null;
@@ -284,8 +321,9 @@ const ALERTE = {
 async function vAccueil() {
   const A = ACC = await app("accueil");
   BQ = A.boutiques || [];
-  ecrire("np.commerce", A.commerce || "");
-  $("#t-titre").textContent = A.commerce || "Navette Pro";
+  ecrire("np.commerce", (A.theme && A.theme.titre) || A.commerce || "");
+  if (JSON.stringify(A.theme || null) !== JSON.stringify(themeGarde())) { ecrire("np.theme", A.theme ? JSON.stringify(A.theme) : null); appliquerTheme(A.theme); }
+  $("#t-titre").textContent = (A.theme && A.theme.titre) || A.commerce || "Navette Pro";
   $("#t-sous").textContent = dateFr(ajd()) + " · mis à jour " + heure(new Date());
   const tot = BQ.reduce((s, b) => s + Number(b.ca_jour || 0), 0), tk = BQ.reduce((s, b) => s + Number(b.tickets_jour || 0), 0);
   const ab = A.abonnement || {}, jours = A.jours || [], mx = Math.max(1, ...jours.map((j) => Number(j.ca) || 0));
@@ -714,7 +752,7 @@ async function vReglages() {
     <p class="s" style="text-align:center">Navette Pro — Gérant · version ${VERSION}</p>`;
   $("#r-ferme").onclick = () => { app("fermer").catch(() => {}); verrouiller(); };
   $("#r-oubli").onclick = () => { if (!confirm("Retirer l'accès de ce téléphone ? Il faudra un nouveau code d'activation pour revenir.")) return;
-    app("fermer").catch(() => {}); ecrire("np.org", null); ecrire("np.commerce", null); ORG = null; verrouiller(); };
+    app("fermer").catch(() => {}); ecrire("np.org", null); ecrire("np.commerce", null); ecrire("np.theme", null); appliquerTheme(null); ORG = null; verrouiller(); };
   $("#r-code").onclick = () => {
     fenetre(`<h2>Changer mon code</h2><label>Code actuel</label><input type="password" inputmode="numeric" maxlength="6" id="c-a">
       <label>Nouveau code (6 chiffres)</label><input type="password" inputmode="numeric" maxlength="6" id="c-n">
@@ -731,6 +769,7 @@ async function vReglages() {
 /* ------------------------------------------------------------ démarrage */
 pave();
 try { JETON = sessionStorage.getItem("np.j"); } catch (_) {}
+appliquerTheme(themeGarde());
 if (JETON) { $("#verrou").classList.add("cache"); montrer("accueil"); } else verrouiller();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
