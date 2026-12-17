@@ -1816,7 +1816,7 @@ async function vAccueil() {
         ${e.motif ? `<div class="s">Motif : ${esc(e.motif)}</div>` : ""}
         <div class="duo"><button type="button" class="ok" data-ecart="valide|${esc(e.ref)}">Valider l'écart</button><button type="button" class="non" data-ecart="recompter|${esc(e.ref)}">Faire recompter</button></div></div>`).join("")}</div>` : "")
     + (al.length ? `<div class="carte" data-action="atraiter" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>À traiter <span class="badge">${al.length}</span></span><span class="s">ouvrir ›</span></div></div>` : "")
-    <div id="acc-livr"></div><div id="acc-resa"></div><div id="acc-prog"></div>
+    + `<div id="acc-livr"></div><div id="acc-resa"></div><div id="acc-prog"></div>
     <div class="carte" data-action="codes" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Codes d'achat</span><span class="s">ouvrir ›</span></div>
       <p class="s">Donner un code d'achat aux tissus qui n'en ont pas.</p></div>`;
   document.querySelectorAll("[data-ecart]").forEach((b) => b.onclick = () => {
