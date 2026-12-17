@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1610";
+  const ici = "12-17-1625";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -387,7 +387,9 @@ function demarrer() {
   if (NOTIF_A_OUVRIR) { NOTIF_A_OUVRIR = false; history.replaceState(null, "", location.pathname + location.search); setTimeout(ouvrirNotifs, 400); }
 }
 $("#nav").onclick = (e) => { const b = e.target.closest("button"); if (b) montrer(b.dataset.v); };
-function montrer(v) {
+let HISTO_VUES = [];
+function montrer(v, retour) {
+  if (!retour && vueActive && vueActive !== v) { HISTO_VUES.push(vueActive); if (HISTO_VUES.length > 20) HISTO_VUES.shift(); }
   vueActive = v;
   try { if (MOI) localStorage.setItem("selena.onglet", JSON.stringify({ qui: MOI.personne, v, t: Date.now() })); } catch (_) {}
   document.querySelectorAll(".vue").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
@@ -396,6 +398,21 @@ function montrer(v) {
   window.scrollTo(0, 0);
   rafraichir();
 }
+/* Glisser vers la droite depuis le bord gauche = revenir en arrière, comme sur iPhone :
+   fermer la fenêtre ouverte, sinon revenir aux carrés, sinon à l'écran d'avant. */
+function retourArriere() {
+  const md = $("#modal");
+  if (md && md.innerHTML.trim()) { const x = md.querySelector("#pn-x, #m-x"); if (x) x.click(); else md.innerHTML = ""; return; }
+  const vue = document.querySelector(".vue.on");
+  const btn = vue && [...vue.querySelectorAll("button")].find((b) => b.offsetParent !== null && /^\s*←/.test(b.textContent));
+  if (btn) { btn.click(); return; }
+  const prec = HISTO_VUES.pop(); if (prec) montrer(prec, true);
+}
+(() => { let x0 = null, y0 = 0, t0 = 0;
+  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; if (e.touches.length === 1 && t.clientX < 36) { x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); } else x0 = null; }, { passive: true });
+  document.addEventListener("touchend", (e) => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); x0 = null;
+    if (dx > 70 && dy < 60 && Date.now() - t0 < 800) retourArriere(); }, { passive: true });
+})();
 let occupe = false;
 async function rafraichir() {
   if (!JETON || occupe || !vueActive) return;
