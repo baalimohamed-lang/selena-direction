@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-16-0800";
+  const ici = "12-17-1030";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -73,6 +73,8 @@ nav button{flex:1;border:0;background:none;min-height:52px;font-size:13px;color:
 nav button.on{color:var(--plum);font-weight:700}
 .vue{display:none}.vue.on{display:block}
 .err{background:#fde8e4;color:var(--red);border-radius:12px;padding:10px 12px;margin:8px 0}
+.puces{display:flex;gap:6px;flex-wrap:wrap}.puce{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:inherit}.puce.on{background:var(--plum);color:#fff;border-color:transparent}
+.etq{display:inline-block;border:1px solid var(--line);border-radius:8px;font-size:11px;padding:0 6px;margin-left:4px;color:var(--soft)}
 .badge{display:inline-block;background:var(--red);color:#fff;border-radius:10px;font-size:12px;padding:0 7px;margin-left:4px}
 .ecran{position:fixed;inset:0;z-index:20;background:var(--plum);color:#f8eedd;display:flex;align-items:center;justify-content:center;padding:24px}
 .ecran .boite{width:min(360px,100%);text-align:center}
@@ -177,6 +179,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
   <section class="vue" id="v-plus"></section>
   <section class="vue" id="v-pro"></section>
   <section class="vue" id="v-formation"></section>
+  <section class="vue" id="v-clientes"></section>
   <section class="vue" id="v-site"></section>
 </main>
 <nav id="nav"></nav>
@@ -381,7 +384,7 @@ async function rafraichir() {
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   majCloche();
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation, site: vSite, pro: vPro, reassort: vReassort }[vueActive])(); }
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation, clientes: vClientes, site: vSite, pro: vPro, reassort: vReassort }[vueActive])(); }
   catch (e) { dire(e); }
   occupe = false;
 }
@@ -2068,13 +2071,73 @@ async function vReassort() {
 /* ---------------------------------------------------------------- menu « Plus » */
 async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
-  const it = [["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["formation", ic("book"), "Formation des vendeuses", "fiches, quiz, qui a lu quoi"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
+  const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["formation", ic("book"), "Formation des vendeuses", "fiches, quiz, qui a lu quoi"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
     ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Navette Pro", "clients, abonnements, installations"]];
   $("#v-plus").innerHTML = `<div class="choix3">${it.map(([v, ic, t, s]) => `<button type="button" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
 }
 
 
+
+/* ---------------------------------------------------------------- Clientes (direction seulement)
+   Les fiches viennent des caisses Navette. Les numéros de téléphone ne sont jamais envoyés en ligne.
+   Réseaux sociaux, atelier et carte de visite sont ajoutés ici (surtout pour les couturières pros). */
+const CL = { q: "", type: "", tri: "nom" };
+try { Object.assign(CL, JSON.parse(localStorage.getItem("selena.clientes") || "{}")); } catch (_) {}
+const lienReseau = (v, base) => { if (!v) return ""; const t = String(v).trim(); return /^https?:\/\//i.test(t) ? t : base + t.replace(/^@/, ""); };
+async function vClientes() {
+  $("#t-titre").textContent = "Clientes"; $("#t-sous").textContent = "Les deux boutiques";
+  const typ = [["", "Toutes"], ["couturiere", "Couturières"], ["particuliere", "Particulières"]];
+  const tris = [["nom", "A → Z"], ["meilleures", "Meilleures"], ["absentes", "Pas revenues"], ["reste", "Reste à payer"]];
+  $("#v-clientes").innerHTML = `<div class="carte"><input id="cl-q" type="search" placeholder="Nom, atelier, Instagram…" autocomplete="off" value="${esc(CL.q)}">
+      <div class="puces" style="margin-top:10px">${typ.map(([v, t]) => `<button type="button" class="puce${CL.type === v ? " on" : ""}" data-cltype="${v}">${t}</button>`).join("")}</div>
+      <div class="puces" style="margin-top:6px">${tris.map(([v, t]) => `<button type="button" class="puce${CL.tri === v ? " on" : ""}" data-cltri="${v}">${t}</button>`).join("")}</div></div>
+    <div id="cl-res"><p class="s">Chargement…</p></div>`;
+  let tour = 0, mn = 0;
+  const charger = async () => {
+    try { localStorage.setItem("selena.clientes", JSON.stringify(CL)); } catch (_) {}
+    const t = ++tour; const L = await app("clientes_liste", { q: CL.q, type: CL.type, tri: CL.tri }) || []; if (t !== tour || !$("#cl-res")) return;
+    const jours = (d) => d ? Math.floor((Date.now() - new Date(d)) / 864e5) : null;
+    $("#cl-res").innerHTML = `<p class="s" style="margin:0 4px 8px">${L.length} cliente${L.length > 1 ? "s" : ""}</p>` + (L.length ? `<div class="carte">${L.map((c) => { const j = jours(c.derniere);
+      return `<div class="ligne" data-cl="${c.b}|${c.id}" style="cursor:pointer"><div class="ligne-g"><b>${esc(c.nom || "Sans nom")}</b>${c.type === "couturiere" ? ` <span class="etq">couturière</span>` : ""}${c.carte ? " 🪪" : ""}${c.reseaux ? " 📱" : ""}
+        <div class="s">${esc(BQ[c.b] || c.b)}${c.atelier ? " · " + esc(c.atelier) : ""} · ${c.achats} achat${c.achats > 1 ? "s" : ""}${j !== null ? " · vue il y a " + (j === 0 ? "aujourd'hui" : j + " j") : ""}</div>
+        ${Number(c.reste) > 0 ? `<div class="s" style="color:var(--red)">Reste à payer ${da(c.reste)} · ${c.commandes_en_cours} commande${c.commandes_en_cours > 1 ? "s" : ""}</div>` : ""}</div>
+        <div class="ligne-d"><b>${da(c.total)}</b></div></div>`; }).join("")}</div>` : `<div class="carte"><p class="s">Aucune cliente.</p></div>`);
+    $("#cl-res").querySelectorAll("[data-cl]").forEach((x) => x.onclick = () => { const [b, id] = x.dataset.cl.split("|"); ficheCliente(b, Number(id)); });
+  };
+  $("#cl-q").oninput = () => { CL.q = $("#cl-q").value.trim(); clearTimeout(mn); mn = setTimeout(charger, 300); };
+  document.querySelectorAll("[data-cltype]").forEach((b) => b.onclick = () => { CL.type = b.dataset.cltype; vClientes(); });
+  document.querySelectorAll("[data-cltri]").forEach((b) => b.onclick = () => { CL.tri = b.dataset.cltri; vClientes(); });
+  await charger();
+}
+async function ficheCliente(b, id) {
+  const c = await app("cliente_fiche", { b, id }); if (!c) return dire(new Error("Cliente introuvable."));
+  const f = c.fiche || {}, dt = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "2-digit" }) : "—";
+  const reseau = (v, base, nom) => v ? `<a href="${esc(lienReseau(v, base))}" target="_blank" rel="noopener">${nom} : ${esc(v)}</a><br>` : "";
+  const html = `<p class="s">${esc(BQ[c.b] || c.b)} · ${c.type === "couturiere" ? "Couturière professionnelle" : "Particulière"} · cliente depuis ${dt(c.cree)}${Number(c.avoir) ? " · avoir " + da(c.avoir) : ""}</p>
+    ${c.notes ? `<p class="s">Note de la caisse : ${esc(c.notes)}</p>` : ""}
+    <div class="tag" style="margin-top:12px">Carte de visite</div><div id="fc-carte"><p class="s">${f.carte ? "Chargement…" : "Aucune carte."}</p></div>
+    <input type="file" id="fc-file" accept="image/*" style="margin-top:6px">
+    <div class="tag" style="margin-top:12px">Atelier et réseaux</div>
+    <div id="fc-liens" class="s" style="line-height:1.7">${reseau(f.instagram, "https://instagram.com/", "Instagram")}${reseau(f.facebook, "https://facebook.com/", "Facebook")}${reseau(f.tiktok, "https://tiktok.com/@", "TikTok")}${f.autre ? esc(f.autre) : ""}</div>
+    <label>Nom de l'atelier / de la marque</label><input id="fc-at" value="${esc(f.atelier || "")}" placeholder="Ex. Atelier Dalia couture">
+    <label>Instagram</label><input id="fc-ig" value="${esc(f.instagram || "")}" placeholder="@compte" autocapitalize="off">
+    <label>Facebook</label><input id="fc-fb" value="${esc(f.facebook || "")}" placeholder="nom de page ou lien" autocapitalize="off">
+    <label>TikTok</label><input id="fc-tt" value="${esc(f.tiktok || "")}" placeholder="@compte" autocapitalize="off">
+    <label>Autre (site, adresse de l'atelier…)</label><input id="fc-au" value="${esc(f.autre || "")}">
+    <div class="tag" style="margin-top:14px">Commandes</div>${(c.commandes || []).length ? c.commandes.map((k) => { const r = Math.max(0, Number(k.montant) - Number(k.verse));
+      return `<div class="ligne"><div class="ligne-g"><b>N°${esc(k.no)}</b> · ${esc(k.designation || k.type || "")}<div class="s">${dt(k.cree)} · ${esc(k.statut || "")}${k.retrait ? " · retrait " + dt(k.retrait) : ""}</div></div><div class="ligne-d">${da(k.montant)}${r > 0 && !/livr|annul/.test(k.statut || "") ? `<div class="s" style="color:var(--red)">reste ${da(r)}</div>` : ""}</div></div>`; }).join("") : `<p class="s">Aucune commande.</p>`}
+    <div class="tag" style="margin-top:14px">Achats en caisse</div>${(c.achats || []).length ? c.achats.map((v) => `<div class="ligne"><div class="ligne-g"><b>Ticket ${esc(v.no)}</b> · ${dt(v.date)}<div class="s">${esc(v.lignes || "")}${v.vendeur ? " · " + esc(v.vendeur) : ""}</div></div><div class="ligne-d">${da(v.total)}</div></div>`).join("") : `<p class="s">Aucun achat lié à son nom.</p>`}`;
+  fenetre(c.nom || "Cliente", html, async () => {
+    await app("cliente_fiche_ecrire", { b, id, atelier: $("#fc-at").value, instagram: $("#fc-ig").value, facebook: $("#fc-fb").value, tiktok: $("#fc-tt").value, autre: $("#fc-au").value });
+  });
+  const montrerCarte = async () => { const r = await app("cliente_carte", { b, id });
+    $("#fc-carte").innerHTML = r && r.data ? `<img src="data:${esc(r.mime)};base64,${r.data}" alt="Carte de visite" style="width:100%;border-radius:10px;border:1px solid var(--line)"><button type="button" class="petit non" id="fc-sup" style="margin-top:6px">Retirer la carte</button>` : `<p class="s">Aucune carte.</p>`;
+    const sup = $("#fc-sup"); if (sup) sup.onclick = async () => { if (!confirm("Retirer la carte de visite ?")) return; await app("cliente_carte_ecrire", { b, id, mime: "", data: "" }); montrerCarte(); }; };
+  if (f.carte) montrerCarte();
+  $("#fc-file").onchange = async () => { const x = $("#fc-file").files[0]; if (!x) return; $("#fc-carte").innerHTML = `<p class="s">Envoi…</p>`;
+    try { const ph = await photoProduit(x); await app("cliente_carte_ecrire", { b, id, ...ph }); await montrerCarte(); } catch (e) { dire(e); } $("#fc-file").value = ""; };
+}
 
 /* ---------------------------------------------------------------- Site Maison Selena : commandes, produits, comptes, offres */
 const LIEN_SITE = "https://www.maison-selena.com/";
