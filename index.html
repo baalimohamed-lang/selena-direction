@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-17-1545";
+  const ici = "12-17-1610";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -153,7 +153,12 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
 .bq-hier{margin-top:auto;font-size:13px;font-weight:600;color:#7A2E3A;background:rgba(255,255,255,.6);border-radius:999px;padding:3px 10px}
 .vt-tuiles button{border:1px solid var(--line)}
 .vt-tuiles b{color:var(--ink,#3b2a22)}
-.vt-tuiles button.t-sable{background:#F4ECDF}.vt-tuiles button.t-rose{background:#F6E8E6}.vt-tuiles button.t-or{background:#F5EBD2}.vt-tuiles button.t-taupe{background:#EDE6E0}.vt-tuiles button.t-olive{background:#ECEEE2}
+.vt-tuiles button.t-sable{background:#F4ECDF}.vt-tuiles button.t-rose{background:#F6E8E6}.vt-tuiles button.t-or{background:#F5EBD2}.vt-tuiles button.t-taupe{background:#EDE6E0}.vt-tuiles button.t-olive{background:#ECEEE2}.vt-tuiles button.t-lin{background:#EFE9E1}
+.choix3.vt-tuiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choix3.vt-tuiles button{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-start;gap:8px;min-height:96px;padding:13px;margin:0;border-radius:16px;text-align:left}
+.choix3.vt-tuiles button>*{align-self:flex-start!important;margin:0!important;text-align:left!important}
+.choix3.vt-tuiles button i{display:none}
+.point-r{display:inline-block;width:8px;height:8px;border-radius:50%;background:#B3402F;vertical-align:middle;margin-left:4px}
 button.bq-tuile{background:#F5E6E9;border:1px solid #E6C9CF;border-radius:16px;padding:14px 16px}
 </style></head><body>
 
@@ -397,7 +402,8 @@ async function rafraichir() {
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   majCloche();
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation, clientes: vClientes, site: vSite, pro: vPro, reassort: vReassort }[vueActive])(); }
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation, clientes: vClientes, site: vSite, pro: vPro, reassort: vReassort }[vueActive])();
+    if (MOI && MOI.personne === "direction" && ["stock", "equipe", "reassort", "site", "formation", "reglages"].includes(vueActive)) enCarres(vueActive); }
   catch (e) { dire(e); }
   occupe = false;
 }
@@ -858,7 +864,7 @@ async function vAtelier() {
   const reste = (c) => Math.max(0, Number(c.montant) - Number(c.verse));
   const dues = ATP.reduce((s, p) => s + Math.max(0, resteAt(p)), 0);
   $("#t-titre").textContent = sousAt === "commandes" ? enCours.length + " tenue(s) en cours" : "Équipe atelier";
-  $("#t-sous").textContent = sousAt === "commandes" ? "À encaisser : " + da(enCours.reduce((s, c) => s + reste(c), 0)) : "Reste à payer : " + da(dues);
+  $("#t-sous").textContent = sousAt === "commandes" ? "Commandes couture" : "Équipe et paiements"; void dues;
   if (sousAt === "equipe") return vEquipeAt(onglets);
   const liste = AT.filter((c) => filtreAt === "tout" || (filtreAt === "encours" ? (c.statut === "en cours" || c.statut === "prete") : c.statut === filtreAt));
   const jf = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "");
@@ -1345,6 +1351,31 @@ ACTIONS.sprixtous = async (b) => { const c = b.dataset.c === "1";
   if (!confirm(c ? "Cacher le prix de tous les produits du site ? Ils afficheront « Prix sur demande ». Vous choisirez ensuite ceux à montrer." : "Montrer le prix de tous les produits du site ?")) return;
   try { await app("site_prix_tous", { cache: c }); rafraichir(); } catch (e) { dire(e); } };
 ACTIONS.perR = (b) => { periodeR = b.dataset.p; vRentab_relance(); };
+/* Présentation en carrés (comme la Trésorerie et les Ventes) : chaque carte de la page devient un carré
+   coloré avec son titre, sans chiffre ; on touche pour l'ouvrir, « ← Toutes les rubriques » pour revenir.
+   Les éléments marqués data-garde restent toujours affichés (ex. la recherche du stock). */
+const CARRES_SEC = {}, TEINTES = ["t-sable", "t-rose", "t-or", "t-taupe", "t-olive", "t-lin"];
+document.addEventListener("visibilitychange", () => { if (document.hidden) Object.keys(CARRES_SEC).forEach((k) => { CARRES_SEC[k] = null; }); });
+function enCarres(vue, sous = {}) {
+  const el = $("#v-" + vue); if (!el) return;
+  const titreDe = (c) => { const t = c.querySelector(":scope > .tag, :scope > summary"); if (!t) return "";
+    const txt = [...t.childNodes].filter((n) => n.nodeType === 3 || (n.tagName === "SPAN" && !n.classList.contains("badge") && !n.classList.contains("s"))).map((n) => n.textContent).join(" ");
+    return txt.split("·")[0].replace(/\d[\d\s.,]*\s*(DA|%|m)?/g, "").replace(/\s+/g, " ").trim(); };
+  const blocs = [...el.children].filter((c) => !c.dataset.garde && (c.classList.contains("carte") || c.tagName === "DETAILS") && titreDe(c));
+  if (blocs.length < 2) return;
+  blocs.forEach((c, i) => { c.dataset.csec = vue + "-" + i; if (c.tagName === "DETAILS") c.open = true; });
+  const grille = document.createElement("div");
+  grille.innerHTML = `<div class="tuiles vt-tuiles">${blocs.map((c, i) => { const t = titreDe(c);
+    return `<button type="button" class="${TEINTES[i % TEINTES.length]}" data-cs="${vue}-${i}"><b>${esc(t)}${c.classList.contains("decider") ? ' <span class="point-r"></span>' : ""}</b><i>${esc(sous[t] || "ouvrir ›")}</i></button>`; }).join("")}</div>`;
+  const retour = document.createElement("button"); retour.type = "button"; retour.textContent = "← Toutes les rubriques"; retour.style.marginBottom = "10px";
+  const premier = blocs[0]; el.insertBefore(retour, premier); el.insertBefore(grille, retour);
+  const ouvrir = (k) => { CARRES_SEC[vue] = k; grille.style.display = k ? "none" : ""; retour.style.display = k ? "" : "none";
+    blocs.forEach((c) => { c.style.display = c.dataset.csec === k ? "" : "none"; });
+    el.querySelectorAll("[data-garde]").forEach((g) => { g.style.display = k ? "none" : ""; }); if (k) window.scrollTo(0, 0); };
+  grille.querySelectorAll("[data-cs]").forEach((b) => b.onclick = () => ouvrir(b.dataset.cs));
+  retour.onclick = () => ouvrir(null);
+  ouvrir(blocs.some((c) => c.dataset.csec === CARRES_SEC[vue]) ? CARRES_SEC[vue] : null);
+}
 function vRentab_relance() { vBilan(); }
 ACTIONS.sousbilan = (b) => { if (bilanSale && !confirm("Des montants ne sont pas enregistrés. Quitter quand même ?")) return; bilanSale = false; sousBilan = b.dataset.s; vBilan(); };
 
@@ -1873,13 +1904,13 @@ async function vStock() {
   PROMOS = P || [];
   const st = (I && I.stock) || [];
   const tv = st.reduce((t, b) => t + Number(b.valeur_vente || 0), 0);
-  $("#t-titre").textContent = "Stock"; $("#t-sous").textContent = "Valeur au prix de vente : " + da(tv);
+  $("#t-titre").textContent = "Stock"; $("#t-sous").textContent = "Chercher, modifier, rubriques"; void tv;
   const TYPES = { vente: "Ventes", "transfert sortie": "Transferts partis", "transfert entrée": "Transferts entrés", "transfert réception": "Transferts reçus",
     "transfert annulé": "Transferts annulés", inventaire: "Corrections d'inventaire", arrivage: "Arrivages", création: "Créations", commande: "Commandes",
     "commande annulée": "Commandes annulées", "sortie atelier": "Sorties atelier", "retour atelier": "Retours atelier", import: "Import" };
   const act = PROMOS.filter((p) => p.actif), er = (TD && TD.en_route) || [];
   $("#v-stock").innerHTML = `
-    <div class="carte"><div class="tag">Chercher un tissu dans les deux boutiques</div>
+    <div class="carte" data-garde="1"><div class="tag">Chercher un tissu dans les deux boutiques</div>
       <form id="st-f" style="display:flex;gap:8px;margin-top:6px"><input id="st-q" type="search" placeholder="Ex. tulle trv royale 5, satin noir…" autocomplete="off" enterkeyhint="search"><button class="p" style="flex:none">Chercher</button></form>
       <div id="st-res"></div></div>
     <div class="carte" id="st-reassort"><div class="tag">Bientôt en rupture</div><p class="s">Calcul…</p></div>
@@ -2010,7 +2041,7 @@ let FOS = [];
 async function vFourn() {
   FOS = await app("fournisseurs_soldes", {}) || [];
   const tot = {}; FOS.forEach((f) => (f.soldes || []).forEach((x) => { if (Number(x.reste) > 0) tot[x.devise] = (tot[x.devise] || 0) + Number(x.reste); }));
-  $("#t-titre").textContent = "Fournisseurs"; $("#t-sous").textContent = Object.keys(tot).length ? "Reste à payer : " + Object.entries(tot).map(([d, v]) => mtD(v, d)).join(" · ") : "Rien à payer";
+  $("#t-titre").textContent = "Fournisseurs"; $("#t-sous").textContent = Object.keys(tot).length ? "Touchez un fournisseur pour voir le détail" : "Rien à payer";
   $("#v-fourn").innerHTML = `<div class="duo" style="margin:0 0 12px"><button type="button" class="p" data-action="fonew">＋ Nouveau fournisseur</button></div>
     ${FOS.length ? `<div class="carte">${FOS.map((f) => `<button type="button" class="art-l" data-action="fodet" data-id="${esc(f.id)}" style="min-height:56px;align-items:center">
       <span style="text-align:left"><b style="color:var(--ink)">${esc(f.nom)}</b><br><small class="s">${esc(f.pays || "")}${f.dernier ? (f.pays ? " · " : "") + "dernier mouvement " + esc(jourFr(f.dernier)) : ""}</small></span>
@@ -2185,7 +2216,7 @@ async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
   const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["formation", ic("book"), "Formation des vendeuses", "fiches, quiz, qui a lu quoi"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
     ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Navette Pro", "clients, abonnements, installations"]];
-  $("#v-plus").innerHTML = `<div class="choix3">${it.map(([v, ic, t, s]) => `<button type="button" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
+  $("#v-plus").innerHTML = `<div class="choix3 vt-tuiles">${it.map(([v, ic, t, s], k) => `<button type="button" class="${TEINTES[k % TEINTES.length]}" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
 }
 
