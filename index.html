@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-0050";
+  const ici = "12-18-0105";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -869,13 +869,14 @@ async function vVentes() {
   $("#t-titre").textContent = "Ventes"; $("#t-sous").textContent = "Jour par jour et mois par mois";
   const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   const VT = [["mois", "Mois par mois", "l'évolution", "t-sable"], ["vend", "Vendeuses", "aujourd'hui", "t-rose"], ["class", "Classement", "des vendeuses", "t-or"],
-    ["comp", "Comparer", "deux périodes", "t-taupe"], ["meil", "Meilleurs tissus", "ce mois", "t-olive"]];
+    ["comp", "Comparer", "deux périodes", "t-taupe"], ["meil", "Meilleurs tissus", "ce mois", "t-olive"], ["evol", "Évolution de l'équipe", "6 derniers mois", "t-lin"]];
   $("#v-ventes").innerHTML = `<div id="vt-grille">
       <div class="bq-duo">${[["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([c, n]) => `<button type="button" class="carte carte-bq bq-tuile" data-jr="${c}|">
         <span class="bq-nom">${n}</span><span class="s">Ventes du jour, tickets et caisse ›</span>
         <span class="bq-hier" data-jr="${c}|${hier}">hier ›</span></button>`).join("")}</div>
       <div class="tuiles vt-tuiles">${VT.map(([k, t, v, c]) => `<button type="button" class="${c}" data-vsec="${k}"><b>${t}</b><i>${v}</i></button>`).join("")}</div></div>
     <button type="button" id="vt-retour" class="cache" style="margin-bottom:10px">← Toutes les rubriques</button>
+    <div class="carte" data-vs="evol" id="vt-evol"><div class="tag">Évolution de l'équipe · 6 derniers mois</div><p class="s">Chargement…</p></div>
     <div class="carte" data-vs="mois"><div class="tag">Mois par mois</div>${L.map((r) => {
       const p = L.find((x) => x.mois < r.mois); const e = p ? Math.round((tot(r) - tot(p)) / tot(p) * 100) : null;
       return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nomMois(r.mois))}</b><b>${da(tot(r))}</b></div>
@@ -883,7 +884,7 @@ async function vVentes() {
         <div class="s" style="display:flex;justify-content:space-between;gap:8px"><span>Rouiba ${da(r.rouiba)} · Alger ${da(r.lyre)}</span>${e != null && r.mois !== aujourdhui().slice(0, 7) ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</div></div>`; }).join("")}
     <p class="s">Ventes + acomptes encaissés.</p></div><div id="vt-plus"></div>`;
   document.querySelectorAll("#v-ventes [data-jr]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const [c, d] = b.dataset.jr.split("|"); ACTIONS.journee(c, d || null); });
-  const ouvrirV = (k) => { vVentes.sec = k; $("#vt-grille").style.display = k ? "none" : ""; $("#vt-retour").classList.toggle("cache", !k);
+  const ouvrirV = (k) => { vVentes.sec = k; if (k === "evol") evolutionEquipe(); $("#vt-grille").style.display = k ? "none" : ""; $("#vt-retour").classList.toggle("cache", !k);
     document.querySelectorAll("#v-ventes [data-vs]").forEach((el) => { el.style.display = el.dataset.vs === k ? "" : "none"; }); window.scrollTo(0, 0); };
   document.querySelectorAll("#v-ventes [data-vsec]").forEach((b) => b.onclick = () => ouvrirV(b.dataset.vsec));
   $("#vt-retour").onclick = () => ouvrirV(null);
@@ -2044,6 +2045,26 @@ const moisPlus = (m, n) => { const [y, mo] = m.split("-").map(Number); return ne
 const finMois = (m) => { const [y, mo] = m.split("-").map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
 const pctE = (a, b) => (!Number(b) ? null : Math.round((Number(a) - Number(b)) / Number(b) * 100));
 const badgeE = (p) => p == null ? `<span class="s">—</span>` : `<b class="${p >= 0 ? "vert" : "rouge"}">${p >= 0 ? "+" : ""}${p} %</b>`;
+/* Évolution de chaque vendeuse sur 6 mois : ventes + acomptes encaissés, mois par mois,
+   avec la progression par rapport au mois d'avant. */
+async function evolutionEquipe() {
+  const el = $("#vt-evol"); if (!el || el.dataset.ok) return;
+  const d = new Date(), mois = [];
+  for (let k = 5; k >= 0; k--) { const x = new Date(d.getFullYear(), d.getMonth() - k, 1); mois.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`); }
+  let R; try { R = await Promise.all(mois.map((m) => app("classement_mois", { mois: m + "-01" }))); } catch (e) { el.innerHTML = `<div class="tag">Évolution de l'équipe</div><p class="s">${esc(e.message)}</p>`; return; }
+  const P = {}; R.forEach((C, i) => ((C && C.vendeuses) || []).forEach((v) => { const p = P[v.nom] = P[v.nom] || { nom: v.nom, b: v.boutiques, m: Array(6).fill(0) }; p.m[i] = Number(v.ventes) + Number(v.acomptes); }));
+  const L = Object.values(P).sort((a, b) => b.m[5] + b.m[4] - (a.m[5] + a.m[4])), mx = Math.max(1, ...L.flatMap((p) => p.m));
+  const court = (m) => new Date(m + "-01").toLocaleDateString("fr-FR", { month: "short" }).replace(".", "");
+  el.dataset.ok = "1";
+  el.innerHTML = `<div class="tag">Évolution de l'équipe · 6 derniers mois</div><p class="s">Ventes + acomptes encaissés par chaque vendeuse. La flèche compare les deux derniers mois complets ; le mois en cours (en doré) n'est pas fini.</p>
+    ${L.map((p) => { const a = p.m[4], c = p.m[5], ev = p.m[3] ? Math.round((a - p.m[3]) / p.m[3] * 100) : null;
+      return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.nom)} <span class="s">${esc((p.b || "").split(",").map(nb).join(", "))}</span></b>
+        <span class="s">${ev == null ? "" : `<b class="${ev >= 0 ? "vert" : "rouge"}">${ev >= 0 ? "▲" : "▼"} ${Math.abs(ev)} %</b> ${esc(court(mois[4]))} vs ${esc(court(mois[3]))}`}</span></div>
+        <div style="display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:8px">${p.m.map((v, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+          <div style="width:100%;border-radius:6px 6px 0 0;background:${i === 5 ? "#9A7B3C" : "#E3D5BC"};height:${Math.max(2, v / mx * 100).toFixed(0)}%"></div>
+          <span class="s" style="font-size:11px">${court(mois[i])}</span></div>`).join("")}</div>
+        <div class="s" style="margin-top:4px">Ce mois : <b>${da(c)}</b> · mois dernier : ${da(a)}</div></div>`; }).join("") || `<p class="s">Aucune vente sur la période.</p>`}`;
+}
 async function ventesPlus(L) {
   const el = $("#vt-plus"); if (!el) return;
   const cour = aujourdhui().slice(0, 7), T = TD || await app("tableau_direction", {});
