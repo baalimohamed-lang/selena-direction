@@ -83,6 +83,7 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 120px}
     <div class="bande"><img src="photos/a1.jpg" alt="" loading="lazy"><img src="photos/a2.jpg" alt="" loading="lazy"><img src="photos/a3.jpg" alt="" loading="lazy"><img src="photos/a4.jpg" alt="" loading="lazy"><img src="photos/a5.jpg" alt="" loading="lazy"></div>
     <div id="s-suivi"></div>
     <div class="choix" id="s-resto"></div>
+    <div id="s-contact"></div>
     <div class="cats" id="s-cats"></div>
     <div class="grille" id="s-grille"></div>
   </section>
@@ -186,6 +187,7 @@ button{border-radius:6px}
 .heure{background:#3a3222;color:#f3dfb4;border-radius:6px}
 input,select{border-radius:6px;background:#1a1b1e;border-color:#55504a}
 .gros{color:var(--orclair)}
+#s-contact{display:flex;flex-wrap:wrap;gap:6px 22px;margin:2px 0 16px}#s-contact a{color:var(--orclair);padding:8px 0}
 .ou{text-align:center;color:var(--doux);margin:8px 0}.erreur{color:#f0a08e;margin:6px 0;min-height:1px}button.wa{width:100%;font-size:17px}.wa.or{background:var(--or);color:#1a1712}button:disabled{opacity:.55}.cmd.refus,.cmd.annul{border-left-color:#b5523f}
 .wa{display:block;text-align:center;background:#1c7a45;color:#fff;font-weight:700;text-decoration:none;border-radius:6px;padding:13px 16px}
 </style>
@@ -215,6 +217,14 @@ const OEIL = !SANS_VIDEO && "IntersectionObserver" in window ? new IntersectionO
   if (!v.isConnected) return OEIL.unobserve(v);
   if (e.isIntersecting) { if (!v.src) { v.onerror = () => v.remove(); v.src = v.dataset.src; } v.play().catch(() => {}); } else v.pause(); }), { threshold: .4 }) : null;
 const lancerVideos = (z) => { if (OEIL && z) z.querySelectorAll("video[data-src]").forEach((v) => { v.muted = true; OEIL.observe(v); }); };
+/* Numéros de chaque boutique, modifiables par le gérant dans son appli. Ceux-ci servent si le réseau ne répond pas. */
+let CONTACTS = { maker: { tel: null, wa: "213659848459" }, escale: { tel: null, wa: "213659848459" } };
+const numero = (n) => n.startsWith("213") ? ("0" + n.slice(3)).replace(/(\d{2})(?=\d)/g, "$1 ") : "+" + n;
+const liensContact = (k) => { const c = CONTACTS[k] || {};
+  return (c.tel ? `<a href="tel:+${esc(c.tel)}">Appeler le ${numero(c.tel)}</a>` : "") + (c.wa ? `<a href="https://wa.me/${esc(c.wa)}" target="_blank" rel="noopener">WhatsApp ${numero(c.wa)}</a>` : ""); };
+async function chargerContacts() {
+  try { const d = await rpc("np_contacts", { v: "pizzmaker" }); if (!d || !d.maker || !d.escale || JSON.stringify(d) === JSON.stringify(CONTACTS)) return; CONTACTS = d; dessiner(); } catch (_) {}
+}
 async function chargerPhotos() {
   try {
     const r = await fetch("https://qzijtzghhoclejdnscss.supabase.co/rest/v1/rpc/np_carte_medias", { method: "POST",
@@ -312,7 +322,7 @@ function voirPanier() {
     <p style="color:var(--doux);margin:8px 0">Sur le site, vous suivez votre commande en direct sur cette page. Paiement à la récupération, au comptoir.</p>
     <p id="s-err" role="alert" class="erreur"></p>
     ${creneaux(L).length ? `<button type="submit" value="site" class="p" style="width:100%;font-size:19px">Commander sur le site</button>
-    <div class="ou">ou</div><button type="submit" value="wa" class="wa">Commander par WhatsApp</button>` : `<p class="erreur">${esc(RESTOS[resto].nom)} est fermé pour aujourd'hui. Revenez demain à partir de ${RESTOS[resto].ouvre}h.</p>`}</form>`);
+    ${CONTACTS[resto].wa ? `<div class="ou">ou</div><button type="submit" value="wa" class="wa">Commander par WhatsApp</button>` : ""}` : `<p class="erreur">${esc(RESTOS[resto].nom)} est fermé pour aujourd'hui. Revenez demain à partir de ${RESTOS[resto].ouvre}h.</p>`}</form>`);
   let type = "Sur place";
   $("#voile").onclick = (e) => { const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.del) { L.splice(Number(b.dataset.del), 1); panierBarre(); L.length ? voirPanier() : fermer(); }
@@ -333,8 +343,7 @@ function voirPanier() {
     try { fini(await envoyer("site", x)); } catch (er) { B.forEach((b) => { b.disabled = false; }); $("#s-err").textContent = er.message; } };
 }
 /* Commande envoyée au restaurant par WhatsApp : le message est rédigé, le client appuie sur Envoyer. */
-const WHATSAPP = "213659848459";
-const lienWhatsApp = (c) => "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent([
+const lienWhatsApp = (c) => "https://wa.me/" + CONTACTS[c.resto].wa + "?text=" + encodeURIComponent([
   `Bonjour, je voudrais commander (${RESTOS[c.resto || "maker"].nom})`, "",
   ...c.lignes.map((l) => `• ${l.q} × ${l.nom}${l.taille ? " " + l.taille : ""}${l.opts.length ? " + " + l.opts.join(", ") : ""} : ${da(l.prix * l.q)}`), "",
   `Total : ${da(c.total)}, à payer au comptoir`, `Je passe à ${hh(new Date(c.demande))}`, `Nom : ${c.nom}`, `Téléphone : ${c.tel}`, "", "Merci de me confirmer l'heure."].join("\n").replace(/[\u00a0\u202f]/g, " "));
@@ -365,6 +374,7 @@ function dessiner() {
   if (E.ecran === "site") {
     const c = E.suivi;
     $("#s-suivi").innerHTML = c ? carteSuivi(c) : "";
+    $("#s-contact").innerHTML = liensContact((c && c.resto) || resto);
     $("#s-resto").innerHTML = Object.entries(RESTOS).map(([k, r]) => `<button type="button" class="${k === resto ? "on" : ""}" data-resto="${k}">${esc(r.nom)} <span style="font-weight:400;color:var(--doux)">· ${esc(r.adr)} · ${r.ouvre}h–00h</span></button>`).join("");
     ["#s-resto", "#s-cats", "#s-grille", "#e-site .accroche", "#e-site .bande"].forEach((q) => $(q).classList.toggle("cache", !!c));
     const nv = $("#s-nv"); if (nv) nv.onclick = () => { E.suivi = null; garder(); dessiner(); };
@@ -383,8 +393,8 @@ document.addEventListener("click", (e) => {
 });
 
 relire(); grille("borne", catB); grille("site", catS); dessiner(); suivre();
-chargerPhotos(); setInterval(chargerPhotos, 5 * 60000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { chargerPhotos(); suivre(); } });
+chargerPhotos(); chargerContacts(); setInterval(() => { chargerPhotos(); chargerContacts(); }, 5 * 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { chargerPhotos(); chargerContacts(); suivre(); } });
 }
 </script>
 </body>

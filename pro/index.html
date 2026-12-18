@@ -208,7 +208,7 @@ body:has(.cmd-cols) main{max-width:1100px}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.12 · 18/12/2026";
+const VERSION = "1.13 · 18/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -521,18 +521,18 @@ async function vAnalyse(SO) {
 let PLUS = null, CARTE_L = null;
 async function vPlus() {
   const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes des employés"], ["reglages", "Réglages", "abonnement, code, thème"]];
-  if (PLUS === "equipe" || PLUS === "carte" || PLUS === "commandes") {
+  if (PLUS === "equipe" || PLUS === "carte" || PLUS === "commandes" || PLUS === "contacts") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
     $("#p-ret").onclick = () => { PLUS = null; vPlus(); };
-    return PLUS === "commandes" ? vCommandes() : PLUS === "carte" ? vCarte() : vEquipe();
+    return PLUS === "contacts" ? vContacts() : PLUS === "commandes" ? vCommandes() : PLUS === "carte" ? vCarte() : vEquipe();
   }
   /* La carte n'existe que pour les commerces qui ont un site ou une borne de commande. */
   if (CARTE_L === null) { try { CARTE_L = await rpc("np_carte_liste", { j: JETON }); } catch (_) { if (!JETON) return; } if (vue !== "plus" || PLUS) return; }
-  if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["commandes", "Commandes", "site et borne", CMD.L && CMD.L.some((x) => x.etat === "nouv")], ["carte", "Carte et photos", "photos, vidéos et GIF du site"]);
+  if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["commandes", "Commandes", "site et borne", CMD.L && CMD.L.some((x) => x.etat === "nouv")], ["carte", "Carte et photos", "photos, vidéos et GIF du site"], ["contacts", "Téléphone et WhatsApp", "numéros de chaque boutique"]);
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
   $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
   document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
-    const k = b.dataset.pl; if (k === "equipe" || k === "carte" || k === "commandes") { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+    const k = b.dataset.pl; if (k === "equipe" || k === "carte" || k === "commandes" || k === "contacts") { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
 }
 
 /* ------------------------------------------------------------ commandes du site et de la borne */
@@ -572,6 +572,21 @@ function dessinerCmd() {
   Z.querySelectorAll("[data-cm]").forEach((b) => b.onclick = async () => { const [fn, i, m] = b.dataset.cm.split("|");
     if (fn === "refuser" && !b.dataset.sur) { b.dataset.sur = 1; b.textContent = "Confirmer ?"; return; }
     b.disabled = true; try { recevoirCmd(await rpc("np_cmd_gerant", { j: JETON, fn, a: { id: Number(i), minutes: Number(m || 0) } })); dessinerCmd(); } catch (e) { b.disabled = false; dire(e); } });
+}
+
+/* ------------------------------------------------------------ téléphone et WhatsApp des boutiques */
+async function vContacts() { dessinerContacts(await rpc("np_contacts_gerant", { j: JETON })); }
+function dessinerContacts(L) {
+  const Z = $("#g-z"); if (!Z || PLUS !== "contacts") return;
+  const num = (n) => !n ? "" : n.startsWith("213") ? "0" + n.slice(3) : "+" + n;
+  $("#t-titre").textContent = "Téléphone et WhatsApp"; $("#t-sous").textContent = "Affichés sur le site de commande";
+  Z.innerHTML = `<p class="s">Les commandes WhatsApp partent vers le numéro de la boutique choisie par le client.</p>` + L.map((b) => `<form class="carte" data-ct="${esc(b.resto)}"><b style="font-size:18px">${esc(b.nom)}</b>
+    <label for="ct-w-${esc(b.resto)}">WhatsApp pour les commandes</label><input type="tel" id="ct-w-${esc(b.resto)}" name="wa" value="${esc(num(b.wa))}" placeholder="06 .. .. .. .." autocomplete="off">
+    <label for="ct-t-${esc(b.resto)}">Téléphone pour les appels</label><input type="tel" id="ct-t-${esc(b.resto)}" name="tel" value="${esc(num(b.tel))}" placeholder="Laisser vide pour ne pas l'afficher" autocomplete="off">
+    <p class="s" role="status">Sans numéro WhatsApp, les clients commandent seulement sur le site.</p><button type="submit" class="p">Enregistrer</button></form>`).join("");
+  Z.querySelectorAll("[data-ct]").forEach((f) => f.onsubmit = async (e) => { e.preventDefault(); const b = f.querySelector("button"), m = f.querySelector("[role=status]"); b.disabled = true; m.textContent = "Enregistrement…";
+    try { const N = (await rpc("np_contacts_gerant", { j: JETON, a: { resto: f.dataset.ct, wa: f.wa.value, tel: f.tel.value } })).find((x) => x.resto === f.dataset.ct);
+      f.wa.value = num(N.wa); f.tel.value = num(N.tel); m.textContent = "Enregistré. Le site est à jour dans 5 minutes au plus."; } catch (er) { m.textContent = er.message; } b.disabled = false; });
 }
 
 /* ------------------------------------------------------------ carte et photos */
