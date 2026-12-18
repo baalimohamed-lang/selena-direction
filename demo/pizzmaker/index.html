@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pizz Maker · Navette Pro</title>
 <meta name="color-scheme" content="only dark">
-<meta name="theme-color" content="#0b0c0d">
+<meta name="theme-color" content="#131416">
 <link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cardo:wght@400;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:only dark;--rouge:#d8b26c;--rouge2:#ecd29c;--creme:#0f1011;--carte:#18191b;--ink:#f5eddd;--doux:#b8ad9a;--ligne:#322f2a;--jaune:#d8b26c;--vert:#d8b26c;--or:#d8b26c;--orclair:#f0d9a6;--nuit:#131416;--ok:#4f8a63}
+:root{color-scheme:only dark;--rouge:#d8b26c;--rouge2:#ecd29c;--creme:#1c1d20;--carte:#26272b;--ink:#f5eddd;--doux:#b8ad9a;--ligne:#3d3a35;--jaune:#d8b26c;--vert:#d8b26c;--or:#d8b26c;--orclair:#f0d9a6;--nuit:#131416;--ok:#4f8a63}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--creme);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Cardo,Baskerville,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
@@ -138,9 +138,9 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 120px}
 
 <style>
 /* Habillage ardoise et laiton */
-body{background:var(--creme);background-image:radial-gradient(120% 60% at 50% 0,#191817 0,#0f1011 60%);background-repeat:no-repeat}
-header{background:linear-gradient(175deg,#151618,#0b0c0d 55%,#111213);border-bottom:1px solid var(--or);padding:10px 10px 0}
-.haut{justify-content:center;max-width:1240px;padding:14px 10px;background:linear-gradient(0deg,rgba(6,6,7,.66),rgba(6,6,7,.48)),url(pierre.jpg?2) center/cover;border:3px solid;border-image:linear-gradient(160deg,#e3c384,#8d6a35 45%,#c79f5c) 1;box-shadow:inset 0 0 40px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.5)}
+body{background:var(--creme);background-image:radial-gradient(120% 60% at 50% 0,#2b2a29 0,#1c1d20 60%);background-repeat:no-repeat}
+header{background:linear-gradient(175deg,#2a2c30,#17181b 55%,#202125);border-bottom:1px solid var(--or);padding:10px 10px 0}
+.haut{justify-content:center;max-width:1240px;padding:14px 10px;background:linear-gradient(0deg,rgba(12,12,14,.32),rgba(12,12,14,.05)),url(pierre.jpg?2) center/cover;border:3px solid;border-image:linear-gradient(160deg,#e3c384,#8d6a35 45%,#c79f5c) 1;box-shadow:inset 0 0 40px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.5)}
 .logo h1{display:grid;place-items:center}
 .logo h1 img{grid-area:1/1;width:min(86vw,560px);height:auto;display:block;margin:0}
 .lettres{filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))}
@@ -175,10 +175,10 @@ button{border-radius:6px}
 .accroche div{position:relative;z-index:1;padding:22px}
 .accroche h2{font-size:clamp(32px,7vw,54px);color:#fff}.accroche p{margin:8px 0 0;color:#e9dfcc;max-width:46ch}
 .bande img{border-radius:8px}
-.panier{background:#0a0b0c;color:var(--ink);border-top:1px solid var(--or)}
+.panier{background:#131416;color:var(--ink);border-top:1px solid var(--or)}
 .p,.panier .p{background:var(--or);color:#1a1712;font-weight:700}.p:hover{background:var(--orclair)}
 .ok{background:var(--ok);color:#fff}
-.feuille{background:#161719;border-top:1px solid var(--or)}
+.feuille{background:#222327;border-top:1px solid var(--or)}
 .feuille .ill{border-radius:8px!important}
 @media(min-width:700px){.feuille{border:1px solid var(--or);border-radius:10px}}
 .voile{background:rgba(8,8,9,.72)}
@@ -187,7 +187,7 @@ button{border-radius:6px}
 .cmd.nouv{border-left-color:var(--or)}.cmd.prep{border-left-color:#d9793d}.cmd.prete{border-left-color:var(--ok)}
 .badge{background:#37383d;color:var(--ink);border-radius:4px}.badge.site{background:#38506b;color:#fff}.badge.borne{background:#e9dfcc;color:#1a1712}
 .heure{background:#3a3222;color:#f3dfb4;border-radius:6px}
-input,select{border-radius:6px;background:#0f1011;border-color:#55504a}
+input,select{border-radius:6px;background:#1a1b1e;border-color:#55504a}
 .gros{color:var(--orclair)}
 </style>
 <script>
@@ -197,7 +197,7 @@ const CARTE = [{"cat": "Pizzas", "items": [{"id": "p1", "nom": "Margherita", "de
 const SUPP = {"pizza": [["Légumes", [100, 200, 300]], ["Fondant", [100, 200, 300]], ["Champignons", [200, 350, 550]], ["Viandes", [250, 450, 600]], ["Camembert", [200, 350, 500]], ["Mozzarella", [300, 500, 800]], ["Cheddar / Gouda", [400, 700, 900]]], "burger": [["Fromage carré", 50], ["Œuf", 50], ["Gouda / Mozzarella", 100], ["Camembert", 100], ["Poulet fumé", 100], ["Champignons", 150], ["Steak de poulet", 200], ["Steak de dinde", 250], ["Steak de veau", 300]], "tacos": [], "sandwich": [], "boisson": []};
 const PREP = {"pizza": 10, "burger": 5, "tacos": 5, "sandwich": 5, "boisson": 0};
 const RESTOS = { maker: { nom: "Pizz Maker", adr: "Rue du 5 Juillet", ouvre: 10, ferme: 24 }, escale: { nom: "L'Escale in Town", adr: "Rue El Arbi Ben M'hidi", ouvre: 17, ferme: 24 } };
-const FOND = { pizza: "#131416", tacos: "#131416", burger: "#131416", boisson: "#131416", sandwich: "#131416" };
+const FOND = { pizza: "#1f2023", tacos: "#1f2023", burger: "#1f2023", boisson: "#1f2023", sandwich: "#1f2023" };
 const ILL = {
   sandwich: '<svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#d8b26c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 34c0-10 10-16 22-16h32c12 0 22 6 22 16zM10 56h76c0 6-5 10-11 10H21c-6 0-11-4-11-10z"/><path d="M10 42c6 6 10-4 16 0s10 6 16 0 10-4 16 0 10 6 16 0 8-2 12 0M30 26l6 4M46 24l6 4M62 26l6 4"/></svg>',
   pizza: '<svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#d8b26c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="48" cy="40" r="34"/><circle cx="48" cy="40" r="27"/><path d="M48 13v54M25 26l46 28M25 54l46-28"/></svg>',
