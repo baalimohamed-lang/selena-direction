@@ -39,7 +39,7 @@ header{background:var(--rouge);color:#fff;padding:14px 16px 0;border-bottom:5px 
 <header>
   <div class="haut">
     <div class="logo">
-      <div><h1><img src="logo.svg" alt="Pizz Maker, pizza &amp; more"></h1></div>
+      <div><h1><img class="halo" src="halo.webp?2" alt=""><img class="lettres" src="logo.svg?3" alt="Pizz Maker, pizza &amp; more"></h1></div>
     </div>
   </div>
   <nav class="onglets" role="tablist">
@@ -140,8 +140,12 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 120px}
 /* Habillage ardoise et laiton */
 body{background:var(--creme);background-image:radial-gradient(120% 60% at 50% 0,#2b2a29 0,#1c1d20 60%);background-repeat:no-repeat}
 header{background:linear-gradient(175deg,#2a2c30,#17181b 55%,#202125);border-bottom:1px solid var(--or);padding:10px 10px 0}
-.haut{justify-content:center;border:1px solid rgba(216,178,108,.55);padding:20px 16px 16px}
-.logo h1 img{height:clamp(104px,15vw,150px);margin:0;filter:drop-shadow(0 0 14px rgba(255,190,90,.38))}
+.haut{justify-content:center;max-width:1240px;padding:14px 10px;background:linear-gradient(0deg,rgba(12,12,14,.32),rgba(12,12,14,.05)),url(pierre.jpg?2) center/cover;border:3px solid;border-image:linear-gradient(160deg,#e3c384,#8d6a35 45%,#c79f5c) 1;box-shadow:inset 0 0 40px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.5)}
+.logo h1{display:grid;place-items:center}
+.logo h1 img{grid-area:1/1;width:min(86vw,560px);height:auto;display:block;margin:0}
+.lettres{filter:drop-shadow(0 2px 1px rgba(0,0,0,.55))}
+.halo{animation:allumer 1.5s ease-out both}
+@keyframes allumer{0%,12%{opacity:0}18%{opacity:.7}24%{opacity:.15}38%{opacity:.85}46%{opacity:.5}100%{opacity:1}}
 .onglets{margin-top:6px;gap:0}
 .onglets button{color:var(--doux);border-radius:0;font-weight:600;font-size:14px;padding:12px 16px;border-bottom:2px solid transparent}
 @media(min-width:560px){.onglets{justify-content:center}}
