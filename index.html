@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-2045";
+  const ici = "12-18-2055";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2806,13 +2806,17 @@ Object.assign(ACTIONS, {
     if (!confirm(`${c.voix ? "Désactiver" : "Activer"} « Parler à l'appli » pour ${c.commerce} ?`)) return;
     try { await app("np_voix", { org: c.org, voix: !c.voix }); vPro(); } catch (e) { dire(e); } },
   rhphotos: () => { panneau("Photos à valider", `<div class="carte"><div id="rh-ph2"><p class="s">Chargement…</p></div></div>`); chargerPhotosRH($("#rh-ph2")); },
-  rhparams: () => { const P = (vFormation.RH && vFormation.RH.params) || {}, O = P.objectifs || {}, F = (vFormation.RH && vFormation.RH.fiches) || [];
-    const auto = (b) => { const x = F.find((y) => y.boutique === b); return x ? x.boutique_obj.objectif_mois : null; };
+  rhparams: async () => { const P = (vFormation.RH && vFormation.RH.params) || {}; let O = []; try { O = await app("formation_rh_objectifs", {}); } catch (_) {}
+    const ceMois = new Date().toISOString().slice(0, 7), fixe = (P.objectifs || {})[ceMois];
     fenetre("Prime et objectifs", `<label>Prime maximum par vendeuse (DA)</label><input id="m-pm" inputmode="numeric" value="${esc(P.prime_max || 10000)}">
-      ${[["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([k, n]) => `<label>Objectif du mois · ${n} (DA)</label><input id="m-o-${k}" inputmode="numeric" value="${esc(O[k] || "")}" placeholder="auto : ${esc(auto(k) ? Number(auto(k)).toLocaleString("fr-FR") : "moyenne des 3 derniers mois + 10 %")}">`).join("")}
-      <p class="s">L'objectif commun est le total des deux boutiques. Laissez vide pour l'objectif automatique : la moyenne des 3 derniers mois + 10 %. L'objectif de chaque vendeuse est ce total divisé par le nombre de vendeuses.</p>`, async () => {
-      const ob = {}; ["rouiba", "lyre"].forEach((k) => { const v = $("#m-o-" + k).value.replace(/\s/g, ""); if (v) ob[k] = Number(v); });
-      await app("formation_rh_params", { prime_max: $("#m-pm").value.replace(/\s/g, ""), objectifs: ob }); }); },
+      <label>Objectif de ce mois-ci, les deux boutiques (DA)</label><input id="m-om" inputmode="numeric" value="${esc(fixe || "")}" placeholder="selon la progression">
+      <label>Objectif de départ (DA)</label><input id="m-ob" inputmode="numeric" value="${esc(P.objectif_base || "")}">
+      <label>À partir du mois</label><input id="m-obm" type="month" value="${esc(P.objectif_base_mois || "")}">
+      <label>Hausse chaque mois (%)</label><input id="m-cr" inputmode="decimal" value="${esc(P.croissance ?? 10)}">
+      <div class="carte" style="margin-top:10px"><div class="tag">Objectifs à venir</div><table>${O.filter((x) => x.mois >= ceMois).map((x) => `<tr><td>${esc(moisF(x.mois))}</td><td class="r"><b>${da(x.objectif)}</b>${x.mois === ceMois ? `<div class="s">fait : ${da(x.ca)}</div>` : ""}</td></tr>`).join("")}</table></div>
+      <p class="s">L'objectif est commun aux deux boutiques. Chaque vendeuse a pour objectif ce total divisé par le nombre de vendeuses. En dessous de 80 % de l'objectif, pas de points de vente.</p>`, async () => {
+      const n = (x) => $(x).value.replace(/\s/g, ""), ob = { ...(P.objectifs || {}) }; if (n("#m-om")) ob[ceMois] = Number(n("#m-om")); else delete ob[ceMois];
+      await app("formation_rh_params", { prime_max: n("#m-pm"), objectifs: ob, objectif_base: n("#m-ob"), objectif_base_mois: $("#m-obm").value, croissance: n("#m-cr") }); }); },
   rhfiche: async (b) => { const id = Number(b.dataset.id), x = ((vFormation.RH && vFormation.RH.fiches) || []).find((y) => y.eleve === id); if (!x) return;
     const H = ((vFormation.RH && vFormation.RH.historique) || []).filter((h) => h.eleve === id && Number(h.total) > 0);
     let A = []; try { A = await app("formation_rh_absences", { eleve: id }); } catch (_) {}
