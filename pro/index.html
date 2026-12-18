@@ -124,6 +124,22 @@ body.th-sombre .barres i.auj{background:var(--th-accent)}
 body.th-sombre .barres i{background:#4a4a4f}
 body.th-sombre main::before{content:"";position:fixed;right:-40px;bottom:70px;width:220px;height:220px;pointer-events:none;opacity:.05;
   background:radial-gradient(circle at 50% 50%,transparent 58%,var(--th-accent) 59%,var(--th-accent) 63%,transparent 64%);z-index:0}
+/* Thème ardoise et laiton (réglage « chic » d'un thème sombre) */
+body.th-chic{--or:var(--th-accent);--rouge:#e58a76;--vert:#86c29b}
+body.th-chic .p,body.th-chic #verrou .p,body.th-chic .puces button.on{color:#1a1712}
+body.th-chic header{background:linear-gradient(175deg,#2a2c30,#17181b);border-bottom:1px solid var(--th-accent)}
+body.th-chic header h1,body.th-chic #verrou h1,body.th-chic .boite h2{font-family:Cardo,Baskerville,"Palatino Linotype",Georgia,serif;letter-spacing:.04em}
+body.th-chic header h1{font-size:20px}body.th-chic #verrou h1{font-size:27px;color:#f0d9a6}
+body.th-chic #verrou{background:radial-gradient(90% 50% at 50% 12%,#34312c,#17181b 70%)}
+body.th-chic #verrou img{width:96px;height:96px}
+body.th-chic .pave button{background:transparent;border:1px solid #6b5c3f;color:var(--txt)}body.th-chic .pave button.vide2{border:0}
+body.th-chic .points i{border-color:var(--th-accent)}body.th-chic .points i.on{background:var(--th-accent)}
+body.th-chic nav{background:#131416}
+body.th-chic .tuiles button{border:1px solid var(--line);border-top:2px solid var(--th-accent);border-radius:10px}
+body.th-chic .bq-c{background:var(--carte);border-color:var(--line);border-left:3px solid var(--th-accent);border-radius:10px}
+body.th-chic .bq-c .n{color:#f0d9a6}
+body.th-chic .err{background:#8e3426}
+body.th-chic main::before{display:none}
 /* Thème clair : fond blanc, couleur principale du commerce, jaune et vert */
 body.th-clair{--teal:var(--th-accent);--teal2:var(--th-accent);--or:var(--th-jaune);--vert:var(--th-vert);background:var(--creme)}
 body.th-clair header{border-bottom:4px solid var(--th-jaune)}
@@ -185,7 +201,7 @@ body.th-clair #v-err{color:var(--rouge)}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.10 · 18/12/2026";
+const VERSION = "1.11 · 18/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -204,10 +220,11 @@ function appliquerTheme(T) {
   const b = document.body, r = document.documentElement.style;
   if (!T || typeof T !== "object") T = null;
   b.classList.toggle("th-sombre", !!(T && T.sombre));
+  b.classList.toggle("th-chic", !!(T && T.sombre && T.chic));
   b.classList.toggle("th-clair", !!(T && T.clair && !T.sombre));
   const v = { "--creme": T && T.fond, "--carte": T && T.carte, "--line": T && T.ligne, "--txt": T && T.texte, "--s": T && T.doux, "--th-accent": T && T.accent, "--th-jaune": T && T.jaune, "--th-vert": T && T.vert };
   Object.entries(v).forEach(([k, x]) => (x && /^#[0-9a-fA-F]{3,8}$/.test(x) ? r.setProperty(k, x) : r.removeProperty(k)));
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", T && T.sombre ? "#000000" : T && T.clair && /^#[0-9a-fA-F]{6}$/.test(T.accent) ? T.accent : "#0f4c5c");
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", T && T.sombre ? (T.chic ? "#17181b" : "#000000") : T && T.clair && /^#[0-9a-fA-F]{6}$/.test(T.accent) ? T.accent : "#0f4c5c");
   document.querySelectorAll("header img, #verrou img, header .sceau, #verrou .sceau").forEach((el) => {
     if (el.classList.contains("sceau")) el.remove();
     else { el.style.display = T && T.sceau ? "none" : ""; el.src = T && /^logos\/[a-z0-9-]+\.png$/.test(T.logo || "") ? T.logo : "icone-192.png"; } });

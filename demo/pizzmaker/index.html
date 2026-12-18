@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pizz Maker · Navette Pro</title>
-<meta name="color-scheme" content="only light">
-<meta name="theme-color" content="#a32020">
+<meta name="color-scheme" content="only dark">
+<meta name="theme-color" content="#131416">
 <link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cardo:wght@400;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:only light;--rouge:#a32020;--rouge2:#7f1717;--creme:#ffffff;--carte:#ffffff;--ink:#2a1210;--doux:#7a5a50;--ligne:#ececec;--jaune:#ffbf2e;--vert:#1f9d55}
+:root{color-scheme:only dark;--rouge:#d8b26c;--rouge2:#ecd29c;--creme:#1c1d20;--carte:#26272b;--ink:#f5eddd;--doux:#b8ad9a;--ligne:#3d3a35;--jaune:#d8b26c;--vert:#d8b26c;--or:#d8b26c;--orclair:#f0d9a6;--nuit:#131416;--ok:#4f8a63}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--creme);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+body{margin:0;background:var(--creme);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cardo,Baskerville,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 16px}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--jaune);outline-offset:2px}
 input,select{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--ligne);border-radius:12px;background:var(--carte);color:var(--ink);width:100%}
@@ -39,7 +39,7 @@ header{background:var(--rouge);color:#fff;padding:14px 16px 0;border-bottom:5px 
 <header>
   <div class="haut">
     <div class="logo">
-      <div><h1><img src="logo-blanc.svg" alt="Pizz Maker"></h1><small>Commande · borne · site · comptoir</small></div>
+      <div><h1><img src="logo.svg" alt="Pizz Maker, pizza &amp; more"></h1></div>
     </div>
   </div>
   <nav class="onglets" role="tablist">
@@ -79,7 +79,7 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 120px}
   </section>
 
   <section id="e-site" class="cache">
-    <div class="titre-ecran"><h2>Commandez, on prépare</h2><p>Choisissez vos produits puis l'heure où vous passez les récupérer.</p></div>
+    <div class="accroche"><img src="photos/accueil.jpg" alt=""><div><h2>Commandez, on prépare</h2><p>Choisissez vos produits puis l'heure où vous passez les récupérer.</p></div></div>
     <div class="bande"><img src="photos/a1.jpg" alt="" loading="lazy"><img src="photos/a2.jpg" alt="" loading="lazy"><img src="photos/a3.jpg" alt="" loading="lazy"><img src="photos/a4.jpg" alt="" loading="lazy"><img src="photos/a5.jpg" alt="" loading="lazy"></div>
     <div id="s-suivi"></div>
     <div class="choix" id="s-resto"></div>
@@ -93,7 +93,7 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 120px}
   .cmd{background:var(--carte);border-radius:18px;padding:14px;margin-bottom:12px;border-left:6px solid var(--ligne)}
   .cmd.nouv{border-left-color:var(--rouge)}.cmd.prep{border-left-color:var(--jaune)}.cmd.prete{border-left-color:var(--vert)}
   .cmd .tete{display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .cmd .num{font-family:"Archivo Black",sans-serif;font-size:26px}
+  .cmd .num{font-family:Cardo,Baskerville,Georgia,serif;font-size:26px}
   .badge{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--creme);color:var(--ink)}
   .badge.site{background:#1f5fbf;color:#fff}.badge.borne{background:var(--ink);color:var(--creme)}
   .cmd ul{margin:8px 0;padding-left:18px}.cmd li{margin:2px 0}
@@ -130,12 +130,62 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 120px}
 .choix button.on{border-color:var(--rouge);background:#ffe4dd;color:#7a1015}
 .lab{font-weight:700;margin-top:6px}
 .ligne-p{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--ligne)}
-.gros{font-family:"Archivo Black",sans-serif;font-size:clamp(64px,18vw,120px);color:var(--rouge);text-align:center;line-height:1}
+.gros{font-family:Cardo,Baskerville,Georgia,serif;font-size:clamp(64px,18vw,120px);color:var(--rouge);text-align:center;line-height:1}
 .qte{display:flex;align-items:center;gap:10px}.qte button{background:var(--carte);color:var(--ink);border:2px solid var(--ligne);width:44px;padding:0}
 </style>
 <div class="panier cache" id="panier"><div class="in"><span><span id="p-nb"></span> · <b id="p-tot"></b></span><button type="button" class="p" id="p-voir">Voir ma commande</button></div></div>
 <div id="voile"></div>
 
+<style>
+/* Habillage ardoise et laiton */
+body{background:var(--creme);background-image:radial-gradient(120% 60% at 50% 0,#2b2a29 0,#1c1d20 60%);background-repeat:no-repeat}
+header{background:linear-gradient(175deg,#2a2c30,#17181b 55%,#202125);border-bottom:1px solid var(--or);padding:10px 10px 0}
+.haut{justify-content:center;border:1px solid rgba(216,178,108,.55);padding:20px 16px 16px}
+.logo h1 img{height:clamp(104px,15vw,150px);margin:0;filter:drop-shadow(0 0 14px rgba(255,190,90,.38))}
+.onglets{margin-top:6px;gap:0}
+.onglets button{color:var(--doux);border-radius:0;font-weight:600;font-size:14px;padding:12px 16px;border-bottom:2px solid transparent}
+@media(min-width:560px){.onglets{justify-content:center}}
+@media(max-width:559px){.onglets button{flex:1 1 auto!important;font-size:12.5px;padding:12px 5px}}
+.onglets button.on{background:none;color:var(--orclair);border-bottom-color:var(--or)}
+.onglets .nb{color:#17181b}
+.note-demo{font-size:12px}
+h2,h3{letter-spacing:.01em}
+.titre-ecran{margin:22px 0 16px}
+.cats{gap:8px;padding-bottom:18px}
+.cats button,.choix button,.s2,.qte button{background:transparent;color:var(--ink);border:1px solid #55504a;border-radius:6px;font-weight:600}
+.cats button.on,.choix button.on{background:var(--or);border-color:var(--or);color:#1a1712}
+.choix button.on span{color:#4a3c20!important}
+button{border-radius:6px}
+.grille{gap:16px;grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+@media(min-width:700px){.grille{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.prod .ill{height:170px!important}}
+.prod{border:1px solid var(--ligne);border-radius:10px;box-shadow:none;padding:0 0 14px;overflow:hidden;gap:5px;transition:border-color .2s}
+.prod:hover{border-color:var(--or)}
+.prod .ill{height:134px;border-radius:0;margin-bottom:7px;width:100%}
+.prod>b,.prod>span,.prod>em{padding:0 13px}
+.prod>b{font-family:Cardo,Baskerville,Georgia,serif;font-size:20px}
+.prod>span{line-height:1.45}
+.prod>em{margin-top:auto;padding-top:5px;color:var(--orclair);font-weight:600}
+.accroche{position:relative;overflow:hidden;border-radius:10px;min-height:280px;display:flex;align-items:flex-end;margin:16px 0}
+.accroche img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.accroche::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(15,15,17,.94) 5%,rgba(15,15,17,.35) 60%,rgba(15,15,17,.15))}
+.accroche div{position:relative;z-index:1;padding:22px}
+.accroche h2{font-size:clamp(32px,7vw,54px);color:#fff}.accroche p{margin:8px 0 0;color:#e9dfcc;max-width:46ch}
+.bande img{border-radius:8px}
+.panier{background:#131416;color:var(--ink);border-top:1px solid var(--or)}
+.p,.panier .p{background:var(--or);color:#1a1712;font-weight:700}.p:hover{background:var(--orclair)}
+.ok{background:var(--ok);color:#fff}
+.feuille{background:#222327;border-top:1px solid var(--or)}
+.feuille .ill{border-radius:8px!important}
+@media(min-width:700px){.feuille{border:1px solid var(--or);border-radius:10px}}
+.voile{background:rgba(8,8,9,.72)}
+.feuille h3{font-size:30px}
+.cmd{border:1px solid var(--ligne);border-left-width:4px;border-radius:8px}
+.cmd.nouv{border-left-color:var(--or)}.cmd.prep{border-left-color:#d9793d}.cmd.prete{border-left-color:var(--ok)}
+.badge{background:#37383d;color:var(--ink);border-radius:4px}.badge.site{background:#38506b;color:#fff}.badge.borne{background:#e9dfcc;color:#1a1712}
+.heure{background:#3a3222;color:#f3dfb4;border-radius:6px}
+input,select{border-radius:6px;background:#1a1b1e;border-color:#55504a}
+.gros{color:var(--orclair)}
+</style>
 <script>
 {
 const CARTE = [{"cat": "Pizzas", "items": [{"id": "p1", "nom": "Margherita", "desc": "Sauce tomate · Préparation fromagère", "tailles": [["Small", 450], ["Family", 800], ["Mega", 1000]], "ill": "pizza"}, {"id": "p2", "nom": "Vegetarian", "desc": "Sauce tomate · Préparation fromagère, champignon frais, poivron, maïs", "tailles": [["Small", 600], ["Family", 1100], ["Mega", 1300]], "ill": "pizza"}, {"id": "p3", "nom": "Oceana", "desc": "Sauce tomate · Préparation fromagère, thon", "tailles": [["Small", 650], ["Family", 1100], ["Mega", 1600]], "ill": "pizza"}, {"id": "p4", "nom": "Chicken", "desc": "Sauce tomate · Préparation fromagère, poulet mariné", "tailles": [["Small", 750], ["Family", 1400], ["Mega", 2000]], "ill": "pizza"}, {"id": "p5", "nom": "Dindashy", "desc": "Sauce tomate · Préparation fromagère, dinde hachée", "tailles": [["Small", 800], ["Family", 1500], ["Mega", 2200]], "ill": "pizza"}, {"id": "p6", "nom": "Duo", "desc": "Sauce tomate · Préparation fromagère, poulet mariné, dinde hachée épicée", "tailles": [["Small", 800], ["Family", 1500], ["Mega", 2200]], "ill": "pizza"}, {"id": "p7", "nom": "Cheesy", "desc": "Sauce tomate · Préparation fromagère, camembert, cheddar (ou gouda)", "tailles": [["Small", 850], ["Family", 1600], ["Mega", 2400]], "ill": "pizza"}, {"id": "p8", "nom": "Chavrova", "desc": "Sauce tomate · Préparation fromagère, poulet mariné, camembert", "tailles": [["Small", 850], ["Family", 1600], ["Mega", 2400]], "ill": "pizza"}, {"id": "p9", "nom": "Smoky", "desc": "Sauce tomate · Préparation fromagère, poulet fumé, champignon", "tailles": [["Small", 850], ["Family", 1600], ["Mega", 2400]], "ill": "pizza"}, {"id": "p10", "nom": "Viandy", "desc": "Sauce tomate · Préparation fromagère, viande hachée", "tailles": [["Small", 900], ["Family", 1700], ["Mega", 2600]], "ill": "pizza"}, {"id": "p11", "nom": "Mexicana", "desc": "Sauce tomate · Préparation fromagère, poulet mariné, piment, champignon frais, maïs", "tailles": [["Small", 900], ["Family", 1700], ["Mega", 2600]], "ill": "pizza"}, {"id": "p12", "nom": "L'escale", "desc": "Sauce tomate · Préparation fromagère, dinde hachée, poulet mariné, champignon frais, camembert", "tailles": [["Small", 950], ["Family", 1800], ["Mega", 2800]], "ill": "pizza"}, {"id": "p13", "nom": "4 Saisons", "desc": "Sauce tomate · Chicken, Cheesy, Dindashy, Oceana", "tailles": [["Small", 950], ["Family", 1800], ["Mega", 2800]], "ill": "pizza"}, {"id": "p14", "nom": "All in One", "desc": "Sauce tomate · Préparation fromagère, poulet mariné, dinde hachée, thon, champignon frais", "tailles": [["Small", 1000], ["Family", 1900], ["Mega", 2900]], "ill": "pizza"}, {"id": "p15", "nom": "All Wenny", "desc": "Sauce tomate · Préparation fromagère, cheddar (ou gouda), poulet fumé, dinde et poulet marinés, maïs, champignon frais", "tailles": [["Small", 1100], ["Family", 2000], ["Mega", 3000]], "ill": "pizza"}]}, {"cat": "Sandwiches", "items": [{"id": "s1", "nom": "Mariny", "desc": "Poulet mariné", "tailles": [["L", 650], ["XL", 750], ["Mixte", 800]], "ill": "sandwich"}, {"id": "s2", "nom": "Tartino", "desc": "Poulet mariné", "tailles": [["L", 700], ["XL", 800], ["Mixte", 850]], "ill": "sandwich"}, {"id": "s3", "nom": "Naan", "desc": "Poulet mariné", "tailles": [["L", 850], ["XL", 950], ["Mixte", 1000]], "ill": "sandwich"}, {"id": "s4", "nom": "Bazooka", "desc": "Poulet mariné", "tailles": [["L", 1100], ["XL", 1300], ["Mixte", 1200]], "ill": "sandwich"}]}, {"cat": "Tacos", "items": [{"id": "t1", "nom": "Tacos Classic", "desc": "Poulet mariné", "tailles": [["L", 750], ["XL", 850], ["XXL", 1100], ["Mixte", 900]], "ill": "tacos"}, {"id": "t2", "nom": "Tacos Tartino", "desc": "Poulet mariné", "tailles": [["L", 800], ["XL", 900], ["XXL", 1200], ["Mixte", 950]], "ill": "tacos"}, {"id": "t3", "nom": "Tacos Gratiné", "desc": "Poulet mariné", "tailles": [["L", 900], ["XL", 1000], ["XXL", 1300], ["Mixte", 1000]], "ill": "tacos"}]}, {"cat": "Burgers", "seul": "escale", "items": [{"id": "b1", "nom": "Chicky", "desc": "Steak de poulet, fromage carré, sauce", "tailles": [["Home bread", 550]], "ill": "burger"}, {"id": "b2", "nom": "Dandy", "desc": "Steak de dinde, fromage carré, sauce", "tailles": [["Home bread", 600]], "ill": "burger"}, {"id": "b3", "nom": "Buffalo", "desc": "Steak de veau, fromage carré, sauce", "tailles": [["Home bread", 700]], "ill": "burger"}, {"id": "b4", "nom": "Dabel", "desc": "Steak de veau, steak de dinde ou de poulet, double fromage carré, sauce", "tailles": [["Home bread", 800]], "ill": "burger"}, {"id": "b5", "nom": "Biggy", "desc": "Steak de veau, de dinde et de poulet, triple fromage carré, sauce", "tailles": [["Home bread", 1000]], "ill": "burger"}, {"id": "b6", "nom": "Golden", "desc": "Steaks de veau, dinde et poulet, poulet fumé, gouda ou mozzarella, triple fromage carré, sauce", "tailles": [["Home bread", 1100]], "ill": "burger"}]}, {"cat": "Boissons", "items": [{"id": "d1", "nom": "Hibiscus", "desc": "Boisson maison", "tailles": [["Gobelet", 100], ["500 ml", 250]], "ill": "boisson"}, {"id": "d2", "nom": "Mojito", "desc": "Boisson maison", "tailles": [["Gobelet", 100], ["500 ml", 250]], "ill": "boisson"}, {"id": "d3", "nom": "Takerwait", "desc": "Boisson maison", "tailles": [["Gobelet", 100], ["500 ml", 250]], "ill": "boisson"}]}];
@@ -143,13 +193,13 @@ const CARTE = [{"cat": "Pizzas", "items": [{"id": "p1", "nom": "Margherita", "de
 const SUPP = {"pizza": [["Légumes", [100, 200, 300]], ["Fondant", [100, 200, 300]], ["Champignons", [200, 350, 550]], ["Viandes", [250, 450, 600]], ["Camembert", [200, 350, 500]], ["Mozzarella", [300, 500, 800]], ["Cheddar / Gouda", [400, 700, 900]]], "burger": [["Fromage carré", 50], ["Œuf", 50], ["Gouda / Mozzarella", 100], ["Camembert", 100], ["Poulet fumé", 100], ["Champignons", 150], ["Steak de poulet", 200], ["Steak de dinde", 250], ["Steak de veau", 300]], "tacos": [], "sandwich": [], "boisson": []};
 const PREP = {"pizza": 10, "burger": 5, "tacos": 5, "sandwich": 5, "boisson": 0};
 const RESTOS = { maker: { nom: "Pizz Maker", adr: "Rue du 5 Juillet", ouvre: 10, ferme: 24 }, escale: { nom: "L'Escale in Town", adr: "Rue El Arbi Ben M'hidi", ouvre: 17, ferme: 24 } };
-const FOND = { pizza: "#ffe1c2", tacos: "#ffeaa8", burger: "#ffd9cc", boisson: "#ffd6e0", sandwich: "#f3e6c9" };
+const FOND = { pizza: "#1f2023", tacos: "#1f2023", burger: "#1f2023", boisson: "#1f2023", sandwich: "#1f2023" };
 const ILL = {
-  sandwich: '<svg width="110" height="70" viewBox="0 0 110 70"><rect x="6" y="14" width="98" height="20" rx="10" fill="#e6a144"/><rect x="8" y="32" width="94" height="7" fill="#69a83f"/><rect x="8" y="38" width="94" height="8" fill="#c9472f"/><rect x="8" y="45" width="94" height="8" fill="#f3c21b"/><rect x="6" y="52" width="98" height="12" rx="6" fill="#d99a3a"/></svg>',
-  pizza: '<svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="44" fill="#e9a23b"/><circle cx="48" cy="48" r="37" fill="#f6d98f"/><circle cx="48" cy="48" r="33" fill="#e8553a" opacity=".55"/><g fill="#a32020"><circle cx="34" cy="36" r="7"/><circle cx="60" cy="32" r="6"/><circle cx="62" cy="60" r="7"/><circle cx="35" cy="62" r="6"/></g><g fill="#fff8e6"><circle cx="48" cy="46" r="5"/><circle cx="46" cy="24" r="3"/><circle cx="72" cy="46" r="3"/></g><path d="M48 4v88M4 48h88" stroke="#d18b2b" stroke-width="2"/></svg>',
-  tacos: '<svg width="110" height="80" viewBox="0 0 110 80"><path d="M10 64 Q55 4 100 64 Z" fill="#f1c36b"/><path d="M20 60 Q55 16 90 60" fill="none" stroke="#5c8c3a" stroke-width="8"/><path d="M26 60 Q55 24 84 60" fill="none" stroke="#c9472f" stroke-width="7"/><path d="M10 64 Q55 4 100 64" fill="none" stroke="#d99a3a" stroke-width="4"/><rect x="8" y="62" width="94" height="8" rx="4" fill="#d99a3a"/></svg>',
-  burger: '<svg width="100" height="86" viewBox="0 0 100 86"><path d="M10 38 Q50 -6 90 38 Z" fill="#e6a144"/><g fill="#fff3cf"><ellipse cx="34" cy="22" rx="3" ry="1.6"/><ellipse cx="52" cy="16" rx="3" ry="1.6"/><ellipse cx="66" cy="26" rx="3" ry="1.6"/></g><rect x="8" y="38" width="84" height="7" rx="3" fill="#69a83f"/><rect x="10" y="45" width="80" height="6" fill="#f3c21b"/><rect x="8" y="51" width="84" height="12" rx="6" fill="#6b3a24"/><path d="M10 63 h80 v6 q0 10 -10 10 h-60 q-10 0 -10 -10z" fill="#e6a144"/></svg>',
-  boisson: '<svg width="70" height="96" viewBox="0 0 70 96"><path d="M14 20 h42 l-5 70 h-32z" fill="#a32020"/><path d="M17 42 h36 l-2 24 h-32z" fill="#fff" opacity=".9"/><rect x="12" y="14" width="46" height="8" rx="3" fill="#7f1717"/><path d="M40 14 L48 0" stroke="#2a1210" stroke-width="4"/></svg>' };
+  sandwich: '<svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#d8b26c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 34c0-10 10-16 22-16h32c12 0 22 6 22 16zM10 56h76c0 6-5 10-11 10H21c-6 0-11-4-11-10z"/><path d="M10 42c6 6 10-4 16 0s10 6 16 0 10-4 16 0 10 6 16 0 8-2 12 0M30 26l6 4M46 24l6 4M62 26l6 4"/></svg>',
+  pizza: '<svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#d8b26c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="48" cy="40" r="34"/><circle cx="48" cy="40" r="27"/><path d="M48 13v54M25 26l46 28M25 54l46-28"/></svg>',
+  tacos: '<svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#d8b26c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 62C12 34 28 16 48 16s36 18 36 46z"/><path d="M24 62c0-20 10-33 24-33s24 13 24 33"/><path d="M19 34c-5-4-3-11 3-11 0-7 9-10 13-5 3-7 13-8 17-2 5-5 14-2 14 5 7-1 10 7 6 12"/></svg>',
+  burger: '<svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#d8b26c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 32C16 16 32 10 48 10s32 6 34 22zM14 58h68c0 7-5 12-12 12H26c-7 0-12-5-12-12z"/><path d="M12 40c6 6 12-4 18 0s12 5 18 0 12-5 18 0 12 4 18 0M16 50h64M36 20l3 2M50 17l3 2M62 22l3 2"/></svg>',
+  boisson: '<svg width="96" height="80" viewBox="0 0 96 80" fill="none" stroke="#d8b26c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 22h36l-5 48H35z"/><path d="M27 22h42M32 38h32M52 22l6-16h8"/></svg>' };
 /* Photos, GIF et vidéos choisis par le gérant dans son appli (Carte et photos). Sans réseau : les photos du dossier. Sans rien : le dessin. */
 let MEDIAS = Object.fromEntries(Array.from({ length: 15 }, (_, k) => ["p" + (k + 1), { p: `photos/p${k + 1}.jpg`, v: null }]));
 const aMedia = (id) => !!(MEDIAS[id] && (MEDIAS[id].p || MEDIAS[id].v));
