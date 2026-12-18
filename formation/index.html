@@ -285,7 +285,7 @@ async function maFiche() {
       <div style="text-align:right"><div class="s">Prime ${F.en_cours ? "si le mois finissait aujourd'hui" : "du mois"}</div><b style="font-size:22px">${F.bloque ? "0" : Number(F.prime).toLocaleString("fr-FR")} DA</b><div class="s">sur ${Number(F.prime_max).toLocaleString("fr-FR")} DA</div></div></div>
       ${F.bloque ? `<div class="err">Deux absences non justifiées ce mois : pas de prime.</div>` : ""}
       ${jauge("Mes ventes", F.ventes, `${F.ventes.pct} % de mon objectif${F.en_cours ? " à ce jour" : ""}`)}
-      ${jauge("Objectif de la boutique", F.boutique_obj, `L'équipe est à ${F.boutique_obj.pct} %`)}
+      ${jauge("Objectif Selena (2 boutiques)", F.boutique_obj, `L'équipe est à ${F.boutique_obj.pct} %`)}
       ${jauge("Sérieux", F.serieux, `${F.serieux.jours} jours pointés · ${F.serieux.retards} retard${F.serieux.retards > 1 ? "s" : ""}${F.serieux.absences ? ` · ${F.serieux.absences} absence${F.serieux.absences > 1 ? "s" : ""} non justifiée${F.serieux.absences > 1 ? "s" : ""}` : ""}`)}
       ${jauge("Tâches", F.taches, `${F.taches.photos_matin} photo${F.taches.photos_matin > 1 ? "s" : ""} du matin · ${F.taches.mannequins} mannequin${F.taches.mannequins > 1 ? "s" : ""} validé${F.taches.mannequins > 1 ? "s" : ""}`)}
       ${jauge("Formation", F.formation, `${F.formation.validees} quiz validés sur ${F.formation.fiches}`)}</div>

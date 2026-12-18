@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-1845";
+  const ici = "12-18-2045";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2774,7 +2774,7 @@ function htmlSuiviRH(RH) {
     ${F.map((x) => `<div data-action="rhfiche" data-id="${x.eleve}" style="cursor:pointer;margin:12px 0;padding-bottom:10px;border-bottom:1px solid var(--line)">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(x.nom)}${x.recrue ? ' <span class="s">· recrue</span>' : ""}</b><span><b style="font-size:18px">${Math.round(x.total)}</b><span class="s">/100 · </span><b class="${x.bloque ? "rouge" : ""}">${da(x.prime)}</b></span></div>
       <div class="s">${esc(BQ[x.boutique] || x.boutique || "")}</div>
-      ${jaugeRH("Ventes", x.ventes)}${jaugeRH("Boutique", x.boutique_obj)}${jaugeRH("Sérieux", x.serieux)}${jaugeRH("Tâches", x.taches)}${jaugeRH("Formation", x.formation)}</div>`).join("") || `<p class="s">Aucune vendeuse.</p>`}
+      ${jaugeRH("Ventes", x.ventes)}${jaugeRH("Selena", x.boutique_obj)}${jaugeRH("Sérieux", x.serieux)}${jaugeRH("Tâches", x.taches)}${jaugeRH("Formation", x.formation)}</div>`).join("") || `<p class="s">Aucune vendeuse.</p>`}
     <div class="duo"><button type="button" data-action="rhparams">Prime et objectifs</button></div></div>`;
 }
 async function chargerPhotosRH(el, tout) {
@@ -2810,7 +2810,7 @@ Object.assign(ACTIONS, {
     const auto = (b) => { const x = F.find((y) => y.boutique === b); return x ? x.boutique_obj.objectif_mois : null; };
     fenetre("Prime et objectifs", `<label>Prime maximum par vendeuse (DA)</label><input id="m-pm" inputmode="numeric" value="${esc(P.prime_max || 10000)}">
       ${[["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([k, n]) => `<label>Objectif du mois · ${n} (DA)</label><input id="m-o-${k}" inputmode="numeric" value="${esc(O[k] || "")}" placeholder="auto : ${esc(auto(k) ? Number(auto(k)).toLocaleString("fr-FR") : "moyenne des 3 derniers mois + 10 %")}">`).join("")}
-      <p class="s">Laissez vide pour l'objectif automatique : la moyenne des 3 derniers mois + 10 %. L'objectif de chaque vendeuse est celui de la boutique divisé par le nombre de vendeuses.</p>`, async () => {
+      <p class="s">L'objectif commun est le total des deux boutiques. Laissez vide pour l'objectif automatique : la moyenne des 3 derniers mois + 10 %. L'objectif de chaque vendeuse est ce total divisé par le nombre de vendeuses.</p>`, async () => {
       const ob = {}; ["rouiba", "lyre"].forEach((k) => { const v = $("#m-o-" + k).value.replace(/\s/g, ""); if (v) ob[k] = Number(v); });
       await app("formation_rh_params", { prime_max: $("#m-pm").value.replace(/\s/g, ""), objectifs: ob }); }); },
   rhfiche: async (b) => { const id = Number(b.dataset.id), x = ((vFormation.RH && vFormation.RH.fiches) || []).find((y) => y.eleve === id); if (!x) return;
@@ -2819,7 +2819,7 @@ Object.assign(ACTIONS, {
     const ligne = (t, v, d) => `<tr><td>${t}<div class="s">${d}</div></td><td class="r"><b>${Math.round(v.points)}</b>/${v.max}</td></tr>`;
     panneau(esc(x.nom) + " · " + esc(moisF(x.mois)), `<div class="carte"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="grand">${Math.round(x.total)}<span class="s">/100</span></div><b style="font-size:20px" class="${x.bloque ? "rouge" : ""}">${da(x.prime)}</b></div>
       <table>${ligne("Ses ventes", x.ventes, `${da(x.ventes.ca)} pour un objectif de ${da(x.ventes.objectif)} à ce jour · ${x.ventes.pct} %`)}
-        ${ligne("Objectif boutique", x.boutique_obj, `${da(x.boutique_obj.ca)} sur ${da(x.boutique_obj.objectif)} à ce jour · ${x.boutique_obj.pct} %`)}
+        ${ligne("Objectif Selena (2 boutiques)", x.boutique_obj, `${da(x.boutique_obj.ca)} sur ${da(x.boutique_obj.objectif)} à ce jour · ${x.boutique_obj.pct} %`)}
         ${ligne("Sérieux", x.serieux, `${x.serieux.jours} jours pointés · ${x.serieux.retards} retard(s) après 8h40 · ${x.serieux.absences} absence(s) non justifiée(s)`)}
         ${ligne("Tâches", x.taches, `${x.taches.photos_matin} photo(s) du matin sur ${x.taches.jours} jours · ${x.taches.mannequins} mannequin(s) validé(s), 2 attendus`)}
         ${ligne("Formation", x.formation, `${x.formation.validees} quiz validés à 80 % sur ${x.formation.fiches}`)}</table>
