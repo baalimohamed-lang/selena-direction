@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-1815";
+  const ici = "12-18-1830";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -3456,66 +3456,103 @@ async function repondreVentes(t) {
   const somme = (bs) => bs.filter((b) => !bq || b.boutique === bq).reduce((a, b) => ({ c: a.c + Number(b.chiffre || 0), v: a.v + Number(b.ventes || 0), ac: a.ac + Number(b.acomptes || 0), tk: a.tk + Number(b.tickets || 0) }), { c: 0, v: 0, ac: 0, tk: 0 });
   const ou = bq ? (bq === "rouiba" ? " à Rouiba" : " à Alger") : "";
   if (qui) { const s = somme(qui.boutiques || []);
-    return { titre: `${qui.nom} · ${nomP}${ou}`, texte: `${qui.nom} a fait ${da(s.c)} ${nomP}${ou} : ${da(s.v)} de ventes en ${s.tk} tickets et ${da(s.ac)} d'acomptes.` }; }
+    return { titre: `${qui.nom} · ${nomP}${ou}`, chiffre: da(s.c), texte: `${qui.nom} a fait ${da(s.c)} ${nomP}${ou} : ${da(s.v)} de ventes en ${s.tk} tickets et ${da(s.ac)} d'acomptes.` }; }
   const s = somme(L.flatMap((v) => v.boutiques || []));
   const cl = L.map((v) => [v.nom, somme(v.boutiques || []).c]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
-  return { titre: `Ventes · ${nomP}${ou}`, texte: `${bq ? (bq === "rouiba" ? "Rouiba" : "Alger") : "Les deux boutiques"} : ${da(s.c)} ${nomP}, dont ${da(s.ac)} d'acomptes, en ${s.tk} tickets.`,
+  return { titre: `Ventes · ${nomP}${ou}`, chiffre: da(s.c), texte: `${bq ? (bq === "rouiba" ? "Rouiba" : "Alger") : "Les deux boutiques"} : ${da(s.c)} ${nomP}, dont ${da(s.ac)} d'acomptes, en ${s.tk} tickets.`,
     detail: cl.map(([n, c], i) => `${i + 1}. ${n} : ${da(c)}`).join("<br>") };
 }
+/* Parler à l'appli : on touche le bouton, on parle, ça s'arrête tout seul au silence.
+   La voix est transformée en texte par le serveur (fonction « voix »), puis l'appli ouvre directement
+   la bonne chose : la dépense toute remplie (il reste à toucher Enregistrer), le chiffre demandé, ou la page. */
+const URL_VOIX = URL_BASE + "/functions/v1/voix";
 function voixDepense() {
-  const Reco = window.SpeechRecognition || window.webkitSpeechRecognition, enLigne = navigator.onLine;
-  $("#modal").innerHTML = `<div class="modal"><div class="boite"><div class="pas-tete"><span></span><h2>Parler à l'appli</h2><button type="button" class="rond" id="vx-x">×</button></div>
-    ${Reco && enLigne ? `<button type="button" class="micro" id="vx-mic">🎤 Touchez et parlez</button>` : `<p class="s" style="text-align:center">Touchez la case, puis le micro 🎤 du clavier.</p>`}
-    <textarea id="vx-t" rows="3" style="width:100%;font-size:20px;font-weight:600;border-radius:12px;border:2px solid var(--cu);padding:12px" placeholder="Ex. j'ai payé 2 500 de ma poche pour le restaurant · montre-moi le bilan · Chaïma a vendu combien le mois passé"></textarea>
-    <div id="vx-r"></div>
-    <div class="duo"><button type="button" class="p" id="vx-ok">Valider</button></div>
-    ${!JETON ? `<p class="s">Pas connecté : seules les dépenses marchent ici ; elles partiront quand vous ouvrirez l'appli avec votre code.</p>` : ""}</div></div>`;
-  const fermerV = () => { $("#modal").innerHTML = ""; }; $("#vx-x").onclick = fermerV;
-  const T = $("#vx-t"), Z = $("#vx-r"); let fait = "", minuterie = null;
-  const montrerR = (h) => { Z.innerHTML = `<div class="carte" style="margin-top:10px">${h}</div>`; };
-  const executer = async () => {
-    const ph = T.value.trim(); if (!ph || ph === fait) return; fait = ph; clearTimeout(minuterie);
-    const t = ph.toLowerCase(), mt = lireMontant(t);
-    const estDep = mt > 0 && /pay[ée]|d[ée]pens|achet|donn[ée]|r[ée]gl[ée]|pour |de ma poche|coffre|dinars|\bda\b/.test(t) && !/combien|vendu/.test(t);
-    try {
-      if (estDep) {
-        const R = comprendre(ph);
-        const donnees = { montant: R.montant, libelle: ph.slice(0, 120), categorie: R.categorie, portee: R.portee, paye_via: R.via, date: R.date, photo: null, fournisseur_id: "" };
-        const ligne = `<b style="font-size:20px">${da(R.montant)}</b> · ${esc(R.categorie)} · ${R.portee === "perso" ? "maison" : esc(nb(R.portee) || "Selena")} · ${R.via === "coffre" ? "payé avec le coffre" : "de ma poche"}${R.date !== aujourdhui() ? " · hier" : ""}`;
-        if (JETON && navigator.onLine) {
-          const r = await app("tresor_ecrire", { quoi: "depense", donnees });
-          montrerR(`<div class="tag" style="color:var(--vert,#2f6b4a)">Dépense enregistrée ✓</div>${ligne}<div class="duo"><button type="button" id="vx-ann">Annuler cette dépense</button><button type="button" class="p" id="vx-enc">Autre commande</button></div>`);
-          parler(`Dépense de ${R.montant} dinars enregistrée, ${R.categorie}.`);
-          $("#vx-ann").onclick = async () => { try { await app("tresor_ecrire", { quoi: "annuler", donnees: { table: "depense", id: r && r.id, motif: "annulée à la voix" } }); montrerR(`<div class="tag">Dépense annulée.</div>`); parler("Annulée."); } catch (e) { montrerR(`<div class="err">${esc(e.message)}</div>`); } };
-        } else {
-          const L = attente(); L.push(donnees); garderAttente(L);
-          montrerR(`<div class="tag">Dépense gardée sur le téléphone</div>${ligne}<p class="s">Elle partira ${JETON ? "dès que la connexion revient" : "quand vous ouvrirez l'appli avec votre code"}.</p><div class="duo"><button type="button" class="p" id="vx-enc">Autre commande</button></div>`);
-          parler("Dépense notée, elle partira avec la connexion.");
-        }
-      } else if (!JETON) { montrerR(`<p>Entrez d'abord votre code pour cette commande.</p>`); return; }
-      else if (/combien|vendu|chiffre|fait |a fait|ventes? de|total/.test(t)) {
-        if (!navigator.onLine) { montrerR(`<p>Pas d'internet : je ne peux pas répondre à cette question maintenant.</p>`); return; }
-        montrerR(`<p class="s">Je regarde…</p>`); const A = await repondreVentes(t);
-        montrerR(`<div class="tag">${esc(A.titre)}</div><p style="font-size:18px;margin:6px 0">${esc(A.texte)}</p>${A.detail ? `<div class="s">${A.detail}</div>` : ""}<div class="duo"><button type="button" class="p" id="vx-enc">Autre question</button></div>`);
-        parler(A.texte);
-      } else {
-        const g = ALLER.find(([re]) => re.test(t));
-        if (g) { fermerV(); g[1](); parler(g[2]); return; }
-        montrerR(`<p>Je n'ai pas compris.</p><p class="s">Essayez : « j'ai payé 2 500 de ma poche pour le restaurant », « montre-moi le bilan », « Chaïma a vendu combien le mois passé », « combien Rouiba aujourd'hui », « ouvre le coffre ».</p>`); parler("Je n'ai pas compris.");
-      }
-    } catch (e) { montrerR(`<div class="err">${esc(e.message)}</div>`); }
-    const enc = $("#vx-enc"); if (enc) enc.onclick = () => { T.value = ""; fait = ""; Z.innerHTML = ""; if ($("#vx-mic")) $("#vx-mic").click(); else T.focus(); };
+  $("#modal").innerHTML = `<div class="modal"><div class="boite pas-a-pas" style="text-align:center"><div class="pas-tete"><span></span><h2>Parler à l'appli</h2><button type="button" class="rond" id="vx-x">×</button></div>
+    <div id="vx-z"></div></div></div>`;
+  let rec = null, flux = null, ctx = null, fini = false;
+  const couper = () => { fini = true; try { rec && rec.state !== "inactive" && rec.stop(); } catch (_) {} try { flux && flux.getTracks().forEach((t) => t.stop()); } catch (_) {} try { ctx && ctx.close(); } catch (_) {} };
+  $("#vx-x").onclick = () => { couper(); $("#modal").innerHTML = ""; };
+  const Z = () => $("#vx-z");
+  const ecrire = (msg) => { Z().innerHTML = `${msg ? `<p>${msg}</p>` : ""}<textarea id="vx-t" rows="3" style="width:100%;font-size:19px;border-radius:12px;border:2px solid var(--cu);padding:12px" placeholder="Ex. j'ai payé 2 500 de ma poche pour le restaurant"></textarea>
+    <button type="button" class="p fermer-bas" id="vx-ok">Valider</button>`; $("#vx-t").focus(); $("#vx-ok").onclick = () => traiterTexte($("#vx-t").value); };
+  const ecoute = async () => {
+    Z().innerHTML = `<button type="button" class="micro ecoute" id="vx-stop" style="min-height:150px;border-radius:50%;width:150px;margin:20px auto;font-size:44px">🎤</button>
+      <div class="barre" style="max-width:240px;margin:0 auto"><i id="vx-niv" style="width:0;transition:width .08s"></i></div>
+      <p style="font-size:18px;margin-top:14px"><b>J'écoute…</b></p><p class="s">Parlez, ça s'arrête tout seul quand vous vous taisez.<br>Ou touchez le micro quand vous avez fini.</p>
+      <p><a href="#" id="vx-ecr">Écrire à la place</a></p>`;
+    $("#vx-ecr").onclick = (e) => { e.preventDefault(); couper(); ecrire(); };
+    try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return ecrire("Le micro n'est pas autorisé pour l'appli (Réglages de l'iPhone)."); }
+    const mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+    const morceaux = []; rec = new MediaRecorder(flux, mime ? { mimeType: mime } : undefined);
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) morceaux.push(e.data); };
+    rec.onstop = async () => { try { flux.getTracks().forEach((t) => t.stop()); } catch (_) {} try { ctx && ctx.close(); } catch (_) {}
+      if (!$("#vx-z")) return; const blob = new Blob(morceaux, { type: rec.mimeType || mime || "audio/mp4" });
+      if (blob.size < 1500) return ecrire("Je n'ai rien entendu. Réessayez ou écrivez.");
+      Z().innerHTML = `<div style="font-size:44px;margin:30px 0 10px">✨</div><p style="font-size:18px"><b>Je réfléchis…</b></p>`;
+      try {
+        const b64 = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
+        const r = await fetch(URL_VOIX, { method: "POST", headers: { "Content-Type": "application/json", apikey: CLE, Authorization: "Bearer " + CLE }, body: JSON.stringify({ j: JETON, audio: b64, mime: blob.type }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return ecrire(esc(d.erreur || "Pas de réponse du serveur."));
+        if (!d.texte) return ecrire("Je n'ai rien compris. Réessayez ou écrivez.");
+        traiterTexte(d.texte);
+      } catch (e) { ecrire(navigator.onLine ? "Erreur : " + esc(e.message) : "Pas d'internet : écrivez la commande, elle sera gardée."); }
+    };
+    rec.start();
+    // Arrêt tout seul : 1,4 s de silence après avoir parlé, ou 25 s au plus.
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(flux).connect(an);
+      const buf = new Uint8Array(an.fftSize); let parle = false, calme = 0, t0 = Date.now(), der = Date.now();
+      const boucle = () => { if (fini || !rec || rec.state === "inactive") return; an.getByteTimeDomainData(buf);
+        let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); const niv = Math.min(100, m * 1.6), maint = Date.now();
+        const el = $("#vx-niv"); if (el) el.style.width = niv + "%";
+        if (niv > 14) { parle = true; calme = 0; } else calme += maint - der; der = maint;
+        if ((parle && calme > 1400) || maint - t0 > 25000) { rec.stop(); return; }
+        requestAnimationFrame(boucle); };
+      requestAnimationFrame(boucle); } catch (_) {}
+    $("#vx-stop").onclick = () => { if (rec && rec.state !== "inactive") rec.stop(); };
   };
-  // Dictée du clavier : on voit les mots s'écrire ; la commande part 2 s après le dernier mot.
-  T.addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(executer, 2000); });
-  $("#vx-ok").onclick = executer;
-  if ($("#vx-mic")) $("#vx-mic").onclick = () => { const r = new Reco(); r.lang = "fr-FR"; r.interimResults = true; r.continuous = false;
-    const b = $("#vx-mic"); b.classList.add("ecoute"); b.textContent = "J'écoute… parlez"; T.value = ""; fait = "";
-    r.onresult = (e) => { T.value = [...e.results].map((x) => x[0].transcript).join(" "); };
-    r.onend = () => { b.classList.remove("ecoute"); b.textContent = "🎤 Touchez et parlez"; executer(); };
-    r.onerror = () => { b.classList.remove("ecoute"); b.textContent = "🎤 Touchez et parlez"; T.focus(); };
-    try { r.start(); } catch (_) { r.onerror(); } };
-  else setTimeout(() => T.focus(), 150);
+  ecoute();
+}
+/* Ce que dit Jack → l'action. */
+async function traiterTexte(ph) {
+  ph = String(ph || "").trim(); if (!ph) return;
+  const Z = $("#vx-z"); if (!Z) return;
+  const t = ph.toLowerCase(), mt = lireMontant(t), dit = `<p class="s" style="font-style:italic">« ${esc(ph)} »</p>`;
+  const estDep = mt > 0 && !/combien|vendu|chiffre/.test(t);
+  try {
+    if (estDep) {
+      const R = comprendre(ph), cats = R.groupe === "maison" ? CATS_MAISON : CATS_SELENA.filter((c) => c !== "marchandise");
+      Z.innerHTML = `${dit}<div style="text-align:left">
+        <label>Montant (DA)</label><input id="vx-mt" inputmode="numeric" value="${R.montant}" style="font-size:24px;font-weight:700">
+        <label>Pour</label><select id="vx-por">${[["perso", "La maison"], ["selena", "Selena en général"], ["rouiba", "Boutique de Rouiba"], ["lyre", "Boutique d'Alger"], ["atelier", "Atelier"]].map(([k, n]) => `<option value="${k}"${R.portee === k ? " selected" : ""}>${n}</option>`).join("")}</select>
+        <label>Catégorie</label><select id="vx-cat">${cats.map((c) => `<option${c === R.categorie ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
+        <label>Payé avec</label><select id="vx-via"><option value="poche"${R.via === "poche" ? " selected" : ""}>De ma poche</option><option value="coffre"${R.via === "coffre" ? " selected" : ""}>Argent du coffre</option></select>
+        <label>Date</label><input id="vx-date" type="date" value="${R.date}">
+        <label>Note</label><input id="vx-lib" value="${esc(ph.slice(0, 120))}"></div>
+        <div id="vx-err"></div><button type="button" class="p fermer-bas" id="vx-ok" style="font-size:19px">Enregistrer la dépense</button>`;
+      $("#vx-por").onchange = () => { const c2 = $("#vx-por").value === "perso" ? CATS_MAISON : CATS_SELENA.filter((c) => c !== "marchandise"); $("#vx-cat").innerHTML = c2.map((c) => `<option>${esc(c)}</option>`).join(""); };
+      parler(`${R.montant} dinars, ${R.categorie}. Touchez Enregistrer.`);
+      $("#vx-ok").onclick = async () => {
+        const m = nombre($("#vx-mt").value); if (!(m > 0)) return;
+        const donnees = { montant: m, libelle: $("#vx-lib").value.trim() || $("#vx-cat").value, categorie: $("#vx-cat").value, portee: $("#vx-por").value, paye_via: $("#vx-via").value, date: $("#vx-date").value, photo: null, fournisseur_id: "" };
+        $("#vx-ok").disabled = true;
+        try { if (!navigator.onLine) throw new Error("hors ligne"); await app("tresor_ecrire", { quoi: "depense", donnees }); $("#modal").innerHTML = ""; dire(`Dépense de ${da(m)} enregistrée ✓`); parler("Enregistré."); rafraichir(); }
+        catch (e) { if (navigator.onLine && !/fetch|network|hors ligne/i.test(e.message)) { $("#vx-err").innerHTML = `<div class="err">${esc(e.message)}</div>`; $("#vx-ok").disabled = false; return; }
+          const L = attente(); L.push(donnees); garderAttente(L); $("#modal").innerHTML = ""; dire(`Pas d'internet : dépense de ${da(m)} gardée, elle partira au retour de la connexion.`); }
+      };
+      return;
+    }
+    if (/combien|vendu|chiffre|a fait|total/.test(t)) {
+      Z.innerHTML = `${dit}<p class="s">Je regarde…</p>`; const A = await repondreVentes(t);
+      Z.innerHTML = `${dit}<div class="carte" style="text-align:left"><div class="tag">${esc(A.titre)}</div><div class="grand" style="font-size:34px;margin:6px 0">${esc(A.chiffre)}</div><p>${esc(A.texte)}</p>${A.detail ? `<div style="margin-top:8px">${A.detail}</div>` : ""}</div>
+        <button type="button" class="p fermer-bas" id="vx-enc">🎤 Autre question</button>`;
+      $("#vx-enc").onclick = voixDepense; parler(A.texte); return;
+    }
+    const g = ALLER.find(([re]) => re.test(t));
+    if (g) { $("#modal").innerHTML = ""; g[1](); parler(g[2]); return; }
+    Z.innerHTML = `${dit}<p>Je n'ai pas compris.</p><p class="s">Essayez : « j'ai payé 2 500 de ma poche pour le restaurant », « montre-moi le bilan », « Chaïma a vendu combien le mois passé », « combien Rouiba aujourd'hui ».</p>
+      <button type="button" class="p fermer-bas" id="vx-enc">🎤 Réessayer</button>`; $("#vx-enc").onclick = voixDepense; parler("Je n'ai pas compris.");
+  } catch (e) { Z.innerHTML = `${dit}<div class="err">${esc(e.message)}</div>`; }
 }
 async function envoyerAttente() {
   const L = attente(); if (!L.length || !JETON || !MOI || MOI.personne !== "direction") return;
