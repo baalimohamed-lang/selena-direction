@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-1830";
+  const ici = "12-18-1845";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -491,7 +491,8 @@ async function vPro() {
         <div class="duo" style="margin-top:10px;flex-wrap:wrap"><button type="button" class="p" data-action="nppaye" data-i="${i}">Paiement reçu</button>
           <button type="button" data-action="npsusp" data-i="${i}">${c.etat === "suspendu" ? "Réactiver" : "Suspendre"}</button>
           <button type="button" data-action="npdir" data-i="${i}">Code du gérant</button>
-          <button type="button" data-action="npcaisses" data-i="${i}">Caisses</button></div></div>`; }).join("")
+          <button type="button" data-action="npcaisses" data-i="${i}">Caisses</button>
+          <button type="button" data-action="npvoix" data-i="${i}" class="${c.voix ? "p" : ""}">🎤 Parler à l'appli : ${c.voix ? "activée" : "désactivée"}</button></div></div>`; }).join("")
       : `<p class="vide">Aucun client pour l'instant. « Nouveau client » crée son espace, ses codes d'installation et son mois d'essai gratuit.</p>`}`;
 }
 function npCodes(titre, lignes, note) {
@@ -2801,6 +2802,9 @@ const montrerCodeFormation = (nom, r) => {
   $("#m-x").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); };
 };
 Object.assign(ACTIONS, {
+  npvoix: async (b) => { const c = NP[Number(b.dataset.i)]; if (!c) return;
+    if (!confirm(`${c.voix ? "Désactiver" : "Activer"} « Parler à l'appli » pour ${c.commerce} ?`)) return;
+    try { await app("np_voix", { org: c.org, voix: !c.voix }); vPro(); } catch (e) { dire(e); } },
   rhphotos: () => { panneau("Photos à valider", `<div class="carte"><div id="rh-ph2"><p class="s">Chargement…</p></div></div>`); chargerPhotosRH($("#rh-ph2")); },
   rhparams: () => { const P = (vFormation.RH && vFormation.RH.params) || {}, O = P.objectifs || {}, F = (vFormation.RH && vFormation.RH.fiches) || [];
     const auto = (b) => { const x = F.find((y) => y.boutique === b); return x ? x.boutique_obj.objectif_mois : null; };

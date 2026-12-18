@@ -171,6 +171,7 @@ body:has(.cmd-cols) main{max-width:1100px}
 .cp-im em{position:absolute;left:6px;bottom:6px;z-index:1;font-style:normal;font-size:12px;font-weight:600;background:rgba(0,0,0,.7);color:#fff;border-radius:999px;padding:2px 8px}
 .cp-im img,.cp-im video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cp-im.grande{height:230px;margin:10px 0}
+@keyframes pulse{50%{opacity:.7}}
 </style>
 </head>
 <body>
@@ -389,6 +390,7 @@ const ALERTE = {
   rupture: (a) => [`${esc(a.nb)} article(s) bientôt en rupture`, `Ils se vendent et il en reste pour moins de 2 semaines${(a.exemples || []).length ? " : " + a.exemples.map((x) => esc(art(x)) + " (" + esc(qte(x.stock, x.unite)) + ")").join(", ") + (a.nb > 3 ? "…" : "") : "."}`, `<div class="duo"><button type="button" class="btn petit" data-allerbas="1">Voir la liste</button></div>`],
 };
 let ACC_SEC = null;
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#b-voix")) voixPro(); });
 async function vAccueil() {
   const A = ACC = await app("accueil");
   BQ = A.boutiques || [];
@@ -400,7 +402,7 @@ async function vAccueil() {
   const ab = A.abonnement || {}, jours = A.jours || [], mx = Math.max(1, ...jours.map((j) => Number(j.ca) || 0));
   const reste = ab.fin ? Math.round((new Date(ab.fin + "T12:00:00") - new Date()) / 864e5) : null;
   const evo = Number(A.mois_prec_meme) > 0 ? Math.round((Number(A.mois) / Number(A.mois_prec_meme) - 1) * 100) : null;
-  $("#v-accueil").innerHTML = `
+  $("#v-accueil").innerHTML = (A.voix ? `<button type="button" id="b-voix" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border-radius:18px;background:var(--teal);color:#fff;border:0;font-size:18px;font-weight:700;margin:0 0 12px">🎤 Parler à l'appli</button>` : "") + `
     ${ab.echu ? `<div class="bandeau r">Votre abonnement est arrivé à échéance le ${esc(dateFr(ab.fin, { day: "numeric", month: "long" }))}. Pensez à le renouveler pour ne pas bloquer les caisses.</div>`
       : reste != null && reste <= 7 ? `<div class="bandeau">${ab.etat === "essai" ? "Votre essai gratuit" : "Votre abonnement"} se termine ${reste <= 0 ? "aujourd'hui" : "dans " + reste + " jour" + (reste > 1 ? "s" : "")}.</div>` : ""}
     <div id="a-grille"><div class="bq-duo">${BQ.map((b) => { const c = b.caisse || {}; const ouv = ((b.caisses && b.caisses.length) ? b.caisses : [c]).some((k) => k.ouverte);
@@ -729,6 +731,118 @@ function photoProduit(id) {
   if (R) { let sur = false; const quoi = R.dataset.cpr; R.onclick = () => { if (!sur) { sur = true; R.textContent = "Oui, retirer"; dit(quoi === "video" ? "La photo prendra sa place. Touchez encore pour confirmer." : "Le dessin remplacera la photo. Touchez encore pour confirmer."); return; }
     faire(async () => { await envoyerPhoto({ produit: id, retirer: quoi === "video" ? "video" : true }); if (quoi === "video") x.video = null; else x.url = null; }, "Retrait en cours…"); }; }
   $("#cp-fin").onclick = fermer;
+}
+
+/* ------------------------------------------------------------ parler à l'appli (option)
+   On parle, ça s'arrête au silence ; le serveur écrit le texte, l'appli ouvre la dépense remplie,
+   le chiffre demandé ou la page. */
+const MOTS_N = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, cents: 100, mille: 1000 };
+function lireMontant(t) {
+  const m = t.match(/(\d[\d\s.]*(?:,\d+)?)\s*(millions?|mille|k)?/); let v = null;
+  if (m) { v = parseFloat(m[1].replace(/[\s.]/g, "").replace(",", ".")); if (/^million/.test(m[2] || "")) v *= 10000; else if (m[2] === "mille" || m[2] === "k") v *= 1000; }
+  if (v) return Math.round(v);
+  let tot = 0, cur = 0, vu = false;
+  for (const w of t.replace(/-/g, " ").split(/\s+/)) { const n = MOTS_N[w]; if (n == null) continue; vu = true;
+    if (n === 100) cur = (cur || 1) * 100; else if (n === 1000) { tot += (cur || 1) * 1000; cur = 0; } else if (n === 20 && cur % 100 === 4) cur = cur - 4 + 80; else cur += n; }
+  return vu ? tot + cur : null;
+}
+const sansAcc = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function periode(t) {
+  const n = new Date(), y = n.getFullYear(), m = n.getMonth(); t = sansAcc(t);
+  if (/avant[- ]hier/.test(t)) { const d = new Date(y, m, n.getDate() - 2); return [ymd(d), ymd(d), "avant-hier"]; }
+  if (/hier/.test(t)) { const d = new Date(y, m, n.getDate() - 1); return [ymd(d), ymd(d), "hier"]; }
+  if (/aujourd|ce jour|journee/.test(t)) return [ymd(n), ymd(n), "aujourd'hui"];
+  const sam = new Date(y, m, n.getDate() - ((n.getDay() + 1) % 7));
+  if (/semaine (passee|derniere|precedente)/.test(t)) { const a = new Date(sam); a.setDate(a.getDate() - 7); const b = new Date(sam); b.setDate(b.getDate() - 1); return [ymd(a), ymd(b), "la semaine passée"]; }
+  if (/semaine/.test(t)) return [ymd(sam), ymd(n), "cette semaine"];
+  if (/annee (passee|derniere|precedente)/.test(t)) return [`${y - 1}-01-01`, `${y - 1}-12-31`, "en " + (y - 1)];
+  if (/annee|annuel/.test(t)) return [`${y}-01-01`, ymd(n), "cette année"];
+  if (/mois (passe|dernier|precedent)/.test(t)) { const a = new Date(y, m - 1, 1), b = new Date(y, m, 0); return [ymd(a), ymd(b), "en " + MOIS_FR[a.getMonth()]]; }
+  for (let k = 0; k < 12; k++) if (new RegExp("\\b" + sansAcc(MOIS_FR[k]) + "\\b").test(t)) { const yy = k > m ? y - 1 : y; return [ymd(new Date(yy, k, 1)), ymd(new Date(yy, k + 1, 0)), "en " + MOIS_FR[k]]; }
+  return [ymd(new Date(y, m, 1)), ymd(n), "ce mois-ci"];
+}
+const CAT_MOTS = [[/loyer/, "Loyer"], [/salaire|paie|prime/, "Salaires"], [/electricite|sonelgaz|\beau\b|\bgaz\b/, "Électricité, eau, gaz"], [/internet|telephone|flexy|recharge/, "Internet, téléphone"],
+  [/taxi|transport|livraison|essence|carburant|yalidine/, "Transport, livraison"], [/emballage|boite|carton|sac|gobelet|fourniture/, "Emballages, fournitures"], [/pub|publicite|facebook|instagram|affiche/, "Publicité"],
+  [/impot|casnos|cnas/, "Impôts, CASNOS"], [/reparation|entretien|menage|nettoyage|plombier|electricien/, "Entretien, réparations"]];
+const ALLER_P = [[/mois par mois|evolution/, () => { VSEC = "mois"; montrer("ventes"); }], [/employe|equipe|vendeur|serveur/, () => { VSEC = "equipe"; montrer("ventes"); }],
+  [/meilleur|produit/, () => { VSEC = "produits"; montrer("ventes"); }], [/etablissement|comparer/, () => { VSEC = "etab"; montrer("ventes"); }],
+  [/charge/, () => { GEST = "charges"; montrer("gestion"); }], [/depense/, () => { GEST = "depenses"; montrer("gestion"); }], [/fournisseur/, () => { GEST = "fournisseurs"; montrer("gestion"); }],
+  [/bilan|annee|resultat/, () => { GEST = "bilan"; montrer("gestion"); }], [/tresorerie/, () => { GEST = null; montrer("gestion"); }], [/stock|rupture/, () => montrer("stock")],
+  [/reglage|abonnement/, () => montrer("reglages")], [/vente|ticket|journee/, () => { VSEC = "jour"; montrer("ventes"); }], [/accueil/, () => montrer("accueil")]];
+function parlerP(t) { try { const u = new SpeechSynthesisUtterance(t.replace(/ DA\b/g, " dinars")); u.lang = "fr-FR"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (_) {} }
+function voixPro() {
+  fenetre(`<h2 style="text-align:center">Parler à l'appli</h2><div id="vx-z" style="text-align:center"></div><div class="duo"><button type="button" class="btn" id="vx-x">Fermer</button></div>`);
+  let rec = null, flux = null, ctx = null, fini = false;
+  const couper = () => { fini = true; try { rec && rec.state !== "inactive" && rec.stop(); } catch (_) {} try { flux && flux.getTracks().forEach((t) => t.stop()); } catch (_) {} };
+  $("#vx-x").onclick = () => { couper(); fermer(); };
+  const Z = () => $("#vx-z");
+  const ecrire2 = (msg) => { if (!Z()) return; Z().innerHTML = `${msg ? `<p>${msg}</p>` : ""}<textarea id="vx-t" rows="3" style="width:100%;font-size:18px;border-radius:12px;border:2px solid var(--teal);padding:12px"></textarea>
+    <div class="duo"><button type="button" class="p" id="vx-ok">Valider</button></div>`; $("#vx-ok").onclick = () => traiterPro($("#vx-t").value); };
+  (async () => {
+    Z().innerHTML = `<button type="button" id="vx-stop" style="width:140px;height:140px;border-radius:50%;margin:16px auto;display:block;font-size:44px;background:#c0392b;color:#fff;border:0;animation:pulse 1s infinite">🎤</button>
+      <p><b>J'écoute…</b></p><p class="s">Parlez, ça s'arrête tout seul quand vous vous taisez.</p><p><a href="#" id="vx-ecr">Écrire à la place</a></p>`;
+    $("#vx-ecr").onclick = (e) => { e.preventDefault(); couper(); ecrire2(); };
+    try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return ecrire2("Le micro n'est pas autorisé pour l'appli."); }
+    const mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+    const morceaux = []; rec = new MediaRecorder(flux, mime ? { mimeType: mime } : undefined);
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) morceaux.push(e.data); };
+    rec.onstop = async () => { try { flux.getTracks().forEach((t) => t.stop()); } catch (_) {} try { ctx && ctx.close(); } catch (_) {}
+      if (!Z() || fini && !morceaux.length) return; const blob = new Blob(morceaux, { type: rec.mimeType || mime || "audio/mp4" });
+      if (blob.size < 1500) return ecrire2("Je n'ai rien entendu. Réessayez ou écrivez.");
+      Z().innerHTML = `<div style="font-size:44px;margin:24px 0 8px">✨</div><p><b>Je réfléchis…</b></p>`;
+      try { const b64 = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
+        const mots = [ACC && ACC.commerce, ...BQ.map((b) => b.nom)].filter(Boolean).join(", ");
+        const r = await fetch(URL_BASE + "/functions/v1/voix", { method: "POST", headers: { "Content-Type": "application/json", apikey: CLE, Authorization: "Bearer " + CLE }, body: JSON.stringify({ j: JETON, audio: b64, mime: blob.type, canal: "pro", mots }) });
+        const d = await r.json().catch(() => ({})); if (!r.ok) return ecrire2(esc(d.erreur || "Pas de réponse du serveur."));
+        if (!d.texte) return ecrire2("Je n'ai rien compris. Réessayez ou écrivez."); traiterPro(d.texte);
+      } catch (e) { ecrire2("Pas de connexion. Écrivez la commande."); } };
+    rec.start();
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(flux).connect(an);
+      const buf = new Uint8Array(an.fftSize); let parle = false, calme = 0, t0 = Date.now(), der = Date.now();
+      const boucle = () => { if (fini || rec.state === "inactive") return; an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128));
+        const niv = m * 1.6, maint = Date.now(); if (niv > 14) { parle = true; calme = 0; } else calme += maint - der; der = maint;
+        if ((parle && calme > 1400) || maint - t0 > 25000) { rec.stop(); return; } requestAnimationFrame(boucle); };
+      requestAnimationFrame(boucle); } catch (_) {}
+    $("#vx-stop").onclick = () => { if (rec && rec.state !== "inactive") rec.stop(); };
+  })();
+}
+async function traiterPro(ph) {
+  ph = String(ph || "").trim(); const Z = $("#vx-z"); if (!ph || !Z) return;
+  const t = sansAcc(ph), mt = lireMontant(t), dit = `<p class="s" style="font-style:italic">« ${esc(ph)} »</p>`;
+  try {
+    if (mt > 0 && !/combien|vendu|chiffre/.test(t)) {
+      const cat = (CAT_MOTS.find(([re]) => re.test(t)) || [0, "Autre"])[1], bq = BQ.find((b) => t.includes(sansAcc(b.nom))) || BQ[0] || {};
+      Z.innerHTML = `${dit}<div style="text-align:left"><label>Montant (DA)</label><input type="text" inputmode="numeric" id="vx-mt" value="${mt}" style="font-size:22px;font-weight:700">
+        <label>Catégorie</label><select id="vx-cat">${CATS.map((c) => `<option${c === cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
+        ${BQ.length > 1 ? `<label>Établissement</label><select id="vx-bq">${BQ.map((b) => `<option value="${esc(b.code)}"${b.code === bq.code ? " selected" : ""}>${esc(b.nom)}</option>`).join("")}</select>` : ""}
+        <label>Payé par</label><select id="vx-mode"><option value="especes">Espèces</option><option value="banque">Banque</option><option value="cheque">Chèque</option><option value="carte">Carte</option></select>
+        <label>Date</label><input type="date" id="vx-d" value="${/hier/.test(t) ? periode("hier")[0] : ajd()}"><label>Note</label><input type="text" id="vx-lib" value="${esc(ph.slice(0, 120))}"></div>
+        <p class="err" id="vx-e"></p><div class="duo"><button type="button" class="p" id="vx-ok" style="min-height:54px;font-size:18px">Enregistrer la dépense</button></div>`;
+      parlerP(`${mt} dinars, ${cat}. Touchez Enregistrer.`);
+      $("#vx-ok").onclick = async () => { const m = Number($("#vx-mt").value.replace(/\s/g, "")); if (!(m > 0)) return;
+        try { await app("depense_ecrire", { categorie: $("#vx-cat").value, libelle: $("#vx-lib").value, montant: m, date: $("#vx-d").value, boutique: $("#vx-bq") ? $("#vx-bq").value : (BQ[0] || {}).code, mode: $("#vx-mode").value });
+          fermer(); parlerP("Enregistré."); GEST = "depenses"; montrer("gestion"); } catch (e) { $("#vx-e").textContent = e.message; } };
+      return;
+    }
+    if (/combien|vendu|chiffre|a fait|total/.test(t)) {
+      const [du, au, nomP] = periode(t); Z.innerHTML = `${dit}<p class="s">Je regarde…</p>`;
+      const L = await app("ventes_periode", { du, au }) || [];
+      const bq = BQ.find((b) => t.includes(sansAcc(b.nom))), noms = [...new Set(L.map((x) => x.vendeur))], qui = noms.find((n) => n !== "?" && t.includes(sansAcc(n)));
+      const sel = L.filter((x) => (!bq || x.boutique === bq.code) && (!qui || x.vendeur === qui));
+      const ca = sel.reduce((a, x) => a + Number(x.ca), 0), tk = sel.reduce((a, x) => a + Number(x.tickets), 0);
+      const par = {}; L.filter((x) => !bq || x.boutique === bq.code).forEach((x) => { par[x.vendeur] = (par[x.vendeur] || 0) + Number(x.ca); });
+      const titre = `${qui || (bq ? bq.nom : (ACC && ACC.commerce) || "Ventes")} · ${nomP}`, texte = `${qui ? qui + " a fait" : (bq ? bq.nom : "Le chiffre") + " :"} ${da(ca)} ${nomP}, en ${tk} ticket${tk > 1 ? "s" : ""}${tk ? `, panier moyen ${da(Math.round(ca / tk))}` : ""}.`;
+      Z.innerHTML = `${dit}<div class="carte" style="text-align:left"><div class="tag"><span>${esc(titre)}</span></div><div class="grand">${da(ca)}</div><p>${esc(texte)}</p>
+        ${!qui && Object.keys(par).length > 1 ? Object.entries(par).sort((a, b) => b[1] - a[1]).map(([n, c], i) => `<div class="s">${i + 1}. ${esc(n)} : ${da(c)}</div>`).join("") : ""}</div>
+        <div class="duo"><button type="button" class="p" id="vx-enc">🎤 Autre question</button></div>`;
+      $("#vx-enc").onclick = voixPro; parlerP(texte); return;
+    }
+    const g = ALLER_P.find(([re]) => re.test(t)); if (g) { fermer(); g[1](); parlerP("Voilà."); return; }
+    Z.innerHTML = `${dit}<p>Je n'ai pas compris.</p><p class="s">Essayez : « combien j'ai vendu hier », « combien a fait Abdou ce mois », « j'ai payé 3 000 de livraison », « montre-moi le bilan ».</p>
+      <div class="duo"><button type="button" class="p" id="vx-enc">🎤 Réessayer</button></div>`; $("#vx-enc").onclick = voixPro;
+  } catch (e) { Z.innerHTML = `${dit}<p class="err">${esc(e.message)}</p>`; }
 }
 
 /* ------------------------------------------------------------ stock */
