@@ -154,6 +154,7 @@ body.th-sombre main::before{content:"";position:fixed;right:-40px;bottom:70px;wi
   <section id="v-stock" class="cache"></section>
   <section id="v-gestion" class="cache"></section>
   <section id="v-reglages" class="cache"></section>
+  <section id="v-plus" class="cache"></section>
 </main>
 <nav id="nav"></nav>
 <div id="modal"></div>
@@ -163,7 +164,7 @@ body.th-sombre main::before{content:"";position:fixed;right:-40px;bottom:70px;wi
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.5 · 18/12/2026";
+const VERSION = "1.6 · 18/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -305,16 +306,21 @@ const IC = {
   gestion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   reglages: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
 };
-const ONGLETS = [["accueil", "Accueil"], ["ventes", "Ventes"], ["stock", "Stock"], ["gestion", "Gestion"], ["reglages", "Réglages"]];
-$("#nav").innerHTML = ONGLETS.map(([k, t]) => `<button type="button" data-v="${k}">${IC[k]}<span>${t}</span></button>`).join("");
+/* Quatre onglets, comme l'appli Selena : le reste est rangé dans « Plus ». */
+IC.tresor = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><path d="M16 14.5h2"/></svg>';
+IC.plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+const ONGLETS = [["accueil", "Accueil", "accueil"], ["ventes", "Ventes", "ventes"], ["gestion", "Trésorerie", "tresor"], ["plus", "Plus", "plus"]];
+const VUES = ["accueil", "ventes", "gestion", "plus", "stock", "reglages"], SOUS_PLUS = ["stock", "reglages"];
+$("#nav").innerHTML = ONGLETS.map(([k, t, i]) => `<button type="button" data-v="${k}">${IC[i]}<span>${t}</span></button>`).join("");
 $("#nav").querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { window.scrollTo(0, 0); montrer(b.dataset.v); });
 $("#b-maj").onclick = () => montrer(vue);
 async function montrer(v) {
   vue = v;
-  ONGLETS.forEach(([k]) => { $("#v-" + k).classList.toggle("cache", k !== v); });
-  $("#nav").querySelectorAll("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  VUES.forEach((k) => { $("#v-" + k).classList.toggle("cache", k !== v); });
+  const onglet = SOUS_PLUS.includes(v) ? "plus" : v;
+  $("#nav").querySelectorAll("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === onglet));
   if (!JETON) return;
-  try { await ({ accueil: vAccueil, ventes: vVentes, stock: vStock, gestion: vGestion, reglages: vReglages })[v](); }
+  try { await ({ accueil: vAccueil, ventes: vVentes, stock: vStock, gestion: vGestion, reglages: vReglages, plus: vPlus })[v](); }
   catch (e) { if (!/session/i.test(e.message)) { $("#v-" + v).innerHTML = `<div class="bandeau r">${esc(e.message)}</div>`; } }
 }
 function fenetre(html) {
@@ -464,6 +470,21 @@ async function vAnalyse(SO) {
   $("#an-z").innerHTML = html;
 }
 
+/* ------------------------------------------------------------ plus */
+let PLUS = null;
+async function vPlus() {
+  const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes des employés"], ["reglages", "Réglages", "abonnement, code, thème"]];
+  if (PLUS === "equipe") {
+    $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
+    $("#p-ret").onclick = () => { PLUS = null; vPlus(); };
+    return vEquipe();
+  }
+  $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
+  $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
+  document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
+    const k = b.dataset.pl; if (k === "equipe") { PLUS = "equipe"; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+}
+
 /* ------------------------------------------------------------ stock */
 const STOCK = { q: "", b: null, onglet: null, jours: 30, lundi: null };
 const lundiDe = (j) => { const d = new Date(j + "T12:00:00"); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.toISOString().slice(0, 10); };
@@ -477,7 +498,8 @@ async function vStock() {
   const SO = { articles: "chercher, modifier", rupture: "à commander", semaine: "entrées et sorties", meilleurs: "ce qui se vend" };
   if (!STOCK.onglet) {
     $("#t-titre").textContent = "Stock"; $("#t-sous").textContent = "Touchez une rubrique";
-    $("#v-stock").innerHTML = tuilesHTML(O.map(([k, t]) => [k, t, SO[k]]), "data-so");
+    $("#v-stock").innerHTML = boutonRetour("st-plus") + tuilesHTML(O.map(([k, t]) => [k, t, SO[k]]), "data-so");
+    $("#st-plus").onclick = () => montrer("plus");
     document.querySelectorAll("[data-so]").forEach((b) => b.onclick = () => { STOCK.onglet = b.dataset.so; vStock(); });
     return;
   }
@@ -632,10 +654,10 @@ const MODES = [["especes", "Espèces"], ["virement", "Virement"], ["cheque", "Ch
 const CATS = ["Loyer", "Salaires", "Électricité, eau, gaz", "Internet, téléphone", "Transport, livraison", "Emballages, fournitures", "Publicité", "Impôts, CASNOS", "Entretien, réparations", "Autre"];
 async function vGestion() {
   if (!BQ.length) { try { BQ = (await app("compte_liste")).boutiques || []; } catch (_) {} }
-  const O = [["fournisseurs", "Fournisseurs"], ["charges", "Charges fixes"], ["depenses", "Dépenses"], ["bilan", "Bilan de l'année"], ["finannee", "Fin d'année · zakat"], ["equipe", "Équipe"]];
+  const O = [["fournisseurs", "Fournisseurs"], ["charges", "Charges fixes"], ["depenses", "Dépenses"], ["bilan", "Bilan de l'année"], ["finannee", "Fin d'année · zakat"]];
   const GS = { fournisseurs: "soldes et paiements", charges: "loyer, CASNOS, factures", depenses: "du mois", bilan: "l'année", finannee: "zakat", equipe: "comptes des vendeuses" };
   if (!GEST) {
-    $("#t-titre").textContent = "Gestion"; $("#t-sous").textContent = "Touchez une rubrique";
+    $("#t-titre").textContent = "Trésorerie"; $("#t-sous").textContent = "Touchez une rubrique";
     $("#v-gestion").innerHTML = tuilesHTML(O.map(([k, t]) => [k, t, GS[k]]), "data-go");
     document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { GEST = b.dataset.go; vGestion(); });
     return;
@@ -643,7 +665,7 @@ async function vGestion() {
   $("#v-gestion").innerHTML = boutonRetour("g-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
   $("#g-ret").onclick = () => { GEST = null; vGestion(); };
   $("#t-titre").textContent = (O.find((x) => x[0] === GEST) || O[0])[1]; $("#t-sous").textContent = lire("np.commerce") || "";
-  await ({ fournisseurs: gFournisseurs, charges: gCharges, depenses: gDepenses, bilan: gBilan, finannee: gFinAnnee, equipe: vEquipe })[GEST]();
+  await ({ fournisseurs: gFournisseurs, charges: gCharges, depenses: gDepenses, bilan: gBilan, finannee: gFinAnnee })[GEST]();
 }
 const soldeTxt = (S) => (S || []).filter((x) => Number(x.reste)).map((x) => Math.round(x.reste).toLocaleString("fr-FR") + " " + x.devise).join(" + ") || "rien";
 
@@ -866,7 +888,7 @@ async function gFinAnnee() {
 async function vReglages() {
   $("#t-titre").textContent = "Réglages"; $("#t-sous").textContent = lire("np.commerce") || "";
   const ab = (ACC && ACC.abonnement) || {};
-  $("#v-reglages").innerHTML = `
+  $("#v-reglages").innerHTML = boutonRetour("rg-plus") + `
     <div class="carte"><div class="tag">Abonnement</div>
       <div>${{ essai: "Essai gratuit", actif: "Actif", suspendu: "Suspendu" }[ab.etat] || esc(ab.etat || "—")}${ab.fin ? " · jusqu'au " + esc(dateFr(ab.fin, { day: "numeric", month: "long", year: "numeric" })) : ""}</div>
       <p class="s">Pour renouveler ou ajouter une boutique, contactez Navette Pro.</p></div>
@@ -877,6 +899,7 @@ async function vReglages() {
     <div class="carte"><div class="tag">Installer sur l'écran d'accueil</div>
       <p class="s"><b>iPhone</b> : dans Safari, touchez Partager puis « Sur l'écran d'accueil ».<br><b>Android</b> : dans Chrome, menu ⋮ puis « Installer l'application ».</p></div>
     <p class="s" style="text-align:center">Navette Pro — Gérant · version ${VERSION}</p>`;
+  $("#rg-plus").onclick = () => montrer("plus");
   $("#r-ferme").onclick = () => { app("fermer").catch(() => {}); verrouiller(); };
   $("#r-oubli").onclick = () => { if (!confirm("Retirer l'accès de ce téléphone ? Il faudra un nouveau code d'activation pour revenir.")) return;
     app("fermer").catch(() => {}); ecrire("np.org", null); ecrire("np.commerce", null); ecrire("np.theme", null); appliquerTheme(null); ORG = null; verrouiller(); };
@@ -899,7 +922,7 @@ try { JETON = sessionStorage.getItem("np.j"); } catch (_) {}
 appliquerTheme(themeGarde());
 /* Gestes comme dans l'appli Selena : sur une page principale, glisser à gauche = onglet suivant,
    à droite = onglet précédent ; à l'intérieur (fenêtre ou rubrique ouverte), glisser = revenir en arrière. */
-document.addEventListener("visibilitychange", () => { if (document.hidden) { STOCK.onglet = null; GEST = null; ACC_SEC = null; VSEC = null; } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { STOCK.onglet = null; GEST = null; ACC_SEC = null; VSEC = null; PLUS = null; } });
 (() => { let x0 = null, y0 = 0, t0 = 0, bloque = false;
   const dedans = () => { if ($("#modal").innerHTML.trim()) return "modal";
     const v = $("#v-" + vue); const b = v && [...v.querySelectorAll("button.retour")].find((x) => x.offsetParent !== null); return b || null; };
