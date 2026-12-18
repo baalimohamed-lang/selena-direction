@@ -343,7 +343,7 @@ const envoyer = (src, x) => rpc("np_cmd_creer", { v: "pizzmaker", c: { src, ...x
 async function suivre(annuler = false) {
   const c = E.suivi; if (!c || !c.jeton || (!annuler && (document.hidden || E.ecran !== "site" || ["fin", "refus", "annul"].includes(c.etat)))) return;
   try { const d = await rpc("np_cmd_suivi", { k: c.jeton, annuler }); if (E.suivi !== c) return;
-    if (!d) E.suivi = null; else { if (d.etat === c.etat && d.confirme === c.confirme) return; E.suivi = { ...c, ...d }; }
+    if (!d) E.suivi = null; else { if (d.etat === c.etat && (d.confirme || null) === (c.confirme || null)) return; E.suivi = { ...c, ...d }; }
     garder(); dessiner(); } catch (er) { if (annuler) alert(er.message); }
 }
 setInterval(suivre, 8000);
