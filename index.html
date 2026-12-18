@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-1730";
+  const ici = "12-18-1800";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -103,6 +103,8 @@ button.rond{min-height:44px;width:44px;padding:0;border-radius:50%;font-size:22p
 .pas-tete button.rond{min-height:52px;width:52px;font-size:30px;background:var(--plum);color:#fff;border:0}
 .fermer-bas{width:100%;min-height:54px;margin-top:14px;font-size:17px;font-weight:700}
 .notif.rouge{border-color:var(--red);background:#fde8e4}.notif.rouge .ic,.notif.rouge b{color:var(--red)}
+.micro{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border-radius:18px;background:var(--cu);color:#fff;border:0;font-size:18px;font-weight:700;margin:0 0 12px}
+.micro.ecoute{background:var(--red);animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.7}}
 .bandeau-notif{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--plum);color:#fff;border:0;border-radius:16px;padding:14px 16px;margin:0 0 12px;font-size:16px;min-height:60px}
 .bandeau-notif.rouge{background:var(--red)}.bandeau-notif b{font-size:17px}.bandeau-notif .ic{font-size:24px;display:flex}
 .tenue{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px;margin:8px 0;border-radius:14px;min-height:64px}
@@ -182,6 +184,7 @@ button.bq-tuile{background:#F5E6E9;border:1px solid #E6C9CF;border-radius:16px;p
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
+  <button type="button" id="v-voix" style="margin-top:18px;width:100%;background:rgba(255,255,255,.12);color:#f8eedd;border:1px solid rgba(255,255,255,.25)">🎤 Noter une dépense (même sans internet)</button>
   <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version 12-12 · 03h30</div>
 </form></div>
 
@@ -404,6 +407,7 @@ function demarrer() {
   let der = null; try { der = JSON.parse(localStorage.getItem("selena.onglet") || "null"); } catch (_) {}
   montrer(der && der.qui === MOI.personne && Date.now() - der.t < 12 * 3600e3 && o.some((x) => x[0] === der.v) ? der.v : o[0][0]);
   if (NOTIF_A_OUVRIR) { NOTIF_A_OUVRIR = false; history.replaceState(null, "", location.pathname + location.search); setTimeout(ouvrirNotifs, 400); }
+  if (MOI.personne === "direction") { envoyerAttente(); if (location.hash === "#depense") { history.replaceState(null, "", location.pathname + location.search); setTimeout(voixDepense, 300); } }
 }
 $("#nav").onclick = (e) => { const b = e.target.closest("button"); if (b) montrer(b.dataset.v); };
 let HISTO_VUES = [];
@@ -1932,7 +1936,7 @@ async function vAccueil() {
   const jj = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
   const caisse = (code) => { const c = (T.clotures || []).find((x) => x.boutique === code && String(x.fin || "").startsWith(jj));
     return c ? `<div class="s"><b>Caisse clôturée</b> à ${esc(String(c.fin).slice(6))}${c.par ? " · " + esc(c.par) : ""} · touchez pour le détail</div>` : `<div class="s">Caisse pas encore clôturée</div>`; };
-  $("#v-accueil").innerHTML = `<div id="b-notif"></div>` + bs.map((b) => `<div class="carte carte-bq" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
+  $("#v-accueil").innerHTML = `<div id="b-notif"></div><button type="button" class="micro" id="b-micro">🎤 Dépense à la voix</button>` + bs.map((b) => `<div class="carte carte-bq" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
       <div class="s">${esc(b.tickets)} ticket(s) aujourd'hui${Number(b.nb_versements_jour) ? ` + ${esc(b.nb_versements_jour)} versement(s)` : ""} · <b>touchez pour voir les chiffres</b></div>
       ${caisse(b.code)}
       <div class="s">Dernier envoi du PC : ${b.synchro ? esc(new Date(b.synchro).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })) : "jamais"}</div></div>`).join("")
@@ -1946,7 +1950,7 @@ async function vAccueil() {
     + `<div id="acc-photos"></div><div id="acc-livr"></div><div id="acc-resa"></div><div id="acc-prog"></div>
     <div class="carte" data-action="codes" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Codes d'achat</span><span class="s">ouvrir ›</span></div>
       <p class="s">Donner un code d'achat aux tissus qui n'en ont pas.</p></div>`;
-  bandeauNotif();
+  bandeauNotif(); $("#b-micro").onclick = () => voixDepense();
   app("formation_rh_photos_nb", {}).then((r) => { const el = $("#acc-photos"); if (el && r && r.attente) el.innerHTML = `<div class="carte decider" data-action="rhphotos" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Photos à valider <span class="badge">${r.attente}</span></span><span class="s">ouvrir ›</span></div><p class="s">Boutique du matin et mannequins envoyés par les vendeuses.</p></div>`; }).catch(() => {});
   document.querySelectorAll("[data-ecart]").forEach((b) => b.onclick = () => {
     const [dec, ref] = b.dataset.ecart.split("|");
@@ -3368,6 +3372,105 @@ document.body.addEventListener("change", async (e) => {
 
 /* ------------------------------------------------------------ demarrage */
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+/* ------------------------------------------------------------ dépense à la voix
+   La phrase est comprise sur le téléphone, sans internet. Sans connexion (ou sans être connecté),
+   la dépense attend sur le téléphone et part à la prochaine ouverture de l'appli avec le code. */
+const ATT_CLE = "selena.depenses_attente";
+const attente = () => { try { return JSON.parse(localStorage.getItem(ATT_CLE) || "[]"); } catch (_) { return []; } };
+const garderAttente = (L) => { try { localStorage.setItem(ATT_CLE, JSON.stringify(L)); } catch (_) {} };
+const MOTS_N = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16,
+  vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, septante: 70, huitante: 80, nonante: 90, cent: 100, cents: 100, mille: 1000 };
+function lireMontant(t) {
+  // 1) chiffres : « 2500 », « 2 500 », « 2.500 », « 1,5 million »
+  const m = t.match(/(\d[\d\s.]*(?:,\d+)?)\s*(millions?|mille|k)?/);
+  let v = null;
+  if (m) { v = parseFloat(m[1].replace(/[\s.]/g, "").replace(",", "."));
+    if (/^million/.test(m[2] || "")) v *= 10000; else if (m[2] === "mille" || m[2] === "k") v *= 1000; }
+  if (v) return Math.round(v);
+  // 2) en lettres : « deux mille cinq cents »
+  let tot = 0, cur = 0, vu = false;
+  for (const w of t.replace(/-/g, " ").split(/\s+/)) { const n = MOTS_N[w]; if (n == null) { if (/^millions?$/.test(w) && (cur || tot)) { tot = (tot + (cur || 1)) * 10000; cur = 0; vu = true; } continue; } vu = true;
+    if (n === 100) cur = (cur || 1) * 100; else if (n === 1000) { tot += (cur || 1) * 1000; cur = 0; } else if (n === 20 && cur % 100 === 4) cur = cur - 4 + 80; else cur += n; }
+  return vu ? tot + cur : null;
+}
+const REGLES_CAT = [
+  [/restau|repas|d[ée]jeuner|d[îi]ner|caf[ée]|sandwich|pizza|manger/, "selena", "repas"],
+  [/taxi|transport|transitaire|yalidine|livraison|colis|bus|train|billet/, "selena", "transport"],
+  [/essence|carburant|gasoil|diesel|plein|autoroute|parking|lavage|vidange|garage|pneu/, "maison", "voiture"],
+  [/sac|emballage|papier kraft|carton/, "selena", "emballage"],
+  [/fourniture|ciseau|fil|aiguille|ampoule|stylo|ticket|rouleau/, "selena", "fournitures"],
+  [/m[ée]nage|nettoyage|femme de m[ée]nage|produit/, "selena", "entretien"],
+  [/loyer/, "selena", "loyer"], [/salaire|paie|prime/, "selena", "salaires"], [/imp[ôo]t|casnos|cnas/, "selena", "impôts / CASNOS"],
+  [/[ée]lectricit[ée]|sonelgaz|\beau\b|\bgaz\b/, "selena", "électricité / eau"], [/internet|t[ée]l[ée]phone|flexy|recharge|mobilis|djezzy|ooredoo/, "selena", "internet / téléphone"],
+  [/march[ée]|courses|l[ée]gume|fruit|viande|pain|lait|sup[ée]rette/, "maison", "marché / courses"],
+  [/enfant|jouet|couche/, "maison", "enfants"], [/[ée]cole|cantine|livre|scolaire|cours/, "maison", "école"],
+  [/pharmacie|m[ée]decin|docteur|clinique|analyse|dentiste/, "maison", "santé"],
+  [/v[êe]tement|chaussure/, "maison", "vêtements"], [/cadeau|f[êe]te|mariage|a[ïi]d/, "maison", "cadeaux / fêtes"], [/sortie|loisir|parc|cin[ée]ma/, "maison", "sorties / loisirs"],
+];
+function comprendre(phrase) {
+  const t = phrase.toLowerCase().normalize("NFC");
+  const r = { montant: lireMontant(t), via: /coffre/.test(t) ? "coffre" : "poche", groupe: "selena", categorie: "divers", portee: "selena", libelle: phrase.trim() };
+  for (const [re, g, c] of REGLES_CAT) if (re.test(t)) { r.groupe = g; r.categorie = c; break; }
+  if (/maison|famille|perso/.test(t)) { r.groupe = "maison"; if (!CATS_MAISON.includes(r.categorie)) r.categorie = "divers maison"; }
+  if (r.groupe === "maison") r.portee = "perso";
+  else r.portee = /rouiba/.test(t) ? "rouiba" : /alger|lyre/.test(t) ? "lyre" : /atelier/.test(t) ? "atelier" : "selena";
+  if (/hier/.test(t)) { const d = new Date(); d.setDate(d.getDate() - 1); r.date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; } else r.date = aujourdhui();
+  return r;
+}
+function voixDepense() {
+  const Reco = window.SpeechRecognition || window.webkitSpeechRecognition, enLigne = navigator.onLine;
+  $("#modal").innerHTML = `<div class="modal"><div class="boite"><div class="pas-tete"><span></span><h2>Dépense à la voix</h2><button type="button" class="rond" id="vx-x">×</button></div>
+    ${Reco && enLigne ? `<button type="button" class="micro" id="vx-mic">🎤 Touchez et parlez</button>` : ""}
+    <label>${Reco && enLigne ? "Ou dictez / tapez ici" : "Touchez la case, puis le micro 🎤 du clavier"}</label>
+    <textarea id="vx-t" rows="3" style="width:100%;font-size:18px;border-radius:12px;border:1px solid var(--line);padding:10px" placeholder="Ex. J'ai payé 2 500 dinars de ma poche pour le restaurant"></textarea>
+    <div id="vx-r"></div><div id="m-err"></div>
+    <div class="duo"><button type="button" id="vx-ann">Annuler</button><button type="button" class="p" id="vx-ok" disabled>Enregistrer</button></div>
+    ${!JETON ? `<p class="s">Pas connecté : la dépense reste sur ce téléphone et partira quand vous ouvrirez l'appli avec votre code.</p>` : !enLigne ? `<p class="s">Pas d'internet : la dépense part dès que la connexion revient.</p>` : ""}</div></div>`;
+  const fermerV = () => { $("#modal").innerHTML = ""; }; $("#vx-x").onclick = $("#vx-ann").onclick = fermerV;
+  let R = null;
+  const analyser = () => { const ph = $("#vx-t").value.trim(); R = ph ? comprendre(ph) : null;
+    $("#vx-ok").disabled = !(R && R.montant > 0);
+    if (!R) { $("#vx-r").innerHTML = ""; return; }
+    const cats = R.groupe === "maison" ? CATS_MAISON : CATS_SELENA.filter((c) => c !== "marchandise");
+    $("#vx-r").innerHTML = `<div class="carte" style="margin-top:10px"><div class="tag">Ce que j'ai compris</div>
+      <label>Montant (DA)</label><input id="vx-mt" inputmode="numeric" value="${R.montant || ""}" style="font-size:22px;font-weight:700">
+      <label>Pour</label><select id="vx-por"><option value="perso"${R.portee === "perso" ? " selected" : ""}>La maison</option><option value="selena"${R.portee === "selena" ? " selected" : ""}>Selena en général</option><option value="rouiba"${R.portee === "rouiba" ? " selected" : ""}>Boutique de Rouiba</option><option value="lyre"${R.portee === "lyre" ? " selected" : ""}>Boutique d'Alger</option><option value="atelier"${R.portee === "atelier" ? " selected" : ""}>Atelier</option></select>
+      <label>Catégorie</label><select id="vx-cat">${cats.map((c) => `<option${c === R.categorie ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
+      <label>Payé avec</label><select id="vx-via"><option value="poche"${R.via === "poche" ? " selected" : ""}>De ma poche</option><option value="coffre"${R.via === "coffre" ? " selected" : ""}>Argent du coffre</option></select></div>`;
+    $("#vx-mt").oninput = () => { $("#vx-ok").disabled = !(nombre($("#vx-mt").value) > 0); };
+    $("#vx-por").onchange = () => { const m = $("#vx-por").value === "perso", c2 = m ? CATS_MAISON : CATS_SELENA.filter((c) => c !== "marchandise");
+      $("#vx-cat").innerHTML = c2.map((c) => `<option>${esc(c)}</option>`).join(""); };
+  };
+  $("#vx-t").oninput = analyser;
+  if ($("#vx-mic")) $("#vx-mic").onclick = () => { const r = new Reco(); r.lang = "fr-FR"; r.interimResults = true; r.continuous = false;
+    const b = $("#vx-mic"); b.classList.add("ecoute"); b.textContent = "J'écoute…";
+    r.onresult = (e) => { $("#vx-t").value = [...e.results].map((x) => x[0].transcript).join(" "); analyser(); };
+    r.onend = r.onerror = () => { b.classList.remove("ecoute"); b.textContent = "🎤 Touchez et parlez"; };
+    try { r.start(); } catch (_) { r.onend(); } };
+  else setTimeout(() => $("#vx-t").focus(), 150);
+  $("#vx-ok").onclick = async () => {
+    const m = nombre($("#vx-mt").value); if (!(m > 0)) return;
+    const donnees = { montant: m, libelle: R.libelle.slice(0, 120), categorie: $("#vx-cat").value, portee: $("#vx-por").value, paye_via: $("#vx-via").value, date: R.date, photo: null, fournisseur_id: "", voix: true, cle: Date.now() + "-" + Math.random().toString(36).slice(2, 7) };
+    $("#vx-ok").disabled = true;
+    if (JETON && navigator.onLine) {
+      try { const { cle, voix, ...d2 } = donnees; await app("tresor_ecrire", { quoi: "depense", donnees: d2 }); fermerV(); dire(`Dépense de ${da(m)} enregistrée ✓`); rafraichir && rafraichir(); return; }
+      catch (e) { if (navigator.onLine && !/fetch|network|réseau/i.test(e.message)) { $("#m-err").innerHTML = `<div class="err">${esc(e.message)}</div>`; $("#vx-ok").disabled = false; return; } }
+    }
+    const L = attente(); L.push(donnees); garderAttente(L); fermerV();
+    const t = `Dépense de ${da(m)} gardée sur le téléphone : elle partira ${JETON ? "dès que la connexion revient" : "quand vous ouvrirez l'appli avec votre code"}.`;
+    if (JETON) dire(t); else $("#v-msg").textContent = t;
+  };
+}
+async function envoyerAttente() {
+  const L = attente(); if (!L.length || !JETON || !MOI || MOI.personne !== "direction") return;
+  const reste = []; let ok = 0;
+  for (const d of L) { try { const { cle, voix, ...donnees } = d; await app("tresor_ecrire", { quoi: "depense", donnees }); ok++; } catch (e) { reste.push(d); } }
+  garderAttente(reste); if (ok) dire(`${ok} dépense${ok > 1 ? "s" : ""} notée${ok > 1 ? "s" : ""} hors connexion ${ok > 1 ? "ont été envoyées" : "a été envoyée"} ✓`);
+}
+window.addEventListener("online", () => envoyerAttente());
+$("#v-voix").onclick = () => voixDepense();
+if (location.hash === "#depense" && !JETON) setTimeout(voixDepense, 400);
 preparerVerrou();
 </script>
 </body></html>
