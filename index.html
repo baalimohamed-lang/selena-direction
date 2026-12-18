@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-0105";
+  const ici = "12-18-1625";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2429,7 +2429,16 @@ async function vSite() {
         <div class="ligne-d"><button type="button" class="petit" data-action="soffre" data-id="${o.id}">Modifier</button></div></div>`).join("") : `<p class="s">Aucune offre.</p>`}</div>`;
   } else {
     const R = await app("site_reglages", {}) || {};
-    z.innerHTML = tete + `<div class="carte"><div class="tag">Paiement BaridiMob</div>
+    const num = (n) => !n ? "" : n.startsWith("213") ? "0" + n.slice(3) : "+" + n;
+    z.innerHTML = tete + `<div class="carte"><div class="tag">Coordonnées affichées sur le site</div>
+      <label for="sc-wa">WhatsApp (commandes, questions, rendez-vous)</label><input type="tel" id="sc-wa" value="${esc(num(R.whatsapp))}" placeholder="05 .. .. .. ..">
+      <label for="sc-tel">Téléphone affiché</label><input type="tel" id="sc-tel" value="${esc(num(R.telephone))}" placeholder="Vide : le numéro WhatsApp">
+      <label for="sc-al">Adresse Alger</label><input id="sc-al" value="${esc(R.adr_alger || "")}" maxlength="120">
+      <label for="sc-ro">Adresse Rouiba</label><input id="sc-ro" value="${esc(R.adr_rouiba || "")}" maxlength="120">
+      <label for="sc-ho">Horaires</label><input id="sc-ho" value="${esc(R.horaires || "")}" maxlength="160" placeholder="Vide : pas d'horaires sur le site">
+      <p class="s">Le site est à jour dès qu'une cliente l'ouvre ou l'actualise.</p>
+      <div class="duo"><button type="button" class="p" data-action="scoord">Enregistrer</button></div></div>
+      <div class="carte"><div class="tag">Paiement BaridiMob</div>
       <label>RIP BaridiMob affiché aux clientes</label><input id="sr-rip" value="${esc(R.baridimob || "")}" inputmode="numeric" placeholder="00799999…">
       <label>Au nom de</label><input id="sr-tit" value="${esc(R.titulaire || "")}">
       <label>Texte livraison</label><input id="sr-liv" value="${esc(R.livraison || "")}">
@@ -2561,6 +2570,7 @@ Object.assign(ACTIONS, {
       async () => { const pour = [...document.querySelectorAll("[data-pour]:checked")].map((x) => x.dataset.pour); if (!pour.length) throw new Error("Choisissez pour qui.");
         await app("site_promo_ecrire", { id: o.id || "", titre: $("#m-tit").value.trim(), texte: $("#m-txt").value, pourcentage: $("#m-pc").value.replace(",", "."), cadeau: $("#m-cad").value, pour, produit_id: $("#m-prod").value, debut: $("#m-deb").value, fin: $("#m-fin").value, actif: $("#m-act").checked, vedette: $("#m-ved").checked }); });
     if (o.id) $("#m-sup").onclick = async () => { if (!confirm("Supprimer cette offre ?")) return; await app("site_promo_ecrire", { id: o.id, supprimer: true }); $("#modal").innerHTML = ""; rafraichir(); }; },
+  scoord: async () => { try { await app("site_reglages", { coordonnees: true, whatsapp: $("#sc-wa").value, telephone: $("#sc-tel").value, adr_alger: $("#sc-al").value, adr_rouiba: $("#sc-ro").value, horaires: $("#sc-ho").value }); dire("Enregistré ✓"); } catch (e) { dire(e); } },
   sreg: async () => { try { await app("site_reglages", { ecrire: true, baridimob: $("#sr-rip").value.trim(), titulaire: $("#sr-tit").value.trim(), livraison: $("#sr-liv").value.trim() }); dire("Enregistré ✓"); } catch (e) { dire(e); } },
 });
 /* Photo produit : plus grande et plus nette que les reçus. */
