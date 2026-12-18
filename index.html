@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-1700";
+  const ici = "12-18-1730";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -98,6 +98,13 @@ button.geant{width:100%;min-height:60px;font-size:18px;border-radius:16px;margin
 .pill.att{background:#fbecd9;color:#9a5a12}.pill.ok{background:#e1f0e6;color:var(--ok)}.pill.ko{background:#fde8e4;color:var(--red)}
 .pas-a-pas{min-height:70vh}.pas-tete{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px;margin-bottom:6px}.pas-tete h2{text-align:center;margin:0}
 button.rond{min-height:44px;width:44px;padding:0;border-radius:50%;font-size:22px;line-height:1}
+/* Fenêtres : la croix reste visible en haut (grosse, à droite) et un grand bouton Fermer en bas. */
+.pas-tete{position:sticky;top:-16px;z-index:3;background:var(--card);margin:-16px -16px 8px;padding:12px 12px 8px;border-bottom:1px solid var(--line)}
+.pas-tete button.rond{min-height:52px;width:52px;font-size:30px;background:var(--plum);color:#fff;border:0}
+.fermer-bas{width:100%;min-height:54px;margin-top:14px;font-size:17px;font-weight:700}
+.notif.rouge{border-color:var(--red);background:#fde8e4}.notif.rouge .ic,.notif.rouge b{color:var(--red)}
+.bandeau-notif{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--plum);color:#fff;border:0;border-radius:16px;padding:14px 16px;margin:0 0 12px;font-size:16px;min-height:60px}
+.bandeau-notif.rouge{background:var(--red)}.bandeau-notif b{font-size:17px}.bandeau-notif .ic{font-size:24px;display:flex}
 .tenue{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px;margin:8px 0;border-radius:14px;min-height:64px}
 .tenue-n{font-weight:700;color:var(--plum);white-space:nowrap;padding-top:1px}.tenue-c{display:flex;flex-direction:column;flex:1}
 .faits{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.faits i{font-style:normal;font-size:12px;background:var(--bg);border-radius:10px;padding:1px 8px;color:var(--soft)}
@@ -202,6 +209,15 @@ button.bq-tuile{background:#F5E6E9;border:1px solid #E6C9CF;border-radius:16px;p
 </main>
 <nav id="nav"></nav>
 <div id="modal"></div>
+<script>
+/* Toutes les fenêtres « panneau » : toucher le fond ferme, et un grand bouton Fermer en bas. */
+new MutationObserver(() => { const m = document.querySelector("#modal .modal"); if (!m || m.dataset.fb) return; m.dataset.fb = "1";
+  const b = m.querySelector(".boite.pas-a-pas"); if (!b) return;
+  const x = b.querySelector(".pas-tete button.rond:last-child");
+  if (x) { const f = document.createElement("button"); f.type = "button"; f.className = "fermer-bas"; f.textContent = "Fermer"; f.onclick = () => x.click(); b.appendChild(f);
+    m.addEventListener("click", (e) => { if (e.target === m) x.click(); }); }
+}).observe(document.getElementById("modal"), { childList: true });
+</script>
 
 <script>
 "use strict";
@@ -486,8 +502,9 @@ const NP_LIEN_APPLI = "https://direction.maison-selena.com/pro/";
 const NP_NOTE_DIR = "Code PC : le gérant le tape sur la caisse (« Première fois ? Activer mon compte ») et choisit son code à 4 chiffres. Code téléphone : il ouvre " + NP_LIEN_APPLI + " sur son téléphone, tape ce code et choisit son code à 6 chiffres. Les anciens codes non utilisés ne marchent plus. Valables 30 jours.";
 
 /* ------------------------------------------------------------ cloche : toutes les notifications restent ici */
-const NOTIF_VUE = { site: "site", paiement: "tresor", enveloppe: "tresor", vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
+const NOTIF_VUE = { remise_forte: "ventes", site: "site", paiement: "tresor", enveloppe: "tresor", vente: "ventes", versement: "ventes", cloture: "ventes", depense: "tresor", coffre: "tresor", atelier: "atelier", demande: "accueil", avance: "avance" };
 const ICO = {
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   package: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7.6 12 12.5l8.7-4.9"/><path d="M12 22v-9.5"/>',
   mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
@@ -513,7 +530,7 @@ const ICO = {
   needle: '<path d="M4 20 18 6"/><path d="M16 4a2.8 2.8 0 0 1 4 4l-2 2-4-4z"/><path d="M14 10c3 1 5 4 4 7"/>',
 };
 const ic = (n) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n] || ""}</svg>`;
-const NOTIF_IC = { site: ic("store"), paiement: ic("package"), enveloppe: ic("mail"), vente: ic("bag"), versement: ic("cash"), cloture: ic("lock"), depense: ic("receipt"), coffre: ic("shield"), atelier: ic("scissors"), demande: ic("file"), avance: ic("briefcase") };
+const NOTIF_IC = { remise_forte: ic("alert"), site: ic("store"), paiement: ic("package"), enveloppe: ic("mail"), vente: ic("bag"), versement: ic("cash"), cloture: ic("lock"), depense: ic("receipt"), coffre: ic("shield"), atelier: ic("scissors"), demande: ic("file"), avance: ic("briefcase") };
 let NOTIFS = { non_lues: 0, liste: [] };
 async function majCloche() {
   if (!JETON) return;
@@ -521,6 +538,15 @@ async function majCloche() {
   try { NOTIFS = await app("notifs", {}) || NOTIFS; } catch (_) { return; }
   const n = Number(NOTIFS.non_lues || 0);
   $("#cloche-n").textContent = n > 99 ? "99+" : n; $("#cloche-n").classList.toggle("cache", !n);
+  bandeauNotif();
+}
+/* Les notifications non lues s'affichent en grand en haut de l'accueil (rouge s'il y a une forte réduction). */
+function bandeauNotif() {
+  const el = $("#b-notif"); if (!el) return;
+  const L = (NOTIFS.liste || []).filter((x) => !x.lu), n = Number(NOTIFS.non_lues || 0), r = L.filter((x) => x.type === "remise_forte");
+  el.innerHTML = n ? `<button type="button" class="bandeau-notif ${r.length ? "rouge" : ""}" id="b-notif-b"><span class="ic">${ic(r.length ? "alert" : "bell")}</span>
+    <span style="flex:1"><b>${n} notification${n > 1 ? "s" : ""} non lue${n > 1 ? "s" : ""}</b><br><span style="opacity:.9;font-size:14px">${esc(r.length ? r[0].titre + (r.length > 1 ? ` et ${r.length - 1} autre${r.length > 2 ? "s" : ""}` : "") : (L[0] && L[0].titre) || "")}</span></span><span>›</span></button>` : "";
+  const b = $("#b-notif-b"); if (b) b.onclick = ouvrirNotifs;
 }
 function vuePourNotif(type) {
   const v = MOI && /^at\d+$/.test(MOI.personne) ? "atelier_moi" : MOI && MOI.personne === "epouse" ? "coffre" : MOI && MOI.personne === "mohammed" ? "avance" : NOTIF_VUE[type];
@@ -536,7 +562,7 @@ async function ouvrirNotifs() {
     <div class="pas-tete"><span></span><h2>Notifications</h2><button type="button" class="rond" id="n-x" aria-label="Fermer">×</button></div>
     ${L.some((n) => !n.lu) ? `<div class="duo" style="margin:0 0 10px"><button type="button" id="n-tout">Tout marquer comme lu</button></div>` : ""}
     ${L.length ? L.map((n) => { const v = vuePourNotif(n.type);
-      return `<button type="button" class="notif ${n.lu ? "lu" : "nl"}" data-n="${n.id}" data-v="${v || ""}"><span class="pt"></span><span class="ic">${NOTIF_IC[n.type] || ic("bell")}</span>
+      return `<button type="button" class="notif ${n.lu ? "lu" : "nl"}${n.type === "remise_forte" ? " rouge" : ""}" data-n="${n.id}" data-v="${v || ""}"><span class="pt"></span><span class="ic">${NOTIF_IC[n.type] || ic("bell")}</span>
         <span class="tx"><b>${esc(n.titre || "")}</b><span>${esc(n.corps || "")}</span><span class="s">${esc(quand(n.le))}</span></span>${v ? `<span class="va">Voir ›</span>` : ""}</button>`; }).join("")
       : `<p class="vide">Aucune notification pour l'instant. Elles s'afficheront ici, même si vous les manquez sur le téléphone.</p>`}</div></div>`;
   $("#n-x").onclick = () => { $("#modal").innerHTML = ""; };
@@ -1906,7 +1932,7 @@ async function vAccueil() {
   const jj = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
   const caisse = (code) => { const c = (T.clotures || []).find((x) => x.boutique === code && String(x.fin || "").startsWith(jj));
     return c ? `<div class="s"><b>Caisse clôturée</b> à ${esc(String(c.fin).slice(6))}${c.par ? " · " + esc(c.par) : ""} · touchez pour le détail</div>` : `<div class="s">Caisse pas encore clôturée</div>`; };
-  $("#v-accueil").innerHTML = bs.map((b) => `<div class="carte carte-bq" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
+  $("#v-accueil").innerHTML = `<div id="b-notif"></div>` + bs.map((b) => `<div class="carte carte-bq" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
       <div class="s">${esc(b.tickets)} ticket(s) aujourd'hui${Number(b.nb_versements_jour) ? ` + ${esc(b.nb_versements_jour)} versement(s)` : ""} · <b>touchez pour voir les chiffres</b></div>
       ${caisse(b.code)}
       <div class="s">Dernier envoi du PC : ${b.synchro ? esc(new Date(b.synchro).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })) : "jamais"}</div></div>`).join("")
@@ -1920,6 +1946,7 @@ async function vAccueil() {
     + `<div id="acc-photos"></div><div id="acc-livr"></div><div id="acc-resa"></div><div id="acc-prog"></div>
     <div class="carte" data-action="codes" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Codes d'achat</span><span class="s">ouvrir ›</span></div>
       <p class="s">Donner un code d'achat aux tissus qui n'en ont pas.</p></div>`;
+  bandeauNotif();
   app("formation_rh_photos_nb", {}).then((r) => { const el = $("#acc-photos"); if (el && r && r.attente) el.innerHTML = `<div class="carte decider" data-action="rhphotos" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Photos à valider <span class="badge">${r.attente}</span></span><span class="s">ouvrir ›</span></div><p class="s">Boutique du matin et mannequins envoyés par les vendeuses.</p></div>`; }).catch(() => {});
   document.querySelectorAll("[data-ecart]").forEach((b) => b.onclick = () => {
     const [dec, ref] = b.dataset.ecart.split("|");
