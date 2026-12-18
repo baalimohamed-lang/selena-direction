@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizz Maker · Navette Pro</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--rouge:#d3242b;--rouge2:#a8161c;--creme:light-dark(#fff6e8,#1d1412);--carte:light-dark(#ffffff,#2a1d1a);--ink:light-dark(#2a1210,#fbeee0);--doux:light-dark(#7a5a50,#c9ab9c);--ligne:light-dark(#f0dcc4,#45302a);--jaune:#ffbf2e;--vert:#2f8a4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--creme);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 16px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--jaune);outline-offset:2px}
+input,select{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--ligne);border-radius:12px;background:var(--carte);color:var(--ink);width:100%}
+.cache{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--rouge);color:#fff;padding:14px 16px 0}
+.haut{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px}
+.logo h1{font-size:30px;letter-spacing:.01em}
+.logo small{display:block;font-size:13px;opacity:.85}
+.onglets{display:flex;gap:6px;max-width:1240px;margin:12px auto 0;overflow-x:auto}
+.onglets button{background:transparent;color:#fff;border-radius:14px 14px 0 0;font-weight:700;padding:12px 18px;flex:none}
+.onglets button.on{background:var(--creme);color:var(--rouge)}
+.onglets .nb{background:var(--jaune);color:#2a1210;border-radius:999px;padding:1px 8px;font-size:13px;margin-left:6px}
+.note-demo{font-size:13px;color:var(--doux);text-align:center;padding:6px 16px 0}
+</style>
+<header>
+  <div class="haut">
+    <div class="logo">
+      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="#ffbf2e"/><circle cx="23" cy="23" r="17" fill="#f6dca0"/><circle cx="16" cy="18" r="3.5" fill="#d3242b"/><circle cx="28" cy="15" r="3" fill="#d3242b"/><circle cx="29" cy="28" r="3.5" fill="#d3242b"/><circle cx="17" cy="30" r="3" fill="#d3242b"/><path d="M23 2v42M2 23h42" stroke="#e8b04a" stroke-width="1.5"/></svg>
+      <div><h1>Pizz Maker</h1><small>Commande · borne · site · comptoir</small></div>
+    </div>
+  </div>
+  <nav class="onglets" role="tablist">
+    <button type="button" data-ecran="borne" class="on">Borne à l'entrée</button>
+    <button type="button" data-ecran="site">Site de commande</button>
+    <button type="button" data-ecran="comptoir">Comptoir <span class="nb" id="nb-att">0</span></button>
+  </nav>
+</header>
+<p class="note-demo">Démo avec la vraie carte de Pizz Maker. Les dessins remplacent les photos en attendant ; la commande d'Amine est un exemple.</p>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:12px 16px 120px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px}
+.cats button{flex:none;background:var(--carte);color:var(--ink);border:2px solid var(--ligne);font-weight:700}
+.cats button.on{background:var(--ink);color:var(--creme);border-color:var(--ink)}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.prod{background:var(--carte);border-radius:20px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px;color:var(--ink);border:2px solid transparent;box-shadow:0 2px 0 var(--ligne)}
+.prod:hover{border-color:var(--jaune)}
+.prod .ill{height:110px;border-radius:14px;display:grid;place-items:center}
+.prod b{font-size:16px;line-height:1.2}
+.prod span{color:var(--doux);font-size:13px}
+.prod em{font-style:normal;font-weight:700;color:var(--rouge)}
+.titre-ecran{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:8px 0 12px;flex-wrap:wrap}
+.titre-ecran h2{font-size:clamp(28px,6vw,44px)}
+.titre-ecran p{margin:0;color:var(--doux)}
+</style>
+<main>
+  <section id="e-borne">
+    <div class="titre-ecran"><h2>Qu'est-ce qui vous ferait plaisir ?</h2><p>Pizz Maker · Rue du 5 Juillet · touchez un produit.</p></div>
+    <div class="cats" id="b-cats"></div>
+    <div class="grille" id="b-grille"></div>
+  </section>
+
+  <section id="e-site" class="cache">
+    <div class="titre-ecran"><h2>Commandez, on prépare</h2><p>Choisissez vos produits puis l'heure où vous passez les récupérer.</p></div>
+    <div id="s-suivi"></div>
+    <div class="choix" id="s-resto"></div>
+    <div class="cats" id="s-cats"></div>
+    <div class="grille" id="s-grille"></div>
+  </section>
+
+  <style>
+  .colonnes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+  .col h3{font-size:18px;margin:4px 0 10px;display:flex;justify-content:space-between}
+  .cmd{background:var(--carte);border-radius:18px;padding:14px;margin-bottom:12px;border-left:6px solid var(--ligne)}
+  .cmd.nouv{border-left-color:var(--rouge)}.cmd.prep{border-left-color:var(--jaune)}.cmd.prete{border-left-color:var(--vert)}
+  .cmd .tete{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .cmd .num{font-family:"Archivo Black",sans-serif;font-size:26px}
+  .badge{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--creme);color:var(--ink)}
+  .badge.site{background:#1f5fbf;color:#fff}.badge.borne{background:var(--ink);color:var(--creme)}
+  .cmd ul{margin:8px 0;padding-left:18px}.cmd li{margin:2px 0}
+  .cmd .opt{color:var(--doux);font-size:13px}
+  .heure{background:#fff3cf;color:#6b4a00;border-radius:12px;padding:8px 10px;margin:8px 0;font-weight:600}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .actions button{flex:1 1 auto;font-weight:700}
+  .p{background:var(--rouge);color:#fff}.p:hover{background:var(--rouge2)}
+  .s2{background:var(--creme);color:var(--ink);border:2px solid var(--ligne)}
+  .ok{background:var(--vert);color:#fff}
+  .vide{color:var(--doux);font-size:14px;padding:6px 0}
+  </style>
+  <section id="e-comptoir" class="cache">
+    <div class="titre-ecran"><h2>Commandes en cours</h2><p>Les commandes de la borne et du site arrivent ici.</p></div>
+    <div class="colonnes">
+      <div class="col"><h3>Nouvelles <span id="c-n1"></span></h3><div id="c-nouv"></div></div>
+      <div class="col"><h3>En préparation <span id="c-n2"></span></h3><div id="c-prep"></div></div>
+      <div class="col"><h3>Prêtes <span id="c-n3"></span></h3><div id="c-prete"></div></div>
+    </div>
+  </section>
+</main>
+
+<style>
+.panier{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--creme);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.panier .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.panier b{font-size:20px}
+.voile{position:fixed;inset:0;background:rgba(20,6,4,.55);display:grid;place-items:end center;z-index:9;padding:0}
+.feuille{background:var(--creme);color:var(--ink);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.voile{place-items:center}.feuille{border-radius:24px}}
+.feuille h3{font-size:26px;margin-bottom:6px}
+.choix{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.choix button{background:var(--carte);color:var(--ink);border:2px solid var(--ligne);font-weight:600}
+.choix button.on{border-color:var(--rouge);background:#ffe4dd;color:#7a1015}
+.lab{font-weight:700;margin-top:6px}
+.ligne-p{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--ligne)}
+.gros{font-family:"Archivo Black",sans-serif;font-size:clamp(64px,18vw,120px);color:var(--rouge);text-align:center;line-height:1}
+.qte{display:flex;align-items:center;gap:10px}.qte button{background:var(--carte);color:var(--ink);border:2px solid var(--ligne);width:44px;padding:0}
+</style>
+<div class="panier cache" id="panier"><div class="in"><span><span id="p-nb"></span> · <b id="p-tot"></b></span><button type="button" class="p" id="p-voir">Voir ma commande</button></div></div>
+<div id="voile"></div>
+
+<script>
+{
+const CARTE = [{"cat": "Pizzas", "items": [{"id": "p1", "nom": "Margherita", "desc": "Sauce tomate · Préparation fromagère", "tailles": [["Small", 450], ["Family", 800], ["Mega", 1000]], "ill": "pizza"}, {"id": "p2", "nom": "Vegetarian", "desc": "Sauce tomate · Préparation fromagère, champignon frais, poivron, maïs", "tailles": [["Small", 600], ["Family", 1100], ["Mega", 1300]], "ill": "pizza"}, {"id": "p3", "nom": "Oceana", "desc": "Sauce tomate · Préparation fromagère, thon", "tailles": [["Small", 650], ["Family", 1100], ["Mega", 1600]], "ill": "pizza"}, {"id": "p4", "nom": "Chicken", "desc": "Sauce tomate · Préparation fromagère, poulet mariné", "tailles": [["Small", 750], ["Family", 1400], ["Mega", 2000]], "ill": "pizza"}, {"id": "p5", "nom": "Dindashy", "desc": "Sauce tomate · Préparation fromagère, dinde hachée", "tailles": [["Small", 800], ["Family", 1500], ["Mega", 2200]], "ill": "pizza"}, {"id": "p6", "nom": "Duo", "desc": "Sauce tomate · Préparation fromagère, poulet mariné, dinde hachée épicée", "tailles": [["Small", 800], ["Family", 1500], ["Mega", 2200]], "ill": "pizza"}, {"id": "p7", "nom": "Cheesy", "desc": "Sauce tomate · Préparation fromagère, camembert, cheddar (ou gouda)", "tailles": [["Small", 850], ["Family", 1600], ["Mega", 2400]], "ill": "pizza"}, {"id": "p8", "nom": "Chavrova", "desc": "Sauce tomate · Préparation fromagère, poulet mariné, camembert", "tailles": [["Small", 850], ["Family", 1600], ["Mega", 2400]], "ill": "pizza"}, {"id": "p9", "nom": "Smoky", "desc": "Sauce tomate · Préparation fromagère, poulet fumé, champignon", "tailles": [["Small", 850], ["Family", 1600], ["Mega", 2400]], "ill": "pizza"}, {"id": "p10", "nom": "Viandy", "desc": "Sauce tomate · Préparation fromagère, viande hachée", "tailles": [["Small", 900], ["Family", 1700], ["Mega", 2600]], "ill": "pizza"}, {"id": "p11", "nom": "Mexicana", "desc": "Sauce tomate · Préparation fromagère, poulet mariné, piment, champignon frais, maïs", "tailles": [["Small", 900], ["Family", 1700], ["Mega", 2600]], "ill": "pizza"}, {"id": "p12", "nom": "L'escale", "desc": "Sauce tomate · Préparation fromagère, dinde hachée, poulet mariné, champignon frais, camembert", "tailles": [["Small", 950], ["Family", 1800], ["Mega", 2800]], "ill": "pizza"}, {"id": "p13", "nom": "4 Saisons", "desc": "Sauce tomate · Chicken, Cheesy, Dindashy, Oceana", "tailles": [["Small", 950], ["Family", 1800], ["Mega", 2800]], "ill": "pizza"}, {"id": "p14", "nom": "All in One", "desc": "Sauce tomate · Préparation fromagère, poulet mariné, dinde hachée, thon, champignon frais", "tailles": [["Small", 1000], ["Family", 1900], ["Mega", 2900]], "ill": "pizza"}, {"id": "p15", "nom": "All Wenny", "desc": "Sauce tomate · Préparation fromagère, cheddar (ou gouda), poulet fumé, dinde et poulet marinés, maïs, champignon frais", "tailles": [["Small", 1100], ["Family", 2000], ["Mega", 3000]], "ill": "pizza"}]}, {"cat": "Sandwiches", "items": [{"id": "s1", "nom": "Mariny", "desc": "Poulet mariné", "tailles": [["L", 650], ["XL", 750], ["Mixte", 800]], "ill": "sandwich"}, {"id": "s2", "nom": "Tartino", "desc": "Poulet mariné", "tailles": [["L", 700], ["XL", 800], ["Mixte", 850]], "ill": "sandwich"}, {"id": "s3", "nom": "Naan", "desc": "Poulet mariné", "tailles": [["L", 850], ["XL", 950], ["Mixte", 1000]], "ill": "sandwich"}, {"id": "s4", "nom": "Bazooka", "desc": "Poulet mariné", "tailles": [["L", 1100], ["XL", 1300], ["Mixte", 1200]], "ill": "sandwich"}]}, {"cat": "Tacos", "items": [{"id": "t1", "nom": "Tacos Classic", "desc": "Poulet mariné", "tailles": [["L", 750], ["XL", 850], ["XXL", 1100], ["Mixte", 900]], "ill": "tacos"}, {"id": "t2", "nom": "Tacos Tartino", "desc": "Poulet mariné", "tailles": [["L", 800], ["XL", 900], ["XXL", 1200], ["Mixte", 950]], "ill": "tacos"}, {"id": "t3", "nom": "Tacos Gratiné", "desc": "Poulet mariné", "tailles": [["L", 900], ["XL", 1000], ["XXL", 1300], ["Mixte", 1000]], "ill": "tacos"}]}, {"cat": "Burgers", "seul": "escale", "items": [{"id": "b1", "nom": "Chicky", "desc": "Steak de poulet, fromage carré, sauce", "tailles": [["Home bread", 550]], "ill": "burger"}, {"id": "b2", "nom": "Dandy", "desc": "Steak de dinde, fromage carré, sauce", "tailles": [["Home bread", 600]], "ill": "burger"}, {"id": "b3", "nom": "Buffalo", "desc": "Steak de veau, fromage carré, sauce", "tailles": [["Home bread", 700]], "ill": "burger"}, {"id": "b4", "nom": "Dabel", "desc": "Steak de veau, steak de dinde ou de poulet, double fromage carré, sauce", "tailles": [["Home bread", 800]], "ill": "burger"}, {"id": "b5", "nom": "Biggy", "desc": "Steak de veau, de dinde et de poulet, triple fromage carré, sauce", "tailles": [["Home bread", 1000]], "ill": "burger"}, {"id": "b6", "nom": "Golden", "desc": "Steaks de veau, dinde et poulet, poulet fumé, gouda ou mozzarella, triple fromage carré, sauce", "tailles": [["Home bread", 1100]], "ill": "burger"}]}, {"cat": "Boissons", "items": [{"id": "d1", "nom": "Hibiscus", "desc": "Boisson maison", "tailles": [["Gobelet", 100], ["500 ml", 250]], "ill": "boisson"}, {"id": "d2", "nom": "Mojito", "desc": "Boisson maison", "tailles": [["Gobelet", 100], ["500 ml", 250]], "ill": "boisson"}, {"id": "d3", "nom": "Takerwait", "desc": "Boisson maison", "tailles": [["Gobelet", 100], ["500 ml", 250]], "ill": "boisson"}]}];
+/* Suppléments : pour les pizzas, un prix par taille (Small, Family, Mega) */
+const SUPP = {"pizza": [["Légumes", [100, 200, 300]], ["Fondant", [100, 200, 300]], ["Champignons", [200, 350, 550]], ["Viandes", [250, 450, 600]], ["Camembert", [200, 350, 500]], ["Mozzarella", [300, 500, 800]], ["Cheddar / Gouda", [400, 700, 900]]], "burger": [["Fromage carré", 50], ["Œuf", 50], ["Gouda / Mozzarella", 100], ["Camembert", 100], ["Poulet fumé", 100], ["Champignons", 150], ["Steak de poulet", 200], ["Steak de dinde", 250], ["Steak de veau", 300]], "tacos": [], "sandwich": [], "boisson": []};
+const PREP = {"pizza": 10, "burger": 5, "tacos": 5, "sandwich": 5, "boisson": 0};
+const RESTOS = { maker: { nom: "Pizz Maker", adr: "Rue du 5 Juillet", ouvre: 10, ferme: 24 }, escale: { nom: "L'Escale in Town", adr: "Rue El Arbi Ben M'hidi", ouvre: 17, ferme: 24 } };
+const FOND = { pizza: "#ffe1c2", tacos: "#ffeaa8", burger: "#ffd9cc", boisson: "#ffd6e0", sandwich: "#f3e6c9" };
+const ILL = {
+  sandwich: '<svg width="110" height="70" viewBox="0 0 110 70"><rect x="6" y="14" width="98" height="20" rx="10" fill="#e6a144"/><rect x="8" y="32" width="94" height="7" fill="#69a83f"/><rect x="8" y="38" width="94" height="8" fill="#c9472f"/><rect x="8" y="45" width="94" height="8" fill="#f3c21b"/><rect x="6" y="52" width="98" height="12" rx="6" fill="#d99a3a"/></svg>',
+  pizza: '<svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="44" fill="#e9a23b"/><circle cx="48" cy="48" r="37" fill="#f6d98f"/><circle cx="48" cy="48" r="33" fill="#e8553a" opacity=".55"/><g fill="#c41f25"><circle cx="34" cy="36" r="7"/><circle cx="60" cy="32" r="6"/><circle cx="62" cy="60" r="7"/><circle cx="35" cy="62" r="6"/></g><g fill="#fff8e6"><circle cx="48" cy="46" r="5"/><circle cx="46" cy="24" r="3"/><circle cx="72" cy="46" r="3"/></g><path d="M48 4v88M4 48h88" stroke="#d18b2b" stroke-width="2"/></svg>',
+  tacos: '<svg width="110" height="80" viewBox="0 0 110 80"><path d="M10 64 Q55 4 100 64 Z" fill="#f1c36b"/><path d="M20 60 Q55 16 90 60" fill="none" stroke="#5c8c3a" stroke-width="8"/><path d="M26 60 Q55 24 84 60" fill="none" stroke="#c9472f" stroke-width="7"/><path d="M10 64 Q55 4 100 64" fill="none" stroke="#d99a3a" stroke-width="4"/><rect x="8" y="62" width="94" height="8" rx="4" fill="#d99a3a"/></svg>',
+  burger: '<svg width="100" height="86" viewBox="0 0 100 86"><path d="M10 38 Q50 -6 90 38 Z" fill="#e6a144"/><g fill="#fff3cf"><ellipse cx="34" cy="22" rx="3" ry="1.6"/><ellipse cx="52" cy="16" rx="3" ry="1.6"/><ellipse cx="66" cy="26" rx="3" ry="1.6"/></g><rect x="8" y="38" width="84" height="7" rx="3" fill="#69a83f"/><rect x="10" y="45" width="80" height="6" fill="#f3c21b"/><rect x="8" y="51" width="84" height="12" rx="6" fill="#6b3a24"/><path d="M10 63 h80 v6 q0 10 -10 10 h-60 q-10 0 -10 -10z" fill="#e6a144"/></svg>',
+  boisson: '<svg width="70" height="96" viewBox="0 0 70 96"><path d="M14 20 h42 l-5 70 h-32z" fill="#d3242b"/><path d="M17 42 h36 l-2 24 h-32z" fill="#fff" opacity=".9"/><rect x="12" y="14" width="46" height="8" rx="3" fill="#a8161c"/><path d="M40 14 L48 0" stroke="#2a1210" stroke-width="4"/></svg>' };
+const tous = CARTE.flatMap((c) => c.items.map((i) => ({ ...i, cat: c.cat })));
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const da = (n) => new Intl.NumberFormat("fr-FR").format(n) + " DA";
+const hh = (d) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+/* État partagé entre la borne, le site et le comptoir (même appareil) */
+let E = { cmds: [], seq: 0, ecran: "borne", suivi: null };
+const canal = (() => { try { return new BroadcastChannel("pizzmaker-demo"); } catch (_) { return null; } })();
+const garder = () => { try { localStorage.setItem("pizzmaker-demo", JSON.stringify({ cmds: E.cmds, seq: E.seq, suivi: E.suivi })); } catch (_) {} canal && canal.postMessage("maj"); };
+const relire = () => { try { const x = JSON.parse(localStorage.getItem("pizzmaker-demo") || "null"); if (x) Object.assign(E, x); } catch (_) {} };
+if (canal) canal.onmessage = () => { relire(); dessiner(); };
+
+const P = { borne: [], site: [] };   // paniers
+let catB = "Pizzas", catS = "Pizzas";
+
+let resto = "maker";
+const visibles = (zone) => CARTE.filter((c) => !c.seul || (zone === "site" && resto === c.seul));
+function grille(zone, cat) {
+  const sel = zone === "borne" ? "b" : "s";
+  if (!visibles(zone).some((c) => c.cat === cat)) cat = visibles(zone)[0].cat;
+  $(`#${sel}-cats`).innerHTML = visibles(zone).map((c) => `<button type="button" class="${c.cat === cat ? "on" : ""}" data-cat="${esc(c.cat)}">${esc(c.cat)}</button>`).join("");
+  $(`#${sel}-grille`).innerHTML = tous.filter((i) => i.cat === cat).map((i) => `<button type="button" class="prod" data-prod="${i.id}">
+    <div class="ill" style="background:${FOND[i.ill]}">${ILL[i.ill]}</div><b>${esc(i.nom)}</b><span>${esc(i.desc)}</span>
+    <em>${i.tailles.length > 1 ? "dès " : ""}${da(i.tailles[0][1])}</em></button>`).join("");
+}
+function panierBarre() {
+  const z = E.ecran, L = P[z] || [];
+  const tot = L.reduce((s, l) => s + l.prix * l.q, 0), nb = L.reduce((s, l) => s + l.q, 0);
+  $("#panier").classList.toggle("cache", !(z === "borne" || z === "site") || !nb || (z === "site" && E.suivi));
+  $("#p-nb").textContent = nb + (nb > 1 ? " articles" : " article"); $("#p-tot").textContent = da(tot);
+}
+const fermer = () => { $("#voile").innerHTML = ""; };
+const feuille = (html) => { $("#voile").innerHTML = `<div class="voile" id="vv"><div class="feuille" role="dialog" aria-modal="true">${html}</div></div>`;
+  $("#vv").onclick = (e) => { if (e.target.id === "vv") fermer(); }; };
+
+function choisir(id) {
+  const it = tous.find((x) => x.id === id), sp = SUPP[it.ill];
+  let t = 0, opts = new Set(), q = 1;
+  const pS = (x) => Array.isArray(x[1]) ? x[1][Math.min(t, x[1].length - 1)] : x[1];
+  const prix = () => it.tailles[t][1] + [...opts].reduce((s, o) => s + pS(sp[o]), 0);
+  const rendre = () => feuille(`<div class="ill" style="background:${FOND[it.ill]};border-radius:18px;height:130px;display:grid;place-items:center">${ILL[it.ill]}</div>
+    <h3 style="margin-top:12px">${esc(it.nom)}</h3><div style="color:var(--doux)">${esc(it.desc)}</div>
+    ${it.tailles.length > 1 ? `<div class="lab">Taille</div><div class="choix">${it.tailles.map((x, k) => `<button type="button" class="${k === t ? "on" : ""}" data-t="${k}">${esc(x[0])} · ${da(x[1])}</button>`).join("")}</div>` : `<div style="margin:10px 0">${esc(it.tailles[0][0])}</div>`}
+    ${sp.length ? `<div class="lab">Suppléments et préférences</div><div class="choix">${sp.map((x, k) => `<button type="button" class="${opts.has(k) ? "on" : ""}" data-o="${k}">${esc(x[0])}${pS(x) ? " +" + da(pS(x)) : ""}</button>`).join("")}</div>` : ""}
+    <div class="ligne-p" style="border:0;align-items:center"><div class="qte"><button type="button" data-q="-1" aria-label="Moins">−</button><b>${q}</b><button type="button" data-q="1" aria-label="Plus">+</button></div>
+    <button type="button" class="p" id="aj" style="font-size:18px">Ajouter · ${da(prix() * q)}</button></div>`);
+  rendre();
+  $("#voile").onclick = (e) => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.t) { t = Number(b.dataset.t); rendre(); }
+    else if (b.dataset.o) { const k = Number(b.dataset.o); opts.has(k) ? opts.delete(k) : opts.add(k); rendre(); }
+    else if (b.dataset.q) { q = Math.max(1, q + Number(b.dataset.q)); rendre(); }
+    else if (b.id === "aj") { P[E.ecran].push({ id, ill: it.ill, nom: it.nom, taille: it.tailles.length > 1 ? it.tailles[t][0] : "", opts: [...opts].map((k) => sp[k][0]), prix: prix(), q }); fermer(); $("#voile").onclick = null; panierBarre(); } };
+}
+
+/* Heures de récupération : pas avant le temps de préparation (pizza 10 min, le reste 5 min) + 5 min,
+   par pas de 10 min, dans les horaires du restaurant choisi. */
+function creneaux(L) {
+  const R = RESTOS[resto], prep = Math.max(5, ...((L || []).map((l) => PREP[l.ill] ?? 5)));
+  const d = new Date(Date.now() + (prep + 5) * 60000), ouv = new Date(); ouv.setHours(R.ouvre, 0, 0, 0);
+  if (d < ouv) d.setTime(ouv.getTime() + 15 * 60000);
+  d.setMinutes(Math.ceil(d.getMinutes() / 10) * 10, 0, 0);
+  const fin = new Date(); fin.setHours(R.ferme, 0, 0, 0);
+  return Array.from({ length: 18 }, (_, k) => new Date(d.getTime() + k * 10 * 60000)).filter((x) => x <= fin);
+}
+
+function voirPanier() {
+  const z = E.ecran, L = P[z], tot = L.reduce((s, l) => s + l.prix * l.q, 0);
+  const lignes = L.map((l, k) => `<div class="ligne-p"><div><b>${l.q} × ${esc(l.nom)}</b> ${l.taille ? `<span class="badge">${esc(l.taille)}</span>` : ""}${l.opts.length ? `<div style="color:var(--doux);font-size:14px">${esc(l.opts.join(", "))}</div>` : ""}</div>
+    <div style="text-align:right"><b>${da(l.prix * l.q)}</b><div><button type="button" class="s2" data-del="${k}" style="min-height:34px;padding:4px 10px;margin-top:4px">Retirer</button></div></div></div>`).join("");
+  if (z === "borne") feuille(`<h3>Votre commande</h3>${lignes}<div class="ligne-p" style="border:0"><b>Total</b><b>${da(tot)}</b></div>
+    <div class="lab">Vous mangez…</div><div class="choix"><button type="button" class="on" data-type="Sur place">Sur place</button><button type="button" data-type="À emporter">À emporter</button></div>
+    <p style="color:var(--doux);margin:0 0 10px">Vous payez au comptoir en récupérant votre commande.</p>
+    <button type="button" class="p" id="val" style="width:100%;font-size:19px">Valider ma commande</button>`);
+  else feuille(`<h3>Votre commande</h3>${lignes}<div class="ligne-p" style="border:0"><b>Total</b><b>${da(tot)}</b></div>
+    <form id="f-site"><label class="lab" for="s-nom">Votre prénom</label><input id="s-nom" required autocomplete="given-name" placeholder="Ex. Yacine">
+    <label class="lab" for="s-tel">Téléphone (WhatsApp)</label><input id="s-tel" required inputmode="tel" autocomplete="tel" placeholder="05 .. .. .. ..">
+    <label class="lab" for="s-h">Je passe la récupérer à ${esc(RESTOS[resto].nom)}</label><select id="s-h">${creneaux(L).map((d) => `<option value="${d.toISOString()}">${hh(d)}</option>`).join("")}</select>
+    <p style="color:var(--doux);margin:8px 0">Le restaurant confirme l'heure par WhatsApp. Paiement à la récupération, au comptoir.</p>
+    <button type="submit" class="p" style="width:100%;font-size:19px">Envoyer ma commande</button></form>`);
+  let type = "Sur place";
+  $("#voile").onclick = (e) => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.del) { L.splice(Number(b.dataset.del), 1); panierBarre(); L.length ? voirPanier() : fermer(); }
+    else if (b.dataset.type) { type = b.dataset.type; $("#voile").querySelectorAll("[data-type]").forEach((x) => x.classList.toggle("on", x === b)); }
+    else if (b.id === "val") { const c = nouvelle("borne", { type, resto: "maker" }); P.borne = []; panierBarre();
+      feuille(`<div style="text-align:center"><div style="color:var(--doux)">Votre numéro</div><div class="gros">${c.num}</div><h3>Merci !</h3>
+        <p>Présentez ce numéro au comptoir pour payer. Nous vous appelons quand c'est prêt.</p><button type="button" class="p" id="fin" style="width:100%">Nouvelle commande</button></div>`);
+      $("#voile").onclick = (ev) => { if (ev.target.id === "fin") fermer(); }; } };
+  const f = $("#f-site"); if (f) f.onsubmit = (e) => { e.preventDefault();
+    const c = nouvelle("site", { type: "À emporter", resto, nom: $("#s-nom").value.trim(), tel: $("#s-tel").value.trim(), demande: $("#s-h").value });
+    P.site = []; E.suivi = c.num; garder(); fermer(); dessiner(); };
+}
+function nouvelle(src, x) {
+  E.seq += 1; const L = P[src];
+  const c = { num: (src === "site" ? "W" : "B") + String(E.seq).padStart(3, "0"), src, le: new Date().toISOString(), lignes: L.map((l) => ({ ...l })), total: L.reduce((s, l) => s + l.prix * l.q, 0), etat: "nouv", ...x };
+  E.cmds.unshift(c); garder(); dessiner(); return c;
+}
+
+function carteCmd(c) {
+  const h = c.confirme || c.demande;
+  return `<div class="cmd ${c.etat}"><div class="tete"><span class="num">${esc(c.num)}</span><span><span class="badge">${esc(RESTOS[c.resto || "maker"].nom)}</span> <span class="badge ${c.src}">${c.src === "site" ? "Site" : "Borne"}</span> <span class="badge">${esc(c.type)}</span></span></div>
+    <div style="color:var(--doux);font-size:13px">Reçue à ${hh(new Date(c.le))}${c.nom ? " · " + esc(c.nom) + " · " + esc(c.tel) : ""}</div>
+    <ul>${c.lignes.map((l) => `<li><b>${l.q} × ${esc(l.nom)}</b> ${esc(l.taille)}${l.opts.length ? `<div class="opt">${esc(l.opts.join(", "))}</div>` : ""}</li>`).join("")}</ul>
+    <div style="display:flex;justify-content:space-between"><span>Total</span><b>${da(c.total)}</b></div>
+    ${c.src === "site" ? `<div class="heure">${c.confirme ? "Récupération confirmée à " + hh(new Date(c.confirme)) : "Le client demande " + hh(new Date(c.demande))}</div>` : ""}
+    <div class="actions" style="margin-top:8px">${c.etat === "nouv" ? (c.src === "site"
+      ? `<button type="button" class="ok" data-a="ok" data-n="${c.num}">Valider ${hh(new Date(c.demande))}</button><button type="button" class="s2" data-a="plus" data-n="${c.num}">Proposer +15 min</button>`
+      : `<button type="button" class="p" data-a="prep" data-n="${c.num}">Payée · en cuisine</button>`)
+      : c.etat === "prep" ? `<button type="button" class="ok" data-a="prete" data-n="${c.num}">Prête</button>`
+      : `<button type="button" class="s2" data-a="fin" data-n="${c.num}">Récupérée</button>`}</div></div>`;
+}
+function dessiner() {
+  ["borne", "site", "comptoir"].forEach((z) => $("#e-" + z).classList.toggle("cache", E.ecran !== z));
+  document.querySelectorAll("[data-ecran]").forEach((b) => b.classList.toggle("on", b.dataset.ecran === E.ecran));
+  const act = E.cmds.filter((c) => c.etat !== "fin");
+  $("#nb-att").textContent = act.filter((c) => c.etat === "nouv").length;
+  if (E.ecran === "comptoir") [["nouv", "#c-nouv", "#c-n1"], ["prep", "#c-prep", "#c-n2"], ["prete", "#c-prete", "#c-n3"]].forEach(([e, s, n]) => {
+    const L = act.filter((c) => c.etat === e); $(n).textContent = L.length || ""; $(s).innerHTML = L.map(carteCmd).join("") || `<div class="vide">Rien pour l'instant.</div>`; });
+  if (E.ecran === "site") {
+    const c = E.suivi && E.cmds.find((x) => x.num === E.suivi);
+    $("#s-suivi").innerHTML = c ? `<div class="cmd ${c.etat}" style="max-width:620px"><div class="tete"><span class="num">${esc(c.num)}</span><span class="badge site">Votre commande</span></div>
+      <h3 style="font-size:22px;margin:8px 0">${c.etat === "fin" ? "Récupérée, bon appétit !" : c.etat === "prete" ? "Prête ! Vous pouvez venir." : c.confirme ? "Confirmée pour " + hh(new Date(c.confirme)) : "En attente de confirmation du restaurant…"}</h3>
+      <div style="color:var(--doux)">${c.etat === "nouv" ? "Vous avez demandé " + hh(new Date(c.demande)) + ". Le restaurant valide l'heure ou en propose une autre." : c.etat === "prep" ? "Votre commande est en préparation." : ""}</div>
+      <button type="button" class="s2" id="s-nv" style="margin-top:10px">Nouvelle commande</button></div>` : "";
+    $("#s-resto").innerHTML = Object.entries(RESTOS).map(([k, r]) => `<button type="button" class="${k === resto ? "on" : ""}" data-resto="${k}">${esc(r.nom)} <span style="font-weight:400;color:var(--doux)">· ${esc(r.adr)} · ${r.ouvre}h–00h</span></button>`).join("");
+    $("#s-resto").classList.toggle("cache", !!c);
+    $("#s-cats").classList.toggle("cache", !!c); $("#s-grille").classList.toggle("cache", !!c);
+    const nv = $("#s-nv"); if (nv) nv.onclick = () => { E.suivi = null; garder(); dessiner(); };
+  }
+  panierBarre();
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || b.closest("#voile")) return;
+  if (b.dataset.ecran) { E.ecran = b.dataset.ecran; fermer(); dessiner(); window.scrollTo(0, 0); }
+  else if (b.dataset.cat) { if (E.ecran === "borne") { catB = b.dataset.cat; grille("borne", catB); } else { catS = b.dataset.cat; grille("site", catS); } }
+  else if (b.dataset.prod) choisir(b.dataset.prod);
+  else if (b.dataset.resto) { resto = b.dataset.resto; P.site = []; grille("site", catS); dessiner(); }
+  else if (b.id === "p-voir") voirPanier();
+  else if (b.dataset.a) { const c = E.cmds.find((x) => x.num === b.dataset.n); if (!c) return;
+    if (b.dataset.a === "ok") { c.confirme = c.confirme || c.demande; c.etat = "prep"; }
+    if (b.dataset.a === "plus") { c.confirme = new Date(new Date(c.confirme || c.demande).getTime() + 15 * 60000).toISOString(); c.demande = c.confirme; }
+    if (b.dataset.a === "prep") c.etat = "prep";
+    if (b.dataset.a === "prete") c.etat = "prete";
+    if (b.dataset.a === "fin") c.etat = "fin";
+    garder(); dessiner(); }
+});
+
+const demarrer = (d) => {
+  relire(); if (d && d.cmds) Object.assign(E, d);
+  if (!E.cmds.length) {  // une commande d'exemple pour que le comptoir ne soit pas vide
+    E.seq = 1; E.cmds = [{ num: "W001", src: "site", le: new Date(Date.now() - 4 * 60000).toISOString(), type: "À emporter", nom: "Amine", tel: "05 55 12 34 56",
+      demande: creneaux()[1].toISOString(), resto: "maker", lignes: [{ nom: "All Wenny", ill: "pizza", taille: "Family", opts: ["Champignons"], prix: 2350, q: 1 }, { nom: "Mojito", ill: "boisson", taille: "500 ml", opts: [], prix: 250, q: 2 }], total: 2850, etat: "nouv" }];
+  }
+  grille("borne", catB); grille("site", catS); dessiner();
+};
+demarrer({});
+}
+</script>
+</body>
+</html>
