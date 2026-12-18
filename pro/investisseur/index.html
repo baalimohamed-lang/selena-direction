@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f4c5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Espace investisseur · Navette Pro</title>
+<style>
+:root{--teal:#0f4c5c;--creme:#f5f2ec;--carte:#fff;--txt:#1d2a2e;--s:#6b7a7e;--line:#e6e1d8;--rouge:#b3402f;--vert:#2f7d4f;--orange:#c27b12;--or:#d9a441}
+*{box-sizing:border-box}html,body{margin:0;background:var(--creme);color:var(--txt);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select{font:inherit}button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 14px;font-weight:600;color:inherit}
+button.p{background:var(--teal);color:#fff;border-color:var(--teal)}input,select{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:#fff;font-size:17px}
+.cache{display:none!important}.s{color:var(--s);font-size:14px}
+#verrou{position:fixed;inset:0;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;z-index:9}
+#verrou .b{width:100%;max-width:360px;text-align:center}#verrou h1{margin:0 0 4px;font-size:28px}#verrou label{display:block;text-align:left;font-size:13px;opacity:.8;margin:12px 0 4px}
+#verrou input{text-align:center;letter-spacing:6px;font-size:22px;color:var(--txt)}#verrou button{width:100%;margin-top:16px;background:var(--or);border:0;color:#1d2a2e}#verrou a{color:#fff;opacity:.85;display:inline-block;margin-top:14px;font-size:14px}
+#msg{min-height:22px;margin-top:10px;color:#ffd9cf;font-size:14px}
+header{background:var(--teal);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 16px}header h1{margin:0;font-size:22px}header .s{color:#fff;opacity:.8}
+.mois{display:flex;gap:8px;align-items:center;margin-top:10px}.mois button{min-height:38px;background:rgba(255,255,255,.14);border:0;color:#fff}.mois b{flex:1;text-align:center;text-transform:capitalize}
+main{max-width:720px;margin:0 auto;padding:14px 14px 40px}
+.carte{background:var(--carte);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px}
+.tag{font-size:12.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--s);margin-bottom:8px}
+.grand{font-size:30px;font-weight:800}.ligne{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.ligne:last-child{border:0}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pt{font-size:13px;font-weight:700;border-radius:20px;padding:2px 10px;white-space:nowrap}
+.ok{background:#e3f1e8;color:var(--vert)}.sp{background:#fbefd9;color:var(--orange)}.ret{background:#f8e1dc;color:var(--rouge)}.av{background:#eef0f0;color:var(--s)}
+.rouge{color:var(--rouge)}.vert{color:var(--vert)}.recu{color:var(--teal);text-decoration:underline;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}.modal img{max-width:100%;max-height:85vh;border-radius:12px}
+</style>
+</head>
+<body>
+<div id="verrou"><form class="b" id="f">
+  <h1 id="v-com">Espace investisseur</h1><p style="opacity:.85;margin:0 0 18px">Lecture seule · Navette Pro</p>
+  <div id="b-act" class="cache"><label>Code d'activation reçu</label><input id="v-act" maxlength="12" autocapitalize="characters" style="letter-spacing:3px">
+    <label>Choisissez votre code (6 chiffres)</label><input id="v-n1" type="password" inputmode="numeric" maxlength="6"><label>Retapez-le</label><input id="v-n2" type="password" inputmode="numeric" maxlength="6"></div>
+  <div id="b-code"><label>Votre code à 6 chiffres</label><input id="v-code" type="password" inputmode="numeric" maxlength="6"></div>
+  <button id="v-ok">Entrer</button><div id="msg"></div><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a>
+</form></div>
+<header><div class="s" id="h-nom"></div><h1 id="h-com">…</h1>
+  <div class="mois"><button type="button" id="m-av">◀</button><b id="m-t"></b><button type="button" id="m-ap">▶</button></div></header>
+<main id="main"></main>
+<script>
+const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co", CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
+const $ = (x) => document.querySelector(x);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const da = (n) => Math.round(Number(n) || 0).toLocaleString("fr-FR") + " DA";
+const lire = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, ecrire = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (_) {} };
+let JETON = null, activ = !lire("inv.id"), MOIS = new Date().toISOString().slice(0, 7);
+async function rpc(nom, corps) {
+  const r = await fetch(`${URL_BASE}/rest/v1/rpc/${nom}`, { method: "POST", headers: { apikey: CLE, Authorization: "Bearer " + CLE, "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+  const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch (_) { d = t; }
+  if (!r.ok) { const m = (d && d.message) || t; if (/session|acces retire/i.test(m)) verrou("Session terminée : entrez votre code."); throw new Error(m); }
+  return typeof d === "string" ? JSON.parse(d) : d;
+}
+const app = (fn, a = {}) => rpc("np_app", { j: JETON, fn, a });
+async function empreinte(c) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("navette-pro-invest:" + c)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+function mode() { $("#b-act").classList.toggle("cache", !activ); $("#b-code").classList.toggle("cache", activ); $("#v-ok").textContent = activ ? "Activer mon accès" : "Entrer"; $("#v-lien").textContent = activ ? "J'ai déjà mon code" : "Première fois ? J'ai un code d'activation"; }
+function verrou(t) { JETON = null; $("#verrou").classList.remove("cache"); $("#msg").textContent = t || ""; if (lire("inv.com")) $("#v-com").textContent = lire("inv.com"); mode(); }
+$("#v-lien").onclick = (e) => { e.preventDefault(); activ = !activ; mode(); };
+$("#f").onsubmit = async (e) => { e.preventDefault(); const msg = (t) => { $("#msg").textContent = t; }; $("#v-ok").disabled = true; msg("");
+  try { let r;
+    if (activ) { const a = $("#v-n1").value.trim(); if (!/^\d{6}$/.test(a)) throw new Error("Le code fait 6 chiffres."); if (a !== $("#v-n2").value.trim()) throw new Error("Les deux codes sont différents.");
+      r = await rpc("np_invest_activer", { activation: $("#v-act").value.trim(), h: await empreinte(a) }); }
+    else { const c = $("#v-code").value.trim(); if (!/^\d{6}$/.test(c)) throw new Error("Le code fait 6 chiffres."); r = await rpc("np_invest_connexion", { inv: Number(lire("inv.id")), h: await empreinte(c) }); }
+    if (!r || !r.ok) throw new Error(r && r.bloque_jusqua ? "Trop d'essais, réessayez plus tard." : (r && r.raison) || "Code faux.");
+    JETON = r.jeton; ecrire("inv.id", String(r.inv)); ecrire("inv.com", r.commerce || ""); $("#h-nom").textContent = "Bonjour " + (r.nom || "");
+    ["#v-code", "#v-act", "#v-n1", "#v-n2"].forEach((x) => { $(x).value = ""; }); activ = false; $("#verrou").classList.add("cache"); charger();
+  } catch (er) { msg(er.message); } $("#v-ok").disabled = false; };
+$("#v-code").addEventListener("input", () => { if (!activ && $("#v-code").value.length === 6) $("#f").requestSubmit(); });
+const decale = (k) => { const d = new Date(MOIS + "-15T12:00:00"); d.setMonth(d.getMonth() + k); MOIS = d.toISOString().slice(0, 7); charger(); };
+$("#m-av").onclick = () => decale(-1); $("#m-ap").onclick = () => { if (MOIS < new Date().toISOString().slice(0, 7)) decale(1); };
+async function voir(id) { try { const P = await app("preuve", { id }); const m = document.createElement("div"); m.className = "modal"; m.innerHTML = `<img src="${esc(P.photo)}" alt="Reçu">`; m.onclick = () => m.remove(); document.body.appendChild(m); } catch (e) { alert(e.message); } }
+async function charger() {
+  $("#m-t").textContent = new Date(MOIS + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  $("#main").innerHTML = `<p class="s" style="text-align:center">Chargement…</p>`;
+  let V; try { V = await app("investisseur", { mois: MOIS }); } catch (e) { $("#main").innerHTML = `<div class="carte rouge">${esc(e.message)}</div>`; return; }
+  $("#h-com").textContent = V.commerce || "";
+  const C = V.charges || [], D = V.liste_depenses || [], K = V.clotures || [], F = (V.fournisseurs || []).filter((f) => (f.soldes || []).some((x) => Number(x.reste) > 0));
+  const prouv = C.filter((c) => c.paiement && c.paiement.preuve).length, retard = C.filter((c) => c.en_retard).length, sansP = C.filter((c) => c.paiement && !c.paiement.preuve).length;
+  const ev = V.evolution || [], mx = Math.max(1, ...ev.map((x) => Number(x.ca)));
+  const ecarts = K.filter((k) => Math.abs(Number(k.ecart) || 0) >= 1);
+  const pt = (c) => c.paiement ? (c.paiement.preuve ? `<span class="pt ok">payé · reçu</span>` : `<span class="pt sp">payé sans preuve</span>`) : c.en_retard ? `<span class="pt ret">en retard</span>` : `<span class="pt av">à venir</span>`;
+  const du = F.reduce((t, f) => t + (f.soldes || []).reduce((a, x) => a + (x.devise === "DA" || !x.devise ? Number(x.reste) || 0 : 0), 0), 0);
+  $("#main").innerHTML = `
+    <div class="carte"><div class="tag">Résultat estimé du mois</div><div class="grand ${Number(V.resultat) < 0 ? "rouge" : "vert"}">${da(V.resultat)}</div>
+      <div class="s">Chiffre ${da(V.ca)} − marchandise vendue (estimée) ${da(V.cout_estime)} − dépenses ${da(V.depenses)} − charges payées ${da(V.charges_payees)}</div></div>
+    <div class="duo"><div class="carte"><div class="tag">Chiffre</div><div class="grand" style="font-size:22px">${da(V.ca)}</div><div class="s">${V.tickets} tickets</div></div>
+      <div class="carte"><div class="tag">Charges</div><div style="font-size:15px"><b class="vert">${prouv}</b> prouvées<br>${sansP ? `<b style="color:var(--orange)">${sansP}</b> sans preuve<br>` : ""}${retard ? `<b class="rouge">${retard}</b> en retard` : `<span class="s">aucun retard</span>`}</div></div></div>
+    <div class="carte"><div class="tag">Évolution sur 12 mois</div><div style="display:flex;align-items:flex-end;gap:4px;height:90px">${ev.map((x) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><div style="width:100%;border-radius:4px 4px 0 0;background:${x.mois === MOIS ? "var(--or)" : "var(--teal)"};height:${Math.max(2, Number(x.ca) / mx * 100)}%"></div><span class="s" style="font-size:10px">${new Date(x.mois + "-15").toLocaleDateString("fr-FR", { month: "narrow" })}</span></div>`).join("") || `<p class="s">Pas encore de ventes.</p>`}</div></div>
+    ${(V.boutiques || []).length > 1 ? `<div class="carte"><div class="tag">Par établissement</div>${V.boutiques.map((b) => `<div class="ligne"><span>${esc(b.nom)}</span><b>${da(b.ca)}</b></div>`).join("")}</div>` : ""}
+    <div class="carte"><div class="tag">Charges fixes du mois</div>${C.map((c) => `<div class="ligne"><div><b>${esc(c.libelle)}</b><div class="s">${da(c.montant)}${c.boutique ? " · " + esc(c.boutique) : ""}${c.jour ? " · le " + c.jour : ""}${c.paiement ? " · payé le " + new Date(c.paiement.paye_le + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : ""}</div>
+        ${c.paiement && c.paiement.preuve ? `<span class="recu s" data-pv="${c.paiement.preuve}">📎 voir le reçu</span>` : ""}</div><div>${pt(c)}</div></div>`).join("") || `<p class="s">Aucune charge fixe enregistrée.</p>`}</div>
+    <div class="carte"><div class="tag">Dépenses du mois · ${da(V.depenses)}</div>${D.map((d) => `<div class="ligne"><div><b>${esc(d.libelle || d.categorie)}</b><div class="s">${esc(d.categorie)} · ${new Date(d.date + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}${d.boutique ? " · " + esc(d.boutique) : ""}</div>
+        ${d.preuve ? `<span class="recu s" data-pv="${d.preuve}">📎 voir le reçu</span>` : ""}</div><b>${da(d.montant)}</b></div>`).join("") || `<p class="s">Aucune dépense ce mois.</p>`}</div>
+    <div class="carte"><div class="tag">Caisses · ${K.length} clôture${K.length > 1 ? "s" : ""}${ecarts.length ? ` · <span class="rouge">${ecarts.length} écart${ecarts.length > 1 ? "s" : ""}</span>` : ""}</div>
+      ${K.slice(0, 31).map((k) => `<div class="ligne"><div>${new Date(k.fin).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}<div class="s">${esc(k.boutique || "")}${k.par ? " · " + esc(k.par) : ""}${k.motif ? " · « " + esc(k.motif) + " »" : ""}</div></div>
+        <div style="text-align:right"><b>${da(k.ca)}</b><div class="${Math.abs(Number(k.ecart) || 0) >= 1 ? "rouge" : "s"}">${Math.abs(Number(k.ecart) || 0) >= 1 ? "écart " + (k.ecart > 0 ? "+" : "") + da(k.ecart) : "juste"}</div></div></div>`).join("") || `<p class="s">Aucune clôture ce mois.</p>`}</div>
+    <div class="carte"><div class="tag">Fournisseurs · reste à payer ${da(du)}</div>${F.map((f) => `<div class="ligne"><span>${esc(f.nom)}</span><b>${(f.soldes || []).filter((x) => Number(x.reste) > 0).map((x) => Math.round(x.reste).toLocaleString("fr-FR") + " " + esc(x.devise || "DA")).join(" + ")}</b></div>`).join("") || `<p class="s">Tous les fournisseurs sont payés.</p>`}</div>
+    <p class="s" style="text-align:center">Accès en lecture seule. Les chiffres viennent directement des caisses et de la gestion du commerce.</p>`;
+  document.querySelectorAll("[data-pv]").forEach((x) => x.onclick = () => voir(Number(x.dataset.pv)));
+}
+verrou();
+</script>
+</body>
+</html>

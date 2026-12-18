@@ -213,7 +213,7 @@ body:has(.cmd-cols) main{max-width:1100px}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.14 · 18/12/2026";
+const VERSION = "1.15 · 18/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -526,7 +526,11 @@ async function vAnalyse(SO) {
 /* ------------------------------------------------------------ plus */
 let PLUS = null, CARTE_L = null;
 async function vPlus() {
-  const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes des employés"], ["reglages", "Réglages", "abonnement, code, thème"]];
+  const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes des employés"], ["invest", "Investisseurs", "accès en lecture seule"], ["reglages", "Réglages", "abonnement, code, thème"]];
+  if (PLUS === "invest") {
+    $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
+    $("#p-ret").onclick = () => { PLUS = null; vPlus(); }; return vInvest();
+  }
   if (PLUS === "equipe" || PLUS === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(PLUS)) {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
     $("#p-ret").onclick = () => { PLUS = null; vPlus(); };
@@ -538,7 +542,28 @@ async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
   $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
   document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
-    const k = b.dataset.pl; if (k === "equipe" || k === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(k)) { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+    const k = b.dataset.pl; if (k === "invest" || k === "equipe" || k === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(k)) { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+}
+
+/* ------------------------------------------------------------ investisseurs : voient tout, ne touchent à rien */
+const LIEN_INVEST = "https://direction.maison-selena.com/pro/investisseur/";
+async function vInvest() {
+  $("#t-titre").textContent = "Investisseurs"; $("#t-sous").textContent = "Accès en lecture seule";
+  const L = await app("investisseurs") || [], Z = $("#g-z");
+  Z.innerHTML = `<div class="carte"><p>Un investisseur ou un associé voit, en direct : le chiffre, les caisses et leurs écarts, les charges payées avec leurs reçus, les dépenses, ce qui est dû aux fournisseurs et le résultat du mois. <b>Il ne peut rien modifier.</b></p>
+      <p class="s">Pour qu'il voie les preuves, marquez chaque charge « payée » avec la photo du reçu (Trésorerie → Charges fixes).</p></div>
+    <div class="carte">${L.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(x.nom)}</b><div class="s">${x.active ? "accès activé" + (x.vu ? " · vu " + esc(new Date(x.vu).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "") : "code donné, pas encore activé"}</div></div>
+        <div class="ligne-d"><button type="button" class="petit" data-inv-code="${x.id}" data-nom="${esc(x.nom)}">Nouveau code</button> <button type="button" class="petit" data-inv-ret="${x.id}">Retirer</button></div></div>`).join("") || `<p class="vide">Aucun investisseur pour l'instant.</p>`}
+      <div class="duo"><button type="button" class="p" id="inv-n">＋ Donner un accès</button></div></div>`;
+  const montrerCode = (nom, r) => { const msg = `Bonjour ${nom}, voici votre accès en lecture seule à ${lire("np.commerce") || "notre commerce"} :\n${LIEN_INVEST}\nCode d'activation : ${r.activation} (valable 7 jours), puis choisissez votre propre code à 6 chiffres.`;
+    fenetre(`<h2>Accès de ${esc(nom)}</h2><div class="grand" style="text-align:center;letter-spacing:4px">${esc(r.activation)}</div><p style="white-space:pre-line;background:var(--creme);border-radius:12px;padding:10px">${esc(msg)}</p>
+      <div class="duo"><a class="p" style="display:flex;align-items:center;justify-content:center;border-radius:12px;min-height:48px;text-decoration:none;color:#fff;background:#25D366" href="https://wa.me/?text=${encodeURIComponent(msg)}">Envoyer par WhatsApp</a></div>
+      <div class="duo"><button type="button" class="btn" id="iv-x">Terminé</button></div>`); $("#iv-x").onclick = () => { fermer(); vInvest(); }; };
+  $("#inv-n").onclick = () => { fenetre(`<h2>Donner un accès</h2><label>Nom de l'investisseur ou de l'associé</label><input type="text" id="iv-n" maxlength="60"><p class="err" id="iv-e"></p>
+      <div class="duo"><button type="button" class="btn" id="iv-a">Annuler</button><button type="button" class="p" id="iv-ok">Créer son accès</button></div>`);
+    $("#iv-a").onclick = fermer; $("#iv-ok").onclick = async () => { try { const nom = $("#iv-n").value.trim(); montrerCode(nom, await app("investisseur_creer", { nom })); } catch (e) { $("#iv-e").textContent = e.message; } }; };
+  Z.querySelectorAll("[data-inv-code]").forEach((b) => b.onclick = async () => { if (!confirm("Donner un nouveau code ? L'ancien ne marchera plus.")) return; try { montrerCode(b.dataset.nom, await app("investisseur_creer", { id: b.dataset.invCode })); } catch (e) { dire(e); } });
+  Z.querySelectorAll("[data-inv-ret]").forEach((b) => b.onclick = async () => { if (!confirm("Retirer son accès ?")) return; try { await app("investisseur_retirer", { id: b.dataset.invRet }); vInvest(); } catch (e) { dire(e); } });
 }
 
 /* ------------------------------------------------------------ commandes du site et de la borne */
@@ -1033,15 +1058,38 @@ const soldeTxt = (S) => (S || []).filter((x) => Number(x.reste)).map((x) => Math
 const FREQ_C = { mois: "par mois", trimestre: "par trimestre", an: "par an" };
 const echeance = (c) => { if (!c.jour) return null; const d = new Date(), j = Math.min(28, Number(c.jour)); let e = new Date(d.getFullYear(), d.getMonth(), j);
   if (e < new Date(d.getFullYear(), d.getMonth(), d.getDate())) e = new Date(d.getFullYear(), d.getMonth() + 1, j); return e; };
+function reduirePhoto(fichier) {
+  return new Promise((ok, ko) => { const u = URL.createObjectURL(fichier), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", 0.72)); };
+    im.onerror = () => ko(new Error("Photo illisible")); im.src = u; });
+}
+async function voirPreuve(id) { try { const P = await app("preuve", { id }); fenetre(`<img src="${esc(P.photo)}" alt="" style="width:100%;border-radius:12px"><div class="duo"><button type="button" class="btn" id="pv-x">Fermer</button></div>`); $("#pv-x").onclick = fermer; } catch (e) { dire(e); } }
+/* Marquer une charge payée, avec la photo du reçu : c'est ce que voient les investisseurs. */
+function payerCharge(c, apres) {
+  fenetre(`<h2>${esc(c.libelle)} · payé</h2><label>Montant payé (DA)</label><input type="text" inputmode="numeric" id="pc-m" value="${esc(c.montant)}">
+    <label>Date du paiement</label><input type="date" id="pc-d" value="${ajd()}">
+    <label>Payé par</label><select id="pc-mo"><option value="especes">Espèces</option><option value="banque">Banque / virement</option><option value="cheque">Chèque</option><option value="ccp">CCP</option></select>
+    <label>Photo du reçu</label><input type="file" id="pc-ph" accept="image/*" capture="environment">
+    <p class="s">Avec la photo, le paiement apparaît « prouvé » pour vos associés et investisseurs.</p>
+    <p class="err" id="pc-e"></p><div class="duo"><button type="button" class="btn" id="pc-x">Annuler</button><button type="button" class="p" id="pc-ok">Enregistrer</button></div>`);
+  $("#pc-x").onclick = fermer;
+  $("#pc-ok").onclick = async () => { $("#pc-ok").disabled = true;
+    try { const f = $("#pc-ph").files[0], photo = f ? await reduirePhoto(f) : "";
+      await app("charge_payer", { id: c.id, montant: $("#pc-m").value.replace(/\s/g, ""), date: $("#pc-d").value, mode: $("#pc-mo").value, photo }); fermer(); apres(); }
+    catch (e) { $("#pc-e").textContent = e.message; $("#pc-ok").disabled = false; } };
+}
 async function gCharges() {
-  const C = await app("charges"), Z = $("#g-z");
+  const [C, ET] = await Promise.all([app("charges"), app("charges_etat").catch(() => [])]), Z = $("#g-z");
+  const etat = (id) => ((ET || []).find((x) => x.id === id) || {}).paiement;
   const parMois = C.reduce((t, c) => t + Number(c.montant) / (c.frequence === "an" ? 12 : c.frequence === "trimestre" ? 3 : 1), 0);
   const MODELES = ["Loyer", "CASNOS", "Impôts", "Électricité", "Gaz", "Eau", "Internet", "Salaires"];
   Z.innerHTML = `<div class="carte"><div class="tag"><span>Total ramené au mois</span></div><div class="grand">${da(Math.round(parMois))}</div>
       <p class="s">Remplissez vos charges une fois : l'appli vous prévient quelques jours avant chaque échéance.</p></div>
     <div class="carte">${C.map((c) => { const e = echeance(c), jr = e ? Math.round((e - new Date().setHours(0, 0, 0, 0)) / 864e5) : null;
       return `<div class="ligne" data-ch="${c.id}" style="cursor:pointer"><div class="ligne-g"><b>${esc(c.libelle)}</b><div class="s">${BQ.length > 1 ? (c.boutique ? esc(nomBq(c.boutique)) : "Tous") + " · " : ""}${esc(FREQ_C[c.frequence] || "")}${c.jour ? " · le " + esc(c.jour) : ""}</div></div>
-        <div class="ligne-d"><b>${da(c.montant)}</b>${jr != null ? `<div class="${jr <= 5 ? "rouge" : "s"}">${jr === 0 ? "aujourd'hui" : "dans " + jr + " j"}</div>` : ""}</div></div>`; }).join("") || `<p class="vide">Aucune charge pour l'instant.</p>`}
+        <div class="ligne-d"><b>${da(c.montant)}</b>${etat(c.id) ? `<div class="vert">✓ payé${etat(c.id).preuve ? ` <span data-pv="${etat(c.id).preuve}" style="text-decoration:underline">📎 reçu</span>` : " · sans reçu"}</div>`
+          : `${jr != null ? `<div class="${jr <= 5 ? "rouge" : "s"}">${jr === 0 ? "aujourd'hui" : "dans " + jr + " j"}</div>` : ""}<button type="button" class="petit" data-payer="${c.id}" style="margin-top:4px">Marquer payé</button>`}</div></div>`; }).join("") || `<p class="vide">Aucune charge pour l'instant.</p>`}
       <div class="duo"><button type="button" class="p" id="ch-nouv">＋ Ajouter une charge</button></div></div>
     ${C.length ? "" : `<div class="carte"><div class="tag"><span>Exemples à ajouter</span></div><div class="puces">${MODELES.map((m) => `<button type="button" data-chm="${esc(m)}">${esc(m)}</button>`).join("")}</div></div>`}`;
   const form = (c) => { fenetre(`<h2>${c.id ? "Modifier" : "Nouvelle charge"}</h2><label>Nom</label><input type="text" id="c-l" value="${esc(c.libelle || "")}" maxlength="60">
@@ -1056,7 +1104,10 @@ async function gCharges() {
       fermer(); gCharges(); } catch (e) { $("#c-e").textContent = e.message; } }; };
   $("#ch-nouv").onclick = () => form({});
   Z.querySelectorAll("[data-chm]").forEach((b) => b.onclick = () => form({ libelle: b.dataset.chm }));
-  Z.querySelectorAll("[data-ch]").forEach((r) => r.onclick = () => form(C.find((c) => String(c.id) === r.dataset.ch)));
+  Z.querySelectorAll("[data-ch]").forEach((r) => r.onclick = (e) => {
+    const pv = e.target.closest("[data-pv]"); if (pv) return voirPreuve(Number(pv.dataset.pv));
+    const pa = e.target.closest("[data-payer]"); if (pa) return payerCharge(C.find((c) => String(c.id) === pa.dataset.payer), gCharges);
+    form(C.find((c) => String(c.id) === r.dataset.ch)); });
 }
 
 /* --- fournisseurs */
@@ -1133,11 +1184,13 @@ async function gDepenses() {
       <label>Date</label><input type="date" id="m-d" value="${DEP_MOIS === ajd().slice(0, 7) ? ajd() : DEP_MOIS + "-01"}" max="${ajd()}">
       <label>Pour</label><select id="m-bq"><option value="">Tout le commerce (commun)</option>${BQ.map((b) => `<option value="${esc(b.code)}">${esc(b.nom)}</option>`).join("")}</select>
       <label>Payé par</label><select id="m-mode"><option value="especes">Espèces</option><option value="banque">Banque</option><option value="cheque">Chèque</option><option value="carte">Carte</option><option value="autre">Autre</option></select>
+      <label>Photo du reçu (conseillé)</label><input type="file" id="m-ph" accept="image/*" capture="environment">
       <p class="s">Les achats de marchandise se notent dans Fournisseurs, pas ici.</p>
       <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Enregistrer</button></div>`);
     $("#m-x").onclick = fermer;
     $("#m-ok").onclick = async () => { const m = nombre($("#m-mt").value); if (!(m > 0)) return dire("Montant invalide.");
-      try { await app("depense_ecrire", { categorie: $("#m-cat").value, libelle: $("#m-lib").value, montant: m, date: $("#m-d").value, boutique: $("#m-bq").value, mode: $("#m-mode").value }); fermer(); DEP_MOIS = $("#m-d").value.slice(0, 7) || DEP_MOIS; gDepenses(); } catch (e) { dire(e); } };
+      try { const f = $("#m-ph") && $("#m-ph").files[0], photo = f ? await reduirePhoto(f) : "";
+        await app("depense_ecrire", { categorie: $("#m-cat").value, libelle: $("#m-lib").value, montant: m, date: $("#m-d").value, boutique: $("#m-bq").value, mode: $("#m-mode").value, photo }); fermer(); DEP_MOIS = $("#m-d").value.slice(0, 7) || DEP_MOIS; gDepenses(); } catch (e) { dire(e); } };
   };
 }
 
