@@ -185,7 +185,7 @@ body.th-clair #v-err{color:var(--rouge)}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.9 · 18/12/2026";
+const VERSION = "1.10 · 18/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -209,7 +209,8 @@ function appliquerTheme(T) {
   Object.entries(v).forEach(([k, x]) => (x && /^#[0-9a-fA-F]{3,8}$/.test(x) ? r.setProperty(k, x) : r.removeProperty(k)));
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", T && T.sombre ? "#000000" : T && T.clair && /^#[0-9a-fA-F]{6}$/.test(T.accent) ? T.accent : "#0f4c5c");
   document.querySelectorAll("header img, #verrou img, header .sceau, #verrou .sceau").forEach((el) => {
-    if (el.classList.contains("sceau")) el.remove(); else el.style.display = T && T.sceau ? "none" : ""; });
+    if (el.classList.contains("sceau")) el.remove();
+    else { el.style.display = T && T.sceau ? "none" : ""; el.src = T && /^logos\/[a-z0-9-]+\.png$/.test(T.logo || "") ? T.logo : "icone-192.png"; } });
   if (T && T.sceau) [["header", "afterbegin"], ["#verrou", "afterbegin"]].forEach(([q, w]) => {
     const z = document.querySelector(q); if (z) z.insertAdjacentHTML(w, `<span class="sceau" aria-hidden="true">${esc(String(T.sceau).slice(0, 2))}</span>`); });
 }
