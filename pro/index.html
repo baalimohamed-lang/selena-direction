@@ -142,7 +142,8 @@ body.th-clair #v-err{color:var(--rouge)}
 .cp{background:var(--carte);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:8px;text-align:left;display:flex;flex-direction:column;gap:6px;min-width:0}
 .cp-im{display:grid;place-items:center;position:relative;overflow:hidden;width:100%;height:104px;border-radius:11px;background:var(--creme);color:var(--s)}
 .cp-im i{font-style:normal;font-weight:600}
-.cp-im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cp-im em{position:absolute;left:6px;bottom:6px;z-index:1;font-style:normal;font-size:12px;font-weight:600;background:rgba(0,0,0,.7);color:#fff;border-radius:999px;padding:2px 8px}
+.cp-im img,.cp-im video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cp-im.grande{height:230px;margin:10px 0}
 </style>
 </head>
@@ -184,7 +185,7 @@ body.th-clair #v-err{color:var(--rouge)}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.8 · 18/12/2026";
+const VERSION = "1.9 · 18/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -502,7 +503,7 @@ async function vPlus() {
   }
   /* La carte n'existe que pour les commerces qui ont un site ou une borne de commande. */
   if (CARTE_L === null) { try { CARTE_L = await rpc("np_carte_liste", { j: JETON }); } catch (_) { if (!JETON) return; } if (vue !== "plus" || PLUS) return; }
-  if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["carte", "Carte et photos", "photos du site et de la borne"]);
+  if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["carte", "Carte et photos", "photos, vidéos et GIF du site"]);
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
   $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
   document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
@@ -518,10 +519,10 @@ async function vCarte() {
 function dessinerCarte() {
   const Z = $("#g-z"); if (!Z || PLUS !== "carte") return;
   const cats = [...new Set(CARTE_L.map((x) => x.cat))]; if (!cats.includes(CARTE_CAT)) CARTE_CAT = cats[0];
-  const V = CARTE_L.filter((x) => x.cat === CARTE_CAT), sans = CARTE_L.filter((x) => !x.url).length;
-  $("#t-titre").textContent = "Carte et photos"; $("#t-sous").textContent = sans ? sans + (sans > 1 ? " produits" : " produit") + " sans photo" : "Tous les produits ont une photo";
+  const V = CARTE_L.filter((x) => x.cat === CARTE_CAT), sans = CARTE_L.filter((x) => !x.url && !x.video).length;
+  $("#t-titre").textContent = "Carte et photos"; $("#t-sous").textContent = sans ? sans + (sans > 1 ? " produits" : " produit") + " sans photo" : "Tous les produits ont leur image";
   Z.innerHTML = puces(cats.map((k) => [k, k]), CARTE_CAT, "data-cc")
-    + `<p class="s">Touchez un produit pour changer sa photo.</p><div class="cp-grille">${V.map((x) => `<button type="button" class="cp" data-cp="${esc(x.id)}"><span class="cp-im">${x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : "<i>＋ Photo</i>"}</span><b>${esc(x.nom)}</b></button>`).join("")}</div>`;
+    + `<p class="s">Touchez un produit pour changer sa photo ou mettre une vidéo ou un GIF.</p><div class="cp-grille">${V.map((x) => `<button type="button" class="cp" data-cp="${esc(x.id)}"><span class="cp-im">${x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : x.video ? "" : "<i>＋ Photo</i>"}${x.video ? "<em>▶ Vidéo</em>" : ""}</span><b>${esc(x.nom)}</b></button>`).join("")}</div>`;
   Z.querySelectorAll("[data-cc]").forEach((b) => b.onclick = () => { CARTE_CAT = b.dataset.cc; dessinerCarte(); });
   Z.querySelectorAll("[data-cp]").forEach((b) => b.onclick = () => photoProduit(b.dataset.cp));
 }
@@ -544,24 +545,70 @@ async function envoyerPhoto(corps) {
   if (!r.ok) { const m = d.erreur || "Envoi impossible pour le moment."; if (/session|acces retire/i.test(m)) { fermer(); verrouiller("Session terminée : entrez votre code."); } throw new Error(m); }
   return d;
 }
+/* Vidéo : 20 secondes et 40 Mo au plus. Une image de la vidéo sert de photo tant qu'elle charge. */
+async function lireVideo(f) {
+  const v = document.createElement("video"), src = URL.createObjectURL(f);
+  const attendre = (ev, ms) => new Promise((ok, non) => { const t = setTimeout(() => non(new Error("lent")), ms);
+    v.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); v.addEventListener("error", () => { clearTimeout(t); non(new Error("illisible")); }, { once: true }); });
+  v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = src;
+  let duree = 0, image = null;
+  try { const m = attendre("loadedmetadata", 12000); v.load(); await m; duree = v.duration; }
+  catch (_) { URL.revokeObjectURL(src); throw new Error("Cette vidéo ne s'ouvre pas. Choisissez-en une autre."); }
+  if (isFinite(duree) && duree > 21) { URL.revokeObjectURL(src); throw new Error("Vidéo trop longue : 20 secondes au plus. Raccourcissez-la dans votre galerie."); }
+  try {
+    const p = attendre("seeked", 6000); v.currentTime = isFinite(duree) ? Math.min(1, duree / 2) : .1; await p;
+    const k = Math.min(1, 1200 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement("canvas");
+    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    const u = c.toDataURL("image/jpeg", .82); if (u.length > 2000) image = u;
+  } catch (_) {}
+  return { src, image };
+}
+function typeMedia(f) {
+  const e = (f.name || "").toLowerCase().split(".").pop(), t = (f.type || "").toLowerCase();
+  if (t === "image/gif" || e === "gif") return "image/gif";
+  if (t.startsWith("video/") || ["mp4", "m4v", "mov", "webm"].includes(e)) return t === "video/quicktime" || e === "mov" ? "video/quicktime" : t === "video/webm" || e === "webm" ? "video/webm" : "video/mp4";
+  return "photo";
+}
+async function envoyerFichier(id, f, type, avance) {
+  const d = await envoyerPhoto({ produit: id, action: "preparer", type });
+  await new Promise((ok, non) => { const q = new XMLHttpRequest(); q.open("PUT", d.envoi); q.setRequestHeader("Content-Type", type);
+    q.upload.onprogress = (e) => { if (e.lengthComputable) avance(Math.round(e.loaded / e.total * 100)); };
+    q.onload = () => (q.status < 300 ? ok() : non(new Error("L'envoi n'a pas abouti. Réessayez."))); q.onerror = () => non(new Error("Failed to fetch")); q.send(f.slice(0, f.size, type)); });
+  return envoyerPhoto({ produit: id, action: "valider", chemin: d.chemin });
+}
 function photoProduit(id) {
-  const x = CARTE_L.find((y) => y.id === id); let neuve = null;
-  fenetre(`<h2>${esc(x.nom)}</h2><div class="cp-im grande" id="cp-v">${x.url ? `<img src="${esc(x.url)}" alt="">` : "<i>Pas encore de photo</i>"}</div>
-    <input type="file" id="cp-f" accept="image/*" class="cache">
-    <p class="s" id="cp-m" role="status">La photo s'affiche sur le site et sur la borne.</p>
-    <div class="duo"><button type="button" class="btn" id="cp-ch">${x.url ? "Changer la photo" : "Choisir une photo"}</button><button type="button" class="p cache" id="cp-ok">Enregistrer</button></div>
-    <div class="duo">${x.url ? '<button type="button" class="btn non" id="cp-ret">Retirer la photo</button>' : ""}<button type="button" class="btn" id="cp-fin">Fermer</button></div>`);
+  const x = CARTE_L.find((y) => y.id === id); let neuf = null;
+  const video = (u, poster) => `<video src="${esc(u)}"${poster ? ` poster="${esc(poster)}"` : ""} muted loop playsinline autoplay></video>`;
+  fenetre(`<h2>${esc(x.nom)}</h2><div class="cp-im grande" id="cp-v">${x.video ? video(x.video, x.url) : x.url ? `<img src="${esc(x.url)}" alt="">` : "<i>Pas encore de photo</i>"}</div>
+    <input type="file" id="cp-f" accept="image/*,video/mp4,video/quicktime,video/webm,video/*" class="cache">
+    <p class="s" id="cp-m" role="status">Photo, GIF ou vidéo de 20 secondes au plus. Les vidéos passent en boucle, sans le son.</p>
+    <div class="duo"><button type="button" class="btn" id="cp-ch">${x.url || x.video ? "Changer" : "Choisir"}</button><button type="button" class="p cache" id="cp-ok">Enregistrer</button></div>
+    <div class="duo">${x.video ? '<button type="button" class="btn non" data-cpr="video">Retirer la vidéo</button>' : x.url ? '<button type="button" class="btn non" data-cpr="photo">Retirer la photo</button>' : ""}<button type="button" class="btn" id="cp-fin">Fermer</button></div>`);
   const dit = (t) => { const m = $("#cp-m"); if (m) m.textContent = t; };
   const fige = (o) => document.querySelectorAll("#modal button").forEach((b) => { b.disabled = o; });
-  const faire = async (corps, attente) => { fige(true); dit(attente);
-    try { const d = await envoyerPhoto({ produit: id, ...corps }); x.url = d.url; fermer(); dessinerCarte(); }
+  const faire = async (travail, attente) => { fige(true); dit(attente);
+    try { await travail(); if ($("#cp-v")) fermer(); dessinerCarte(); }
     catch (e) { fige(false); dit(/Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Pas de connexion Internet. Réessayez." : e.message); } };
   $("#cp-ch").onclick = () => $("#cp-f").click();
-  $("#cp-f").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; dit("Préparation de la photo…");
-    try { neuve = await reduirePhoto(f); $("#cp-v").innerHTML = `<img src="${neuve}" alt="">`; $("#cp-ok").classList.remove("cache"); $("#cp-ch").textContent = "En choisir une autre"; dit("Touchez Enregistrer pour la mettre en ligne."); }
-    catch (er) { dit(er.message); } };
-  $("#cp-ok").onclick = () => neuve && faire({ image: neuve.split(",")[1] }, "Envoi en cours…");
-  if (x.url) { let sur = false; $("#cp-ret").onclick = (e) => { if (!sur) { sur = true; e.target.textContent = "Oui, retirer"; dit("Le dessin remplacera la photo. Touchez encore pour confirmer."); return; } faire({ retirer: true }, "Retrait en cours…"); }; }
+  $("#cp-f").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const type = typeMedia(f); dit("Préparation…");
+    try {
+      if (type === "photo") { const u = await reduirePhoto(f); neuf = { type, image: u }; $("#cp-v").innerHTML = `<img src="${u}" alt="">`; }
+      else if (type === "image/gif") { if (f.size > 10 * 1048576) throw new Error("GIF trop lourd : 10 Mo au plus. Une vidéo courte est plus légère."); neuf = { type, f }; $("#cp-v").innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`; }
+      else { if (f.size > 40 * 1048576) throw new Error("Vidéo trop lourde : 40 Mo au plus. Raccourcissez-la dans votre galerie."); const v = await lireVideo(f); neuf = { type, f, image: v.image }; $("#cp-v").innerHTML = video(v.src, v.image); }
+      $("#cp-ok").classList.remove("cache"); $("#cp-ch").textContent = "Autre choix"; dit("Touchez Enregistrer pour mettre en ligne.");
+    } catch (er) { dit(er.message); } };
+  $("#cp-ok").onclick = () => { const n = neuf; if (!n) return;
+    faire(async () => {
+      if (n.type === "photo" || n.type === "image/gif") {
+        x.url = (n.type === "photo" ? await envoyerPhoto({ produit: id, image: n.image.split(",")[1] }) : await envoyerFichier(id, n.f, n.type, (p) => dit(`Envoi en cours… ${p} %`))).url;
+        if (x.video) { await envoyerPhoto({ produit: id, retirer: "video" }); x.video = null; }
+      } else {
+        x.video = (await envoyerFichier(id, n.f, n.type, (p) => dit(`Envoi en cours… ${p} %. Gardez l'appli ouverte.`))).url;
+        if (n.image) { try { x.url = (await envoyerPhoto({ produit: id, image: n.image.split(",")[1] })).url; } catch (_) {} }
+      } }, "Envoi en cours…"); };
+  const R = document.querySelector("[data-cpr]");
+  if (R) { let sur = false; const quoi = R.dataset.cpr; R.onclick = () => { if (!sur) { sur = true; R.textContent = "Oui, retirer"; dit(quoi === "video" ? "La photo prendra sa place. Touchez encore pour confirmer." : "Le dessin remplacera la photo. Touchez encore pour confirmer."); return; }
+    faire(async () => { await envoyerPhoto({ produit: id, retirer: quoi === "video" ? "video" : true }); if (quoi === "video") x.video = null; else x.url = null; }, "Retrait en cours…"); }; }
   $("#cp-fin").onclick = fermer;
 }
 

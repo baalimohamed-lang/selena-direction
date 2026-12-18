@@ -60,7 +60,8 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 120px}
 .prod:hover{border-color:var(--jaune)}
 .prod .ill{height:110px;border-radius:14px;display:grid;place-items:center}
 .ill{overflow:hidden;position:relative}
-.ill img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ill video{pointer-events:none}
+.ill img,.ill video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .bande{display:flex;gap:10px;overflow-x:auto;padding:0 0 12px;scroll-snap-type:x proximity}
 .bande img{flex:none;width:min(62vw,260px);height:150px;object-fit:cover;border-radius:18px;scroll-snap-align:start}
 .prod b{font-size:16px;line-height:1.2}
@@ -149,16 +150,25 @@ const ILL = {
   tacos: '<svg width="110" height="80" viewBox="0 0 110 80"><path d="M10 64 Q55 4 100 64 Z" fill="#f1c36b"/><path d="M20 60 Q55 16 90 60" fill="none" stroke="#5c8c3a" stroke-width="8"/><path d="M26 60 Q55 24 84 60" fill="none" stroke="#c9472f" stroke-width="7"/><path d="M10 64 Q55 4 100 64" fill="none" stroke="#d99a3a" stroke-width="4"/><rect x="8" y="62" width="94" height="8" rx="4" fill="#d99a3a"/></svg>',
   burger: '<svg width="100" height="86" viewBox="0 0 100 86"><path d="M10 38 Q50 -6 90 38 Z" fill="#e6a144"/><g fill="#fff3cf"><ellipse cx="34" cy="22" rx="3" ry="1.6"/><ellipse cx="52" cy="16" rx="3" ry="1.6"/><ellipse cx="66" cy="26" rx="3" ry="1.6"/></g><rect x="8" y="38" width="84" height="7" rx="3" fill="#69a83f"/><rect x="10" y="45" width="80" height="6" fill="#f3c21b"/><rect x="8" y="51" width="84" height="12" rx="6" fill="#6b3a24"/><path d="M10 63 h80 v6 q0 10 -10 10 h-60 q-10 0 -10 -10z" fill="#e6a144"/></svg>',
   boisson: '<svg width="70" height="96" viewBox="0 0 70 96"><path d="M14 20 h42 l-5 70 h-32z" fill="#d3242b"/><path d="M17 42 h36 l-2 24 h-32z" fill="#fff" opacity=".9"/><rect x="12" y="14" width="46" height="8" rx="3" fill="#a8161c"/><path d="M40 14 L48 0" stroke="#2a1210" stroke-width="4"/></svg>' };
-/* Photos choisies par le gérant dans son appli (Carte et photos). Sans réseau : les photos du dossier. Sans photo : le dessin. */
-let PHOTOS = Object.fromEntries(Array.from({ length: 15 }, (_, k) => ["p" + (k + 1), `photos/p${k + 1}.jpg`]));
-const visuel = (i) => PHOTOS[i.id] ? `<img src="${esc(PHOTOS[i.id])}" alt="" loading="lazy">` : ILL[i.ill];
+/* Photos, GIF et vidéos choisis par le gérant dans son appli (Carte et photos). Sans réseau : les photos du dossier. Sans rien : le dessin. */
+let MEDIAS = Object.fromEntries(Array.from({ length: 15 }, (_, k) => ["p" + (k + 1), { p: `photos/p${k + 1}.jpg`, v: null }]));
+const aMedia = (id) => !!(MEDIAS[id] && (MEDIAS[id].p || MEDIAS[id].v));
+/* Une vidéo ne se charge que lorsqu'elle est à l'écran, sans le son. La photo reste dessous si elle ne peut pas être lue. */
+const SANS_VIDEO = matchMedia("(prefers-reduced-motion:reduce)").matches || !!(navigator.connection && navigator.connection.saveData);
+const visuel = (i) => { const m = MEDIAS[i.id] || {};
+  const img = m.p ? `<img src="${esc(m.p)}" alt="" loading="lazy">` : m.v ? "" : ILL[i.ill];
+  return img + (m.v ? `<video data-src="${esc(m.v)}" muted loop playsinline preload="none"${SANS_VIDEO ? ' class="cache"' : ""}></video>` : ""); };
+const OEIL = !SANS_VIDEO && "IntersectionObserver" in window ? new IntersectionObserver((L) => L.forEach((e) => { const v = e.target;
+  if (!v.isConnected) return OEIL.unobserve(v);
+  if (e.isIntersecting) { if (!v.src) { v.onerror = () => v.remove(); v.src = v.dataset.src; } v.play().catch(() => {}); } else v.pause(); }), { threshold: .4 }) : null;
+const lancerVideos = (z) => { if (OEIL && z) z.querySelectorAll("video[data-src]").forEach((v) => { v.muted = true; OEIL.observe(v); }); };
 async function chargerPhotos() {
   try {
-    const r = await fetch("https://qzijtzghhoclejdnscss.supabase.co/rest/v1/rpc/np_carte_photos", { method: "POST",
+    const r = await fetch("https://qzijtzghhoclejdnscss.supabase.co/rest/v1/rpc/np_carte_medias", { method: "POST",
       headers: { apikey: "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u", "Content-Type": "application/json" }, body: '{"v":"pizzmaker"}' });
     if (!r.ok) return;
-    const d = await r.json(); if (!d || !Object.keys(d).length || JSON.stringify(d) === JSON.stringify(PHOTOS)) return;
-    PHOTOS = d; grille("borne", catB); grille("site", catS);
+    const d = await r.json(); if (!d || !Object.keys(d).length || JSON.stringify(d) === JSON.stringify(MEDIAS)) return;
+    MEDIAS = d; grille("borne", catB); grille("site", catS);
   } catch (_) {}
 }
 const tous = CARTE.flatMap((c) => c.items.map((i) => ({ ...i, cat: c.cat })));
@@ -186,6 +196,7 @@ function grille(zone, cat) {
   $(`#${sel}-grille`).innerHTML = tous.filter((i) => i.cat === cat).map((i) => `<button type="button" class="prod" data-prod="${i.id}">
     <div class="ill" style="background:${FOND[i.ill]}">${visuel(i)}</div><b>${esc(i.nom)}</b><span>${esc(i.desc)}</span>
     <em>${i.tailles.length > 1 ? "dès " : ""}${da(i.tailles[0][1])}</em></button>`).join("");
+  lancerVideos($(`#${sel}-grille`));
 }
 function panierBarre() {
   const z = E.ecran, L = P[z] || [];
@@ -194,7 +205,7 @@ function panierBarre() {
   $("#p-nb").textContent = nb + (nb > 1 ? " articles" : " article"); $("#p-tot").textContent = da(tot);
 }
 const fermer = () => { $("#voile").innerHTML = ""; };
-const feuille = (html) => { $("#voile").innerHTML = `<div class="voile" id="vv"><div class="feuille" role="dialog" aria-modal="true">${html}</div></div>`;
+const feuille = (html) => { $("#voile").innerHTML = `<div class="voile" id="vv"><div class="feuille" role="dialog" aria-modal="true">${html}</div></div>`; lancerVideos($("#voile"));
   $("#vv").onclick = (e) => { if (e.target.id === "vv") fermer(); }; };
 
 function choisir(id) {
@@ -202,7 +213,7 @@ function choisir(id) {
   let t = 0, opts = new Set(), q = 1;
   const pS = (x) => Array.isArray(x[1]) ? x[1][Math.min(t, x[1].length - 1)] : x[1];
   const prix = () => it.tailles[t][1] + [...opts].reduce((s, o) => s + pS(sp[o]), 0);
-  const rendre = () => feuille(`<div class="ill" style="background:${FOND[it.ill]};border-radius:18px;height:${PHOTOS[it.id] ? 210 : 130}px;display:grid;place-items:center">${visuel(it)}</div>
+  const rendre = () => feuille(`<div class="ill" style="background:${FOND[it.ill]};border-radius:18px;height:${aMedia(it.id) ? 210 : 130}px;display:grid;place-items:center">${visuel(it)}</div>
     <h3 style="margin-top:12px">${esc(it.nom)}</h3><div style="color:var(--doux)">${esc(it.desc)}</div>
     ${it.tailles.length > 1 ? `<div class="lab">Taille</div><div class="choix">${it.tailles.map((x, k) => `<button type="button" class="${k === t ? "on" : ""}" data-t="${k}">${esc(x[0])} · ${da(x[1])}</button>`).join("")}</div>` : `<div style="margin:10px 0">${esc(it.tailles[0][0])}</div>`}
     ${sp.length ? `<div class="lab">Suppléments et préférences</div><div class="choix">${sp.map((x, k) => `<button type="button" class="${opts.has(k) ? "on" : ""}" data-o="${k}">${esc(x[0])}${pS(x) ? " +" + da(pS(x)) : ""}</button>`).join("")}</div>` : ""}
