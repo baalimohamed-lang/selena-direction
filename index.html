@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-1800";
+  const ici = "12-18-1815";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -184,7 +184,6 @@ button.bq-tuile{background:#F5E6E9;border:1px solid #E6C9CF;border-radius:16px;p
   <button class="p" id="v-ok">Ouvrir</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
-  <button type="button" id="v-voix" style="margin-top:18px;width:100%;background:rgba(255,255,255,.12);color:#f8eedd;border:1px solid rgba(255,255,255,.25)">🎤 Noter une dépense (même sans internet)</button>
   <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version 12-12 · 03h30</div>
 </form></div>
 
@@ -1936,7 +1935,7 @@ async function vAccueil() {
   const jj = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
   const caisse = (code) => { const c = (T.clotures || []).find((x) => x.boutique === code && String(x.fin || "").startsWith(jj));
     return c ? `<div class="s"><b>Caisse clôturée</b> à ${esc(String(c.fin).slice(6))}${c.par ? " · " + esc(c.par) : ""} · touchez pour le détail</div>` : `<div class="s">Caisse pas encore clôturée</div>`; };
-  $("#v-accueil").innerHTML = `<div id="b-notif"></div><button type="button" class="micro" id="b-micro">🎤 Dépense à la voix</button>` + bs.map((b) => `<div class="carte carte-bq" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
+  $("#v-accueil").innerHTML = `<div id="b-notif"></div><button type="button" class="micro" id="b-micro">🎤 Parler à l'appli</button>` + bs.map((b) => `<div class="carte carte-bq" data-action="journee" data-b="${esc(b.code)}" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>${esc(nb(b.code))}</span><span class="s">détail ›</span></div>
       <div class="s">${esc(b.tickets)} ticket(s) aujourd'hui${Number(b.nb_versements_jour) ? ` + ${esc(b.nb_versements_jour)} versement(s)` : ""} · <b>touchez pour voir les chiffres</b></div>
       ${caisse(b.code)}
       <div class="s">Dernier envoi du PC : ${b.synchro ? esc(new Date(b.synchro).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })) : "jamais"}</div></div>`).join("")
@@ -3418,49 +3417,105 @@ function comprendre(phrase) {
   if (/hier/.test(t)) { const d = new Date(); d.setDate(d.getDate() - 1); r.date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; } else r.date = aujourdhui();
   return r;
 }
+/* Assistant à la voix : on voit les mots s'écrire, et la commande s'applique tout de suite.
+   Dépense → enregistrée (bouton Annuler) ; « bilan », « coffre »… → ouvre la page ; « Chaïma a vendu combien le mois passé » → réponse lue à voix haute. */
+const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function periode(t) {
+  const n = new Date(), y = n.getFullYear(), m = n.getMonth();
+  if (/avant[- ]hier/.test(t)) { const d = new Date(y, m, n.getDate() - 2); return [ymd(d), ymd(d), "avant-hier"]; }
+  if (/hier/.test(t)) { const d = new Date(y, m, n.getDate() - 1); return [ymd(d), ymd(d), "hier"]; }
+  if (/aujourd|ce jour|journ[ée]e/.test(t)) return [ymd(n), ymd(n), "aujourd'hui"];
+  const sam = new Date(y, m, n.getDate() - ((n.getDay() + 1) % 7));
+  if (/semaine (pass[ée]e|derni[èe]re|pr[ée]c[ée]dente)/.test(t)) { const a = new Date(sam); a.setDate(a.getDate() - 7); const b = new Date(sam); b.setDate(b.getDate() - 1); return [ymd(a), ymd(b), "la semaine passée"]; }
+  if (/semaine/.test(t)) return [ymd(sam), ymd(n), "cette semaine"];
+  if (/ann[ée]e (pass[ée]e|derni[èe]re|pr[ée]c[ée]dente)/.test(t)) return [`${y - 1}-01-01`, `${y - 1}-12-31`, "en " + (y - 1)];
+  if (/ann[ée]e|annuel/.test(t)) return [`${y}-01-01`, ymd(n), "cette année"];
+  if (/mois (pass[ée]|dernier|pr[ée]c[ée]dent)/.test(t)) { const a = new Date(y, m - 1, 1), b = new Date(y, m, 0); return [ymd(a), ymd(b), "en " + MOIS_FR[a.getMonth()]]; }
+  for (let k = 0; k < 12; k++) if (new RegExp("\\b" + MOIS_FR[k].normalize("NFD").replace(/[\u0300-\u036f]/g, "") + "\\b").test(t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) {
+    const yy = k > m ? y - 1 : y; return [ymd(new Date(yy, k, 1)), ymd(new Date(yy, k + 1, 0)), "en " + MOIS_FR[k] + (yy !== y ? " " + yy : "")]; }
+  return [ymd(new Date(y, m, 1)), ymd(n), "ce mois-ci"];
+}
+const ALLER = [
+  [/bilan|rentabilit|r[ée]sultat/, () => { sousBilan = "rentab"; montrer("bilan"); }, "Voici le bilan."],
+  [/inventaire|zakat/, () => { sousBilan = "inventaire"; montrer("bilan"); }, "Voici l'inventaire."],
+  [/coffre/, () => montrer("coffre"), "Voici le coffre."], [/tr[ée]sorerie|d[ée]penses/, () => montrer("tresor"), "Voici la trésorerie."],
+  [/livraison|colis|ccp/, () => { montrer("tresor"); setTimeout(() => ACTIONS.livraisons && ACTIONS.livraisons(), 400); }, "Voici les livraisons."],
+  [/notification/, () => ouvrirNotifs(), "Voici les notifications."], [/stock|rupture/, () => montrer("stock"), "Voici le stock."],
+  [/fournisseur/, () => montrer("fourn"), "Voici les fournisseurs."], [/formation|quiz|prime|suivi/, () => montrer("formation"), "Voici la formation et le suivi."],
+  [/cliente/, () => montrer("clientes"), "Voici les clientes."], [/atelier|couture/, () => montrer("atelier"), "Voici l'atelier."],
+  [/site|commande en ligne/, () => montrer("site"), "Voici le site."], [/[ée]quipe|planning|pointage/, () => montrer("equipe"), "Voici l'équipe."],
+  [/vente|chiffre/, () => montrer("ventes"), "Voici les ventes."], [/accueil/, () => montrer("accueil"), "Voici l'accueil."],
+];
+const sansAcc = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function parler(t) { try { const u = new SpeechSynthesisUtterance(t.replace(/ DA\b/g, " dinars")); u.lang = "fr-FR"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (_) {} }
+async function repondreVentes(t) {
+  const [du, au, nomP] = periode(t); const V = (await app("vendeuses_par_boutique", { du, au })) || {}; const L = V.vendeuses || [];
+  const ta = sansAcc(t), bq = /rouiba/.test(ta) ? "rouiba" : /alger|lyre/.test(ta) ? "lyre" : null;
+  const qui = L.find((v) => ta.includes(sansAcc(v.nom)));
+  const somme = (bs) => bs.filter((b) => !bq || b.boutique === bq).reduce((a, b) => ({ c: a.c + Number(b.chiffre || 0), v: a.v + Number(b.ventes || 0), ac: a.ac + Number(b.acomptes || 0), tk: a.tk + Number(b.tickets || 0) }), { c: 0, v: 0, ac: 0, tk: 0 });
+  const ou = bq ? (bq === "rouiba" ? " à Rouiba" : " à Alger") : "";
+  if (qui) { const s = somme(qui.boutiques || []);
+    return { titre: `${qui.nom} · ${nomP}${ou}`, texte: `${qui.nom} a fait ${da(s.c)} ${nomP}${ou} : ${da(s.v)} de ventes en ${s.tk} tickets et ${da(s.ac)} d'acomptes.` }; }
+  const s = somme(L.flatMap((v) => v.boutiques || []));
+  const cl = L.map((v) => [v.nom, somme(v.boutiques || []).c]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  return { titre: `Ventes · ${nomP}${ou}`, texte: `${bq ? (bq === "rouiba" ? "Rouiba" : "Alger") : "Les deux boutiques"} : ${da(s.c)} ${nomP}, dont ${da(s.ac)} d'acomptes, en ${s.tk} tickets.`,
+    detail: cl.map(([n, c], i) => `${i + 1}. ${n} : ${da(c)}`).join("<br>") };
+}
 function voixDepense() {
   const Reco = window.SpeechRecognition || window.webkitSpeechRecognition, enLigne = navigator.onLine;
-  $("#modal").innerHTML = `<div class="modal"><div class="boite"><div class="pas-tete"><span></span><h2>Dépense à la voix</h2><button type="button" class="rond" id="vx-x">×</button></div>
-    ${Reco && enLigne ? `<button type="button" class="micro" id="vx-mic">🎤 Touchez et parlez</button>` : ""}
-    <label>${Reco && enLigne ? "Ou dictez / tapez ici" : "Touchez la case, puis le micro 🎤 du clavier"}</label>
-    <textarea id="vx-t" rows="3" style="width:100%;font-size:18px;border-radius:12px;border:1px solid var(--line);padding:10px" placeholder="Ex. J'ai payé 2 500 dinars de ma poche pour le restaurant"></textarea>
-    <div id="vx-r"></div><div id="m-err"></div>
-    <div class="duo"><button type="button" id="vx-ann">Annuler</button><button type="button" class="p" id="vx-ok" disabled>Enregistrer</button></div>
-    ${!JETON ? `<p class="s">Pas connecté : la dépense reste sur ce téléphone et partira quand vous ouvrirez l'appli avec votre code.</p>` : !enLigne ? `<p class="s">Pas d'internet : la dépense part dès que la connexion revient.</p>` : ""}</div></div>`;
-  const fermerV = () => { $("#modal").innerHTML = ""; }; $("#vx-x").onclick = $("#vx-ann").onclick = fermerV;
-  let R = null;
-  const analyser = () => { const ph = $("#vx-t").value.trim(); R = ph ? comprendre(ph) : null;
-    $("#vx-ok").disabled = !(R && R.montant > 0);
-    if (!R) { $("#vx-r").innerHTML = ""; return; }
-    const cats = R.groupe === "maison" ? CATS_MAISON : CATS_SELENA.filter((c) => c !== "marchandise");
-    $("#vx-r").innerHTML = `<div class="carte" style="margin-top:10px"><div class="tag">Ce que j'ai compris</div>
-      <label>Montant (DA)</label><input id="vx-mt" inputmode="numeric" value="${R.montant || ""}" style="font-size:22px;font-weight:700">
-      <label>Pour</label><select id="vx-por"><option value="perso"${R.portee === "perso" ? " selected" : ""}>La maison</option><option value="selena"${R.portee === "selena" ? " selected" : ""}>Selena en général</option><option value="rouiba"${R.portee === "rouiba" ? " selected" : ""}>Boutique de Rouiba</option><option value="lyre"${R.portee === "lyre" ? " selected" : ""}>Boutique d'Alger</option><option value="atelier"${R.portee === "atelier" ? " selected" : ""}>Atelier</option></select>
-      <label>Catégorie</label><select id="vx-cat">${cats.map((c) => `<option${c === R.categorie ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
-      <label>Payé avec</label><select id="vx-via"><option value="poche"${R.via === "poche" ? " selected" : ""}>De ma poche</option><option value="coffre"${R.via === "coffre" ? " selected" : ""}>Argent du coffre</option></select></div>`;
-    $("#vx-mt").oninput = () => { $("#vx-ok").disabled = !(nombre($("#vx-mt").value) > 0); };
-    $("#vx-por").onchange = () => { const m = $("#vx-por").value === "perso", c2 = m ? CATS_MAISON : CATS_SELENA.filter((c) => c !== "marchandise");
-      $("#vx-cat").innerHTML = c2.map((c) => `<option>${esc(c)}</option>`).join(""); };
+  $("#modal").innerHTML = `<div class="modal"><div class="boite"><div class="pas-tete"><span></span><h2>Parler à l'appli</h2><button type="button" class="rond" id="vx-x">×</button></div>
+    ${Reco && enLigne ? `<button type="button" class="micro" id="vx-mic">🎤 Touchez et parlez</button>` : `<p class="s" style="text-align:center">Touchez la case, puis le micro 🎤 du clavier.</p>`}
+    <textarea id="vx-t" rows="3" style="width:100%;font-size:20px;font-weight:600;border-radius:12px;border:2px solid var(--cu);padding:12px" placeholder="Ex. j'ai payé 2 500 de ma poche pour le restaurant · montre-moi le bilan · Chaïma a vendu combien le mois passé"></textarea>
+    <div id="vx-r"></div>
+    <div class="duo"><button type="button" class="p" id="vx-ok">Valider</button></div>
+    ${!JETON ? `<p class="s">Pas connecté : seules les dépenses marchent ici ; elles partiront quand vous ouvrirez l'appli avec votre code.</p>` : ""}</div></div>`;
+  const fermerV = () => { $("#modal").innerHTML = ""; }; $("#vx-x").onclick = fermerV;
+  const T = $("#vx-t"), Z = $("#vx-r"); let fait = "", minuterie = null;
+  const montrerR = (h) => { Z.innerHTML = `<div class="carte" style="margin-top:10px">${h}</div>`; };
+  const executer = async () => {
+    const ph = T.value.trim(); if (!ph || ph === fait) return; fait = ph; clearTimeout(minuterie);
+    const t = ph.toLowerCase(), mt = lireMontant(t);
+    const estDep = mt > 0 && /pay[ée]|d[ée]pens|achet|donn[ée]|r[ée]gl[ée]|pour |de ma poche|coffre|dinars|\bda\b/.test(t) && !/combien|vendu/.test(t);
+    try {
+      if (estDep) {
+        const R = comprendre(ph);
+        const donnees = { montant: R.montant, libelle: ph.slice(0, 120), categorie: R.categorie, portee: R.portee, paye_via: R.via, date: R.date, photo: null, fournisseur_id: "" };
+        const ligne = `<b style="font-size:20px">${da(R.montant)}</b> · ${esc(R.categorie)} · ${R.portee === "perso" ? "maison" : esc(nb(R.portee) || "Selena")} · ${R.via === "coffre" ? "payé avec le coffre" : "de ma poche"}${R.date !== aujourdhui() ? " · hier" : ""}`;
+        if (JETON && navigator.onLine) {
+          const r = await app("tresor_ecrire", { quoi: "depense", donnees });
+          montrerR(`<div class="tag" style="color:var(--vert,#2f6b4a)">Dépense enregistrée ✓</div>${ligne}<div class="duo"><button type="button" id="vx-ann">Annuler cette dépense</button><button type="button" class="p" id="vx-enc">Autre commande</button></div>`);
+          parler(`Dépense de ${R.montant} dinars enregistrée, ${R.categorie}.`);
+          $("#vx-ann").onclick = async () => { try { await app("tresor_ecrire", { quoi: "annuler", donnees: { table: "depense", id: r && r.id, motif: "annulée à la voix" } }); montrerR(`<div class="tag">Dépense annulée.</div>`); parler("Annulée."); } catch (e) { montrerR(`<div class="err">${esc(e.message)}</div>`); } };
+        } else {
+          const L = attente(); L.push(donnees); garderAttente(L);
+          montrerR(`<div class="tag">Dépense gardée sur le téléphone</div>${ligne}<p class="s">Elle partira ${JETON ? "dès que la connexion revient" : "quand vous ouvrirez l'appli avec votre code"}.</p><div class="duo"><button type="button" class="p" id="vx-enc">Autre commande</button></div>`);
+          parler("Dépense notée, elle partira avec la connexion.");
+        }
+      } else if (!JETON) { montrerR(`<p>Entrez d'abord votre code pour cette commande.</p>`); return; }
+      else if (/combien|vendu|chiffre|fait |a fait|ventes? de|total/.test(t)) {
+        if (!navigator.onLine) { montrerR(`<p>Pas d'internet : je ne peux pas répondre à cette question maintenant.</p>`); return; }
+        montrerR(`<p class="s">Je regarde…</p>`); const A = await repondreVentes(t);
+        montrerR(`<div class="tag">${esc(A.titre)}</div><p style="font-size:18px;margin:6px 0">${esc(A.texte)}</p>${A.detail ? `<div class="s">${A.detail}</div>` : ""}<div class="duo"><button type="button" class="p" id="vx-enc">Autre question</button></div>`);
+        parler(A.texte);
+      } else {
+        const g = ALLER.find(([re]) => re.test(t));
+        if (g) { fermerV(); g[1](); parler(g[2]); return; }
+        montrerR(`<p>Je n'ai pas compris.</p><p class="s">Essayez : « j'ai payé 2 500 de ma poche pour le restaurant », « montre-moi le bilan », « Chaïma a vendu combien le mois passé », « combien Rouiba aujourd'hui », « ouvre le coffre ».</p>`); parler("Je n'ai pas compris.");
+      }
+    } catch (e) { montrerR(`<div class="err">${esc(e.message)}</div>`); }
+    const enc = $("#vx-enc"); if (enc) enc.onclick = () => { T.value = ""; fait = ""; Z.innerHTML = ""; if ($("#vx-mic")) $("#vx-mic").click(); else T.focus(); };
   };
-  $("#vx-t").oninput = analyser;
+  // Dictée du clavier : on voit les mots s'écrire ; la commande part 2 s après le dernier mot.
+  T.addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(executer, 2000); });
+  $("#vx-ok").onclick = executer;
   if ($("#vx-mic")) $("#vx-mic").onclick = () => { const r = new Reco(); r.lang = "fr-FR"; r.interimResults = true; r.continuous = false;
-    const b = $("#vx-mic"); b.classList.add("ecoute"); b.textContent = "J'écoute…";
-    r.onresult = (e) => { $("#vx-t").value = [...e.results].map((x) => x[0].transcript).join(" "); analyser(); };
-    r.onend = r.onerror = () => { b.classList.remove("ecoute"); b.textContent = "🎤 Touchez et parlez"; };
-    try { r.start(); } catch (_) { r.onend(); } };
-  else setTimeout(() => $("#vx-t").focus(), 150);
-  $("#vx-ok").onclick = async () => {
-    const m = nombre($("#vx-mt").value); if (!(m > 0)) return;
-    const donnees = { montant: m, libelle: R.libelle.slice(0, 120), categorie: $("#vx-cat").value, portee: $("#vx-por").value, paye_via: $("#vx-via").value, date: R.date, photo: null, fournisseur_id: "", voix: true, cle: Date.now() + "-" + Math.random().toString(36).slice(2, 7) };
-    $("#vx-ok").disabled = true;
-    if (JETON && navigator.onLine) {
-      try { const { cle, voix, ...d2 } = donnees; await app("tresor_ecrire", { quoi: "depense", donnees: d2 }); fermerV(); dire(`Dépense de ${da(m)} enregistrée ✓`); rafraichir && rafraichir(); return; }
-      catch (e) { if (navigator.onLine && !/fetch|network|réseau/i.test(e.message)) { $("#m-err").innerHTML = `<div class="err">${esc(e.message)}</div>`; $("#vx-ok").disabled = false; return; } }
-    }
-    const L = attente(); L.push(donnees); garderAttente(L); fermerV();
-    const t = `Dépense de ${da(m)} gardée sur le téléphone : elle partira ${JETON ? "dès que la connexion revient" : "quand vous ouvrirez l'appli avec votre code"}.`;
-    if (JETON) dire(t); else $("#v-msg").textContent = t;
-  };
+    const b = $("#vx-mic"); b.classList.add("ecoute"); b.textContent = "J'écoute… parlez"; T.value = ""; fait = "";
+    r.onresult = (e) => { T.value = [...e.results].map((x) => x[0].transcript).join(" "); };
+    r.onend = () => { b.classList.remove("ecoute"); b.textContent = "🎤 Touchez et parlez"; executer(); };
+    r.onerror = () => { b.classList.remove("ecoute"); b.textContent = "🎤 Touchez et parlez"; T.focus(); };
+    try { r.start(); } catch (_) { r.onerror(); } };
+  else setTimeout(() => T.focus(), 150);
 }
 async function envoyerAttente() {
   const L = attente(); if (!L.length || !JETON || !MOI || MOI.personne !== "direction") return;
@@ -3469,8 +3524,7 @@ async function envoyerAttente() {
   garderAttente(reste); if (ok) dire(`${ok} dépense${ok > 1 ? "s" : ""} notée${ok > 1 ? "s" : ""} hors connexion ${ok > 1 ? "ont été envoyées" : "a été envoyée"} ✓`);
 }
 window.addEventListener("online", () => envoyerAttente());
-$("#v-voix").onclick = () => voixDepense();
-if (location.hash === "#depense" && !JETON) setTimeout(voixDepense, 400);
+
 preparerVerrou();
 </script>
 </body></html>
