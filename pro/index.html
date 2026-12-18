@@ -154,6 +154,12 @@ body.th-clair #verrou .lien{color:var(--s);opacity:1}
 body.th-clair .points i{border-color:var(--th-accent)}body.th-clair .points i.on{background:var(--th-accent)}
 body.th-clair .pave button{background:#f4f4f4;color:var(--txt)}body.th-clair .pave button.vide2{background:none}
 body.th-clair #v-err{color:var(--rouge)}
+#b-cmd{background:#d9793d;color:#fff;font-weight:700;width:auto;min-width:38px;padding:0 12px}
+.cmd-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;align-items:start;margin-bottom:12px}
+.cmd-c{border-left:4px solid var(--teal)!important}.cmd-c.prep{border-left-color:#d9793d!important}.cmd-c.prete{border-left-color:var(--vert)!important}
+.cmd-t{display:flex;justify-content:space-between;align-items:center;gap:8px}.cmd-n{font-size:23px}.cmd-h{font-weight:700;font-size:17px;margin:6px 0 2px}
+.cmd-c ul{margin:8px 0;padding-left:18px}.cmd-c a{color:inherit}
+body:has(.cmd-cols) main{max-width:1100px}
 .cp-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:10px}
 .cp{background:var(--carte);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:8px;text-align:left;display:flex;flex-direction:column;gap:6px;min-width:0}
 .cp-im{display:grid;place-items:center;position:relative;overflow:hidden;width:100%;height:104px;border-radius:11px;background:var(--creme);color:var(--s)}
@@ -183,6 +189,7 @@ body.th-clair #v-err{color:var(--rouge)}
 <header>
   <img src="icone-192.png" alt="">
   <div class="t"><h1 id="t-titre">Navette Pro</h1><div class="st" id="t-sous"></div></div>
+  <button type="button" id="b-cmd" class="cache" aria-label="Commandes"></button>
   <button type="button" id="b-maj" aria-label="Actualiser">↻</button>
 </header>
 <main>
@@ -201,7 +208,7 @@ body.th-clair #v-err{color:var(--rouge)}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.11 · 18/12/2026";
+const VERSION = "1.12 · 18/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -284,7 +291,7 @@ function montrerVerrou() {
   saisie = ""; points();
 }
 function verrouiller(msg) {
-  JETON = null; CARTE_L = null; PLUS = null; try { sessionStorage.removeItem("np.j"); } catch (_) {}
+  JETON = null; CMD.L = null; $("#b-cmd").classList.add("cache"); CARTE_L = null; PLUS = null; try { sessionStorage.removeItem("np.j"); } catch (_) {}
   etape = ORG ? "pin" : "activation"; $("#verrou").classList.remove("cache"); montrerVerrou();
   $("#v-err").textContent = msg || "";
 }
@@ -318,7 +325,7 @@ function ouvert(r) {
   JETON = r.jeton; ORG = r.org; ecrire("np.org", r.org); if (r.commerce) ecrire("np.commerce", r.commerce);
   try { sessionStorage.setItem("np.j", JETON); } catch (_) {}
   $("#verrou").classList.add("cache"); $("#v-err").textContent = "";
-  montrer(vue);
+  montrer(vue); CMD.L = null; CMD.actif = true; chargerCmd();
 }
 $("#v-act-ok").onclick = () => {
   const c = $("#v-act").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -514,18 +521,57 @@ async function vAnalyse(SO) {
 let PLUS = null, CARTE_L = null;
 async function vPlus() {
   const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes des employés"], ["reglages", "Réglages", "abonnement, code, thème"]];
-  if (PLUS === "equipe" || PLUS === "carte") {
+  if (PLUS === "equipe" || PLUS === "carte" || PLUS === "commandes") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
     $("#p-ret").onclick = () => { PLUS = null; vPlus(); };
-    return PLUS === "carte" ? vCarte() : vEquipe();
+    return PLUS === "commandes" ? vCommandes() : PLUS === "carte" ? vCarte() : vEquipe();
   }
   /* La carte n'existe que pour les commerces qui ont un site ou une borne de commande. */
   if (CARTE_L === null) { try { CARTE_L = await rpc("np_carte_liste", { j: JETON }); } catch (_) { if (!JETON) return; } if (vue !== "plus" || PLUS) return; }
-  if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["carte", "Carte et photos", "photos, vidéos et GIF du site"]);
+  if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["commandes", "Commandes", "site et borne", CMD.L && CMD.L.some((x) => x.etat === "nouv")], ["carte", "Carte et photos", "photos, vidéos et GIF du site"]);
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
   $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
   document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
-    const k = b.dataset.pl; if (k === "equipe" || k === "carte") { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+    const k = b.dataset.pl; if (k === "equipe" || k === "carte" || k === "commandes") { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+}
+
+/* ------------------------------------------------------------ commandes du site et de la borne */
+const CMD = { L: null, actif: true, vus: null };
+$("#b-cmd").onclick = () => { PLUS = "commandes"; window.scrollTo(0, 0); montrer("plus"); };
+function sonner() { try { const c = sonner.c || (sonner.c = new AudioContext()); c.resume(); [0, .22, .44].forEach((t, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = [740, 988, 1245][i]; o.connect(g); g.connect(c.destination);
+  g.gain.setValueAtTime(.0001, c.currentTime + t); g.gain.exponentialRampToValueAtTime(.5, c.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t + .2); o.start(c.currentTime + t); o.stop(c.currentTime + t + .22); }); } catch (_) {} }
+function recevoirCmd(L) {
+  if (L === null) { CMD.actif = false; return; }
+  const N = L.filter((x) => x.etat === "nouv").map((x) => x.id);
+  if (CMD.vus && N.some((i) => !CMD.vus.has(i))) sonner();
+  CMD.vus = new Set([...(CMD.vus || []), ...N]);
+  const avant = JSON.stringify(CMD.L); CMD.L = L;
+  const b = $("#b-cmd"); b.classList.toggle("cache", !N.length); b.textContent = N.length; b.setAttribute("aria-label", N.length + " nouvelle(s) commande(s)");
+  if (PLUS === "commandes" && vue === "plus" && avant !== JSON.stringify(L)) dessinerCmd();
+}
+async function chargerCmd() { if (!JETON || !CMD.actif || document.hidden) return; try { recevoirCmd(await rpc("np_cmd_gerant", { j: JETON })); } catch (_) {} }
+setInterval(chargerCmd, 10000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) chargerCmd(); });
+async function vCommandes() { const L = await rpc("np_cmd_gerant", { j: JETON }); recevoirCmd(L); dessinerCmd(); }
+function dessinerCmd() {
+  const Z = $("#g-z"); if (!Z || PLUS !== "commandes") return; const L = CMD.L || [];
+  $("#t-titre").textContent = "Commandes"; $("#t-sous").textContent = "Site et borne, mises à jour toutes les 10 secondes";
+  const plusTard = (c, m) => heure(new Date(new Date(c.demande).getTime() + m * 60000));
+  const fiche = (c) => `<div class="carte cmd-c ${c.etat}"><div class="cmd-t"><b class="cmd-n">${esc(c.num)}</b><span class="s">${c.src === "site" ? "Site" : "Borne"} · ${esc(c.type)} · ${esc(c.resto_nom)}</span></div>
+    ${c.src === "site" ? `<div class="cmd-h">${c.confirme ? "Confirmée pour " + heure(c.confirme) : "Demandée pour " + heure(c.demande)}</div><div>${esc(c.nom)} · <a href="tel:${esc(c.tel)}">${esc(c.tel)}</a></div>` : `<div class="s">Reçue à ${heure(c.cree)}</div>`}
+    <ul>${c.lignes.map((l) => `<li><b>${esc(l.q)} × ${esc(l.nom)}</b> ${esc(l.taille)}${l.opts.length ? `<div class="s">+ ${esc(l.opts.join(", "))}</div>` : ""}</li>`).join("")}</ul>
+    <div class="ligne" style="padding-bottom:0"><span>Total à payer</span><b>${da(c.total)}</b></div>
+    ${c.etat === "nouv" ? (c.src === "site" ? `<div class="duo"><button type="button" class="p" data-cm="confirmer|${c.id}|0">Valider ${heure(c.demande)}</button></div><div class="duo"><button type="button" class="btn petit" data-cm="confirmer|${c.id}|10">${plusTard(c, 10)}</button><button type="button" class="btn petit" data-cm="confirmer|${c.id}|20">${plusTard(c, 20)}</button><button type="button" class="btn petit non" data-cm="refuser|${c.id}">Refuser</button></div>`
+        : `<div class="duo"><button type="button" class="p" data-cm="confirmer|${c.id}|0">Payée · en cuisine</button><button type="button" class="btn non" data-cm="refuser|${c.id}">Annuler</button></div>`)
+      : c.etat === "prep" ? `<div class="duo"><button type="button" class="p" data-cm="prete|${c.id}">Prête</button></div>` : c.etat === "prete" ? `<div class="duo"><button type="button" class="btn" data-cm="fin|${c.id}">Récupérée</button></div>` : ""}</div>`;
+  const col = (t, e, vide) => { const V = L.filter((c) => c.etat === e); return `<div><div class="tag"><span>${t}</span><span>${V.length || ""}</span></div>${V.map(fiche).join("") || `<p class="s">${vide}</p>`}</div>`; };
+  const F = L.filter((c) => ["fin", "refus", "annul"].includes(c.etat)).reverse(), M = { fin: "récupérée", refus: "refusée", annul: "annulée par le client" };
+  Z.innerHTML = `<div class="cmd-cols">${col("Nouvelles", "nouv", "Aucune nouvelle commande.")}${col("En préparation", "prep", "Rien en cuisine.")}${col("Prêtes", "prete", "Rien en attente.")}</div>
+    ${F.length ? `<details class="carte"><summary class="tag" style="cursor:pointer">Terminées (${F.length})</summary>${F.map((c) => `<div class="ligne"><div class="ligne-g"><b>${esc(c.num)}</b> ${esc(c.nom || "")}<div class="s">${M[c.etat]}</div></div><div class="ligne-d">${da(c.total)}</div></div>`).join("")}</details>` : ""}
+    <p class="s">Gardez l'appli ouverte pendant le service : elle sonne à chaque nouvelle commande.</p>`;
+  Z.querySelectorAll("[data-cm]").forEach((b) => b.onclick = async () => { const [fn, i, m] = b.dataset.cm.split("|");
+    if (fn === "refuser" && !b.dataset.sur) { b.dataset.sur = 1; b.textContent = "Confirmer ?"; return; }
+    b.disabled = true; try { recevoirCmd(await rpc("np_cmd_gerant", { j: JETON, fn, a: { id: Number(i), minutes: Number(m || 0) } })); dessinerCmd(); } catch (e) { b.disabled = false; dire(e); } });
 }
 
 /* ------------------------------------------------------------ carte et photos */
@@ -1067,7 +1113,7 @@ try { JETON = sessionStorage.getItem("np.j"); } catch (_) {}
 appliquerTheme(themeGarde());
 /* Gestes comme dans l'appli Selena : sur une page principale, glisser à gauche = onglet suivant,
    à droite = onglet précédent ; à l'intérieur (fenêtre ou rubrique ouverte), glisser = revenir en arrière. */
-document.addEventListener("visibilitychange", () => { if (document.hidden) { STOCK.onglet = null; GEST = null; ACC_SEC = null; VSEC = null; if (PLUS !== "carte") PLUS = null; /* choisir une photo ouvre la galerie : on garde la page */ } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { STOCK.onglet = null; GEST = null; ACC_SEC = null; VSEC = null; if (PLUS !== "carte" && PLUS !== "commandes") PLUS = null; /* choisir une photo ouvre la galerie : on garde la page */ } });
 (() => { let x0 = null, y0 = 0, t0 = 0, bloque = false;
   const dedans = () => { if ($("#modal").innerHTML.trim()) return "modal";
     const v = $("#v-" + vue); const b = v && [...v.querySelectorAll("button.retour")].find((x) => x.offsetParent !== null); return b || null; };

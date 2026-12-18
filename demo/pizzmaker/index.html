@@ -45,10 +45,10 @@ header{background:var(--rouge);color:#fff;padding:14px 16px 0;border-bottom:5px 
   <nav class="onglets" role="tablist">
     <button type="button" data-ecran="borne" class="on">Borne à l'entrée</button>
     <button type="button" data-ecran="site">Site de commande</button>
-    <button type="button" data-ecran="comptoir">Comptoir <span class="nb" id="nb-att">0</span></button>
+    <button type="button" data-ecran="comptoir">Comptoir</button>
   </nav>
 </header>
-<p class="note-demo">Démo avec la vraie carte de Pizz Maker. Photos placées à titre d'exemple ; la commande d'Amine est un exemple.</p>
+<p class="note-demo">Site en préparation : certaines photos sont placées à titre d'exemple.</p>
 
 <style>
 main{max-width:1240px;margin:0 auto;padding:12px 16px 120px}
@@ -108,12 +108,9 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 120px}
   .vide{color:var(--doux);font-size:14px;padding:6px 0}
   </style>
   <section id="e-comptoir" class="cache">
-    <div class="titre-ecran"><h2>Commandes en cours</h2><p>Les commandes de la borne et du site arrivent ici.</p></div>
-    <div class="colonnes">
-      <div class="col"><h3>Nouvelles <span id="c-n1"></span></h3><div id="c-nouv"></div></div>
-      <div class="col"><h3>En préparation <span id="c-n2"></span></h3><div id="c-prep"></div></div>
-      <div class="col"><h3>Prêtes <span id="c-n3"></span></h3><div id="c-prete"></div></div>
-    </div>
+    <div class="titre-ecran"><h2>Commandes du restaurant</h2></div>
+    <p style="max-width:56ch">Les commandes de la borne et du site arrivent dans l'appli du gérant, protégée par son code, car elles contiennent le nom et le téléphone des clients.</p>
+    <a class="wa or" href="../../pro/" style="max-width:420px">Ouvrir l'appli du gérant</a>
   </section>
 </main>
 
@@ -189,6 +186,7 @@ button{border-radius:6px}
 .heure{background:#3a3222;color:#f3dfb4;border-radius:6px}
 input,select{border-radius:6px;background:#1a1b1e;border-color:#55504a}
 .gros{color:var(--orclair)}
+.ou{text-align:center;color:var(--doux);margin:8px 0}.erreur{color:#f0a08e;margin:6px 0;min-height:1px}button.wa{width:100%;font-size:17px}.wa.or{background:var(--or);color:#1a1712}button:disabled{opacity:.55}.cmd.refus,.cmd.annul{border-left-color:#b5523f}
 .wa{display:block;text-align:center;background:#1c7a45;color:#fff;font-weight:700;text-decoration:none;border-radius:6px;padding:13px 16px}
 </style>
 <script>
@@ -232,12 +230,18 @@ const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const da = (n) => new Intl.NumberFormat("fr-FR").format(n) + " DA";
 const hh = (d) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
-/* État partagé entre la borne, le site et le comptoir (même appareil) */
-let E = { cmds: [], seq: 0, ecran: "borne", suivi: null };
-const canal = (() => { try { return new BroadcastChannel("pizzmaker-demo"); } catch (_) { return null; } })();
-const garder = () => { try { localStorage.setItem("pizzmaker-demo", JSON.stringify({ cmds: E.cmds, seq: E.seq, suivi: E.suivi })); } catch (_) {} canal && canal.postMessage("maj"); };
-const relire = () => { try { const x = JSON.parse(localStorage.getItem("pizzmaker-demo") || "null"); if (x) Object.assign(E, x); } catch (_) {} };
-if (canal) canal.onmessage = () => { relire(); dessiner(); };
+/* État de cet appareil. La commande du client est gardée pour en suivre l'état. */
+let E = { ecran: "borne", suivi: null };
+const garder = () => { try { E.suivi ? localStorage.setItem("pizzmaker-suivi", JSON.stringify(E.suivi)) : localStorage.removeItem("pizzmaker-suivi"); } catch (_) {} };
+const relire = () => { try { E.suivi = JSON.parse(localStorage.getItem("pizzmaker-suivi") || "null"); } catch (_) {} };
+const API = "https://qzijtzghhoclejdnscss.supabase.co/rest/v1/rpc/", CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
+async function rpc(nom, corps) {
+  let r; try { r = await fetch(API + nom, { method: "POST", headers: { apikey: CLE, "Content-Type": "application/json" }, body: JSON.stringify(corps) }); }
+  catch (_) { throw new Error("Pas de connexion Internet. Réessayez."); }
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((d && d.code === "P0001" && d.message) || "Envoi impossible pour le moment. Réessayez.");
+  return d;
+}
 
 const P = { borne: [], site: [] };   // paniers
 let catB = "Pizzas", catS = "Pizzas";
@@ -279,7 +283,7 @@ function choisir(id) {
     if (b.dataset.t) { t = Number(b.dataset.t); rendre(); }
     else if (b.dataset.o) { const k = Number(b.dataset.o); opts.has(k) ? opts.delete(k) : opts.add(k); rendre(); }
     else if (b.dataset.q) { q = Math.max(1, q + Number(b.dataset.q)); rendre(); }
-    else if (b.id === "aj") { P[E.ecran].push({ id, ill: it.ill, nom: it.nom, taille: it.tailles.length > 1 ? it.tailles[t][0] : "", opts: [...opts].map((k) => sp[k][0]), prix: prix(), q }); fermer(); $("#voile").onclick = null; panierBarre(); } };
+    else if (b.id === "aj") { P[E.ecran].push({ id, ill: it.ill, nom: it.nom, taille: it.tailles.length > 1 ? it.tailles[t][0] : "", t, o: [...opts], opts: [...opts].map((k) => sp[k][0]), prix: prix(), q }); fermer(); $("#voile").onclick = null; panierBarre(); } };
 }
 
 /* Heures de récupération : pas avant le temps de préparation (pizza 10 min, le reste 5 min) + 5 min,
@@ -300,102 +304,87 @@ function voirPanier() {
   if (z === "borne") feuille(`<h3>Votre commande</h3>${lignes}<div class="ligne-p" style="border:0"><b>Total</b><b>${da(tot)}</b></div>
     <div class="lab">Vous mangez…</div><div class="choix"><button type="button" class="on" data-type="Sur place">Sur place</button><button type="button" data-type="À emporter">À emporter</button></div>
     <p style="color:var(--doux);margin:0 0 10px">Vous payez au comptoir en récupérant votre commande.</p>
-    <button type="button" class="p" id="val" style="width:100%;font-size:19px">Valider ma commande</button>`);
+    <p id="s-err" role="alert" class="erreur"></p><button type="button" class="p" id="val" style="width:100%;font-size:19px">Valider ma commande</button>`);
   else feuille(`<h3>Votre commande</h3>${lignes}<div class="ligne-p" style="border:0"><b>Total</b><b>${da(tot)}</b></div>
     <form id="f-site"><label class="lab" for="s-nom">Votre prénom</label><input id="s-nom" required autocomplete="given-name" placeholder="Ex. Yacine">
     <label class="lab" for="s-tel">Téléphone (WhatsApp)</label><input id="s-tel" required inputmode="tel" autocomplete="tel" placeholder="05 .. .. .. ..">
     <label class="lab" for="s-h">Je passe la récupérer à ${esc(RESTOS[resto].nom)}</label><select id="s-h">${creneaux(L).map((d) => `<option value="${d.toISOString()}">${hh(d)}</option>`).join("")}</select>
-    <p style="color:var(--doux);margin:8px 0">WhatsApp s'ouvre avec votre commande déjà écrite : appuyez sur Envoyer. Le restaurant vous confirme l'heure. Paiement à la récupération, au comptoir.</p>
-    <button type="submit" class="p" style="width:100%;font-size:19px">Envoyer par WhatsApp</button></form>`);
+    <p style="color:var(--doux);margin:8px 0">Sur le site, vous suivez votre commande en direct sur cette page. Paiement à la récupération, au comptoir.</p>
+    <p id="s-err" role="alert" class="erreur"></p>
+    ${creneaux(L).length ? `<button type="submit" value="site" class="p" style="width:100%;font-size:19px">Commander sur le site</button>
+    <div class="ou">ou</div><button type="submit" value="wa" class="wa">Commander par WhatsApp</button>` : `<p class="erreur">${esc(RESTOS[resto].nom)} est fermé pour aujourd'hui. Revenez demain à partir de ${RESTOS[resto].ouvre}h.</p>`}</form>`);
   let type = "Sur place";
   $("#voile").onclick = (e) => { const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.del) { L.splice(Number(b.dataset.del), 1); panierBarre(); L.length ? voirPanier() : fermer(); }
     else if (b.dataset.type) { type = b.dataset.type; $("#voile").querySelectorAll("[data-type]").forEach((x) => x.classList.toggle("on", x === b)); }
-    else if (b.id === "val") { const c = nouvelle("borne", { type, resto: "maker" }); P.borne = []; panierBarre();
+    else if (b.id === "val") { b.disabled = true; b.textContent = "Envoi…";
+      envoyer("borne", { type, resto: "maker" }).then((c) => { P.borne = []; panierBarre();
       feuille(`<div style="text-align:center"><div style="color:var(--doux)">Votre numéro</div><div class="gros">${c.num}</div><h3>Merci !</h3>
         <p>Présentez ce numéro au comptoir pour payer. Nous vous appelons quand c'est prêt.</p><button type="button" class="p" id="fin" style="width:100%">Nouvelle commande</button></div>`);
-      $("#voile").onclick = (ev) => { if (ev.target.id === "fin") fermer(); }; } };
-  const f = $("#f-site"); if (f) f.onsubmit = (e) => { e.preventDefault();
-    const c = nouvelle("site", { type: "À emporter", resto, nom: $("#s-nom").value.trim(), tel: $("#s-tel").value.trim(), demande: $("#s-h").value });
-    P.site = []; E.suivi = c.num; garder(); fermer(); dessiner(); window.scrollTo(0, 0); window.open(lienWhatsApp(c), "_blank", "noopener"); };
+      $("#voile").onclick = (ev) => { if (ev.target.id === "fin") fermer(); };
+      }).catch((er) => { b.disabled = false; b.textContent = "Valider ma commande"; $("#s-err").textContent = er.message; }); } };
+  const f = $("#f-site"); if (f) f.onsubmit = async (e) => { e.preventDefault();
+    const x = { type: "À emporter", resto, nom: $("#s-nom").value.trim(), tel: $("#s-tel").value.trim(), demande: $("#s-h").value };
+    const fini = (c) => { P.site = []; E.suivi = c; garder(); fermer(); dessiner(); window.scrollTo(0, 0); };
+    if (e.submitter && e.submitter.value === "wa") {
+      const c = { ...x, wa: true, lignes: L.map((l) => ({ ...l })), total: tot }; c.lien = lienWhatsApp(c);
+      fini(c); window.open(c.lien, "_blank", "noopener"); return; }
+    const B = [...f.querySelectorAll("button")]; B.forEach((b) => { b.disabled = true; }); $("#s-err").textContent = "Envoi en cours…";
+    try { fini(await envoyer("site", x)); } catch (er) { B.forEach((b) => { b.disabled = false; }); $("#s-err").textContent = er.message; } };
 }
 /* Commande envoyée au restaurant par WhatsApp : le message est rédigé, le client appuie sur Envoyer. */
 const WHATSAPP = "213659848459";
 const lienWhatsApp = (c) => "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent([
-  `Bonjour, voici ma commande ${c.num} (${RESTOS[c.resto || "maker"].nom})`, "",
+  `Bonjour, je voudrais commander (${RESTOS[c.resto || "maker"].nom})`, "",
   ...c.lignes.map((l) => `• ${l.q} × ${l.nom}${l.taille ? " " + l.taille : ""}${l.opts.length ? " + " + l.opts.join(", ") : ""} : ${da(l.prix * l.q)}`), "",
   `Total : ${da(c.total)}, à payer au comptoir`, `Je passe à ${hh(new Date(c.demande))}`, `Nom : ${c.nom}`, `Téléphone : ${c.tel}`, "", "Merci de me confirmer l'heure."].join("\n").replace(/[\u00a0\u202f]/g, " "));
-function nouvelle(src, x) {
-  E.seq += 1; const L = P[src];
-  let num = "B" + String(E.seq).padStart(3, "0");
-  if (src === "site") do { num = "W" + (100 + Math.floor(Math.random() * 900)); } while (E.cmds.some((y) => y.num === num));
-  const c = { num, src, le: new Date().toISOString(), lignes: L.map((l) => ({ ...l })), total: L.reduce((s, l) => s + l.prix * l.q, 0), etat: "nouv", ...x };
-  E.cmds.unshift(c); garder(); dessiner(); return c;
+/* Le serveur recalcule les prix à partir de la carte et donne le numéro. */
+const envoyer = (src, x) => rpc("np_cmd_creer", { v: "pizzmaker", c: { src, ...x, lignes: P[src].map((l) => ({ id: l.id, t: l.t, q: l.q, o: l.o })) } });
+async function suivre(annuler = false) {
+  const c = E.suivi; if (!c || !c.jeton || (!annuler && (document.hidden || E.ecran !== "site" || ["fin", "refus", "annul"].includes(c.etat)))) return;
+  try { const d = await rpc("np_cmd_suivi", { k: c.jeton, annuler }); if (E.suivi !== c) return;
+    if (!d) E.suivi = null; else { if (d.etat === c.etat && d.confirme === c.confirme) return; E.suivi = { ...c, ...d }; }
+    garder(); dessiner(); } catch (er) { if (annuler) alert(er.message); }
 }
-
-function carteCmd(c) {
-  const h = c.confirme || c.demande;
-  return `<div class="cmd ${c.etat}"><div class="tete"><span class="num">${esc(c.num)}</span><span><span class="badge">${esc(RESTOS[c.resto || "maker"].nom)}</span> <span class="badge ${c.src}">${c.src === "site" ? "Site" : "Borne"}</span> <span class="badge">${esc(c.type)}</span></span></div>
-    <div style="color:var(--doux);font-size:13px">Reçue à ${hh(new Date(c.le))}${c.nom ? " · " + esc(c.nom) + " · " + esc(c.tel) : ""}</div>
-    <ul>${c.lignes.map((l) => `<li><b>${l.q} × ${esc(l.nom)}</b> ${esc(l.taille)}${l.opts.length ? `<div class="opt">${esc(l.opts.join(", "))}</div>` : ""}</li>`).join("")}</ul>
-    <div style="display:flex;justify-content:space-between"><span>Total</span><b>${da(c.total)}</b></div>
-    ${c.src === "site" ? `<div class="heure">${c.confirme ? "Récupération confirmée à " + hh(new Date(c.confirme)) : "Le client demande " + hh(new Date(c.demande))}</div>` : ""}
-    <div class="actions" style="margin-top:8px">${c.etat === "nouv" ? (c.src === "site"
-      ? `<button type="button" class="ok" data-a="ok" data-n="${c.num}">Valider ${hh(new Date(c.demande))}</button><button type="button" class="s2" data-a="plus" data-n="${c.num}">Proposer +15 min</button>`
-      : `<button type="button" class="p" data-a="prep" data-n="${c.num}">Payée · en cuisine</button>`)
-      : c.etat === "prep" ? `<button type="button" class="ok" data-a="prete" data-n="${c.num}">Prête</button>`
-      : `<button type="button" class="s2" data-a="fin" data-n="${c.num}">Récupérée</button>`}</div></div>`;
+setInterval(suivre, 8000);
+function carteSuivi(c) {
+  const R = RESTOS[c.resto] || RESTOS.maker, nv = (t) => `<button type="button" class="s2" id="s-nv" style="margin-top:10px">${t}</button>`;
+  if (c.wa) return `<div class="cmd nouv" style="max-width:620px"><h3 style="font-size:24px;margin:4px 0 8px">Finissez sur WhatsApp</h3><p style="margin:0 0 12px">Votre commande est déjà écrite. Elle part quand vous appuyez sur Envoyer dans WhatsApp.</p>
+    <a class="wa" href="${esc(c.lien)}" target="_blank" rel="noopener">Ouvrir WhatsApp</a>${nv("Nouvelle commande")}</div>`;
+  const h = c.confirme || c.demande, T = { nouv: ["En attente de confirmation…", `Vous avez demandé ${hh(new Date(c.demande))}. Le restaurant vous confirme l'heure ici même, gardez cette page ouverte.`],
+    prep: ["Confirmée pour " + hh(new Date(h)), (c.confirme && c.confirme !== c.demande ? `Vous aviez demandé ${hh(new Date(c.demande))}. ` : "") + "Votre commande est en préparation."],
+    prete: ["Prête ! Vous pouvez venir.", `${R.nom}, ${R.adr}.`], fin: ["Récupérée, bon appétit !", ""],
+    refus: ["Commande refusée", "Le restaurant ne peut pas la préparer. Choisissez une autre heure ou écrivez-lui sur WhatsApp."], annul: ["Commande annulée", ""] }[c.etat] || ["", ""];
+  return `<div class="cmd ${c.etat}" style="max-width:620px" aria-live="polite"><div class="tete"><span class="num">${esc(c.num)}</span><b>${da(c.total)}</b></div>
+    <h3 style="font-size:24px;margin:8px 0">${T[0]}</h3><div style="color:var(--doux)">${esc(T[1])}</div>
+    ${c.etat === "nouv" ? '<button type="button" class="s2" id="s-ann" style="margin-top:10px">Annuler ma commande</button>' : ["fin", "refus", "annul"].includes(c.etat) ? nv("Nouvelle commande") : ""}</div>`;
 }
 function dessiner() {
   ["borne", "site", "comptoir"].forEach((z) => $("#e-" + z).classList.toggle("cache", E.ecran !== z));
   document.querySelectorAll("[data-ecran]").forEach((b) => b.classList.toggle("on", b.dataset.ecran === E.ecran));
-  const act = E.cmds.filter((c) => c.etat !== "fin");
-  $("#nb-att").textContent = act.filter((c) => c.etat === "nouv").length;
-  if (E.ecran === "comptoir") [["nouv", "#c-nouv", "#c-n1"], ["prep", "#c-prep", "#c-n2"], ["prete", "#c-prete", "#c-n3"]].forEach(([e, s, n]) => {
-    const L = act.filter((c) => c.etat === e); $(n).textContent = L.length || ""; $(s).innerHTML = L.map(carteCmd).join("") || `<div class="vide">Rien pour l'instant.</div>`; });
   if (E.ecran === "site") {
-    const c = E.suivi && E.cmds.find((x) => x.num === E.suivi);
-    $("#s-suivi").innerHTML = c ? `<div class="cmd ${c.etat}" style="max-width:620px"><div class="tete"><span class="num">${esc(c.num)}</span><span class="badge site">Votre commande</span></div>
-      <h3 style="font-size:22px;margin:8px 0">${c.etat === "fin" ? "Récupérée, bon appétit !" : c.etat === "prete" ? "Prête ! Vous pouvez venir." : c.confirme ? "Confirmée pour " + hh(new Date(c.confirme)) : "En attente de confirmation du restaurant…"}</h3>
-      <div style="color:var(--doux)">${c.etat === "nouv" ? "Vous avez demandé " + hh(new Date(c.demande)) + ". Le restaurant valide l'heure ou en propose une autre." : c.etat === "prep" ? "Votre commande est en préparation." : ""}</div>
-      ${c.etat === "nouv" ? `<p style="margin:10px 0 8px">Si WhatsApp ne s'est pas ouvert, touchez ce bouton puis appuyez sur Envoyer.</p><a class="wa" href="${esc(lienWhatsApp(c))}" target="_blank" rel="noopener">Envoyer ma commande par WhatsApp</a>` : ""}
-      <button type="button" class="s2" id="s-nv" style="margin-top:10px">Nouvelle commande</button></div>` : "";
+    const c = E.suivi;
+    $("#s-suivi").innerHTML = c ? carteSuivi(c) : "";
     $("#s-resto").innerHTML = Object.entries(RESTOS).map(([k, r]) => `<button type="button" class="${k === resto ? "on" : ""}" data-resto="${k}">${esc(r.nom)} <span style="font-weight:400;color:var(--doux)">· ${esc(r.adr)} · ${r.ouvre}h–00h</span></button>`).join("");
-    $("#s-resto").classList.toggle("cache", !!c);
-    document.querySelectorAll("#e-site .accroche, #e-site .bande").forEach((x) => x.classList.toggle("cache", !!c));
-    $("#s-cats").classList.toggle("cache", !!c); $("#s-grille").classList.toggle("cache", !!c);
+    ["#s-resto", "#s-cats", "#s-grille", "#e-site .accroche", "#e-site .bande"].forEach((q) => $(q).classList.toggle("cache", !!c));
     const nv = $("#s-nv"); if (nv) nv.onclick = () => { E.suivi = null; garder(); dessiner(); };
+    const an = $("#s-ann"); if (an) { let sur = false; an.onclick = () => { if (!sur) { sur = true; an.textContent = "Oui, annuler"; return; } an.disabled = true; suivre(true); }; }
   }
   panierBarre();
 }
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || b.closest("#voile")) return;
-  if (b.dataset.ecran) { E.ecran = b.dataset.ecran; fermer(); dessiner(); window.scrollTo(0, 0); }
+  if (b.dataset.ecran) { E.ecran = b.dataset.ecran; fermer(); dessiner(); suivre(); window.scrollTo(0, 0); }
   else if (b.dataset.cat) { if (E.ecran === "borne") { catB = b.dataset.cat; grille("borne", catB); } else { catS = b.dataset.cat; grille("site", catS); } }
   else if (b.dataset.prod) choisir(b.dataset.prod);
   else if (b.dataset.resto) { resto = b.dataset.resto; P.site = []; grille("site", catS); dessiner(); }
   else if (b.id === "p-voir") voirPanier();
-  else if (b.dataset.a) { const c = E.cmds.find((x) => x.num === b.dataset.n); if (!c) return;
-    if (b.dataset.a === "ok") { c.confirme = c.confirme || c.demande; c.etat = "prep"; }
-    if (b.dataset.a === "plus") { c.confirme = new Date(new Date(c.confirme || c.demande).getTime() + 15 * 60000).toISOString(); c.demande = c.confirme; }
-    if (b.dataset.a === "prep") c.etat = "prep";
-    if (b.dataset.a === "prete") c.etat = "prete";
-    if (b.dataset.a === "fin") c.etat = "fin";
-    garder(); dessiner(); }
 });
 
-const demarrer = (d) => {
-  relire(); if (d && d.cmds) Object.assign(E, d);
-  if (!E.cmds.length) {  // une commande d'exemple pour que le comptoir ne soit pas vide
-    E.seq = 1; E.cmds = [{ num: "W001", src: "site", le: new Date(Date.now() - 4 * 60000).toISOString(), type: "À emporter", nom: "Amine", tel: "05 55 12 34 56",
-      demande: creneaux()[1].toISOString(), resto: "maker", lignes: [{ nom: "All Wenny", ill: "pizza", taille: "Family", opts: ["Champignons"], prix: 2350, q: 1 }, { nom: "Mojito", ill: "boisson", taille: "500 ml", opts: [], prix: 250, q: 2 }], total: 2850, etat: "nouv" }];
-  }
-  grille("borne", catB); grille("site", catS); dessiner();
-};
-demarrer({});
+relire(); grille("borne", catB); grille("site", catS); dessiner(); suivre();
 chargerPhotos(); setInterval(chargerPhotos, 5 * 60000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) chargerPhotos(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { chargerPhotos(); suivre(); } });
 }
 </script>
 </body>
