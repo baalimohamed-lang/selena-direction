@@ -124,6 +124,12 @@ body.th-sombre .barres i.auj{background:var(--th-accent)}
 body.th-sombre .barres i{background:#4a4a4f}
 body.th-sombre main::before{content:"";position:fixed;right:-40px;bottom:70px;width:220px;height:220px;pointer-events:none;opacity:.05;
   background:radial-gradient(circle at 50% 50%,transparent 58%,var(--th-accent) 59%,var(--th-accent) 63%,transparent 64%);z-index:0}
+.cp-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:10px}
+.cp{background:var(--carte);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:8px;text-align:left;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cp-im{display:grid;place-items:center;position:relative;overflow:hidden;width:100%;height:104px;border-radius:11px;background:var(--creme);color:var(--s)}
+.cp-im i{font-style:normal;font-weight:600}
+.cp-im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cp-im.grande{height:230px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -164,7 +170,7 @@ body.th-sombre main::before{content:"";position:fixed;right:-40px;bottom:70px;wi
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.6 · 18/12/2026";
+const VERSION = "1.7 · 18/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -244,7 +250,7 @@ function montrerVerrou() {
   saisie = ""; points();
 }
 function verrouiller(msg) {
-  JETON = null; try { sessionStorage.removeItem("np.j"); } catch (_) {}
+  JETON = null; CARTE_L = null; PLUS = null; try { sessionStorage.removeItem("np.j"); } catch (_) {}
   etape = ORG ? "pin" : "activation"; $("#verrou").classList.remove("cache"); montrerVerrou();
   $("#v-err").textContent = msg || "";
 }
@@ -471,18 +477,77 @@ async function vAnalyse(SO) {
 }
 
 /* ------------------------------------------------------------ plus */
-let PLUS = null;
+let PLUS = null, CARTE_L = null;
 async function vPlus() {
   const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes des employés"], ["reglages", "Réglages", "abonnement, code, thème"]];
-  if (PLUS === "equipe") {
+  if (PLUS === "equipe" || PLUS === "carte") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
     $("#p-ret").onclick = () => { PLUS = null; vPlus(); };
-    return vEquipe();
+    return PLUS === "carte" ? vCarte() : vEquipe();
   }
+  /* La carte n'existe que pour les commerces qui ont un site ou une borne de commande. */
+  if (CARTE_L === null) { try { CARTE_L = await rpc("np_carte_liste", { j: JETON }); } catch (_) { if (!JETON) return; } if (vue !== "plus" || PLUS) return; }
+  if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["carte", "Carte et photos", "photos du site et de la borne"]);
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
   $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
   document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
-    const k = b.dataset.pl; if (k === "equipe") { PLUS = "equipe"; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+    const k = b.dataset.pl; if (k === "equipe" || k === "carte") { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+}
+
+/* ------------------------------------------------------------ carte et photos */
+let CARTE_CAT = null;
+async function vCarte() {
+  CARTE_L = await rpc("np_carte_liste", { j: JETON });
+  dessinerCarte();
+}
+function dessinerCarte() {
+  const Z = $("#g-z"); if (!Z || PLUS !== "carte") return;
+  const cats = [...new Set(CARTE_L.map((x) => x.cat))]; if (!cats.includes(CARTE_CAT)) CARTE_CAT = cats[0];
+  const V = CARTE_L.filter((x) => x.cat === CARTE_CAT), sans = CARTE_L.filter((x) => !x.url).length;
+  $("#t-titre").textContent = "Carte et photos"; $("#t-sous").textContent = sans ? sans + (sans > 1 ? " produits" : " produit") + " sans photo" : "Tous les produits ont une photo";
+  Z.innerHTML = puces(cats.map((k) => [k, k]), CARTE_CAT, "data-cc")
+    + `<p class="s">Touchez un produit pour changer sa photo.</p><div class="cp-grille">${V.map((x) => `<button type="button" class="cp" data-cp="${esc(x.id)}"><span class="cp-im">${x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : "<i>＋ Photo</i>"}</span><b>${esc(x.nom)}</b></button>`).join("")}</div>`;
+  Z.querySelectorAll("[data-cc]").forEach((b) => b.onclick = () => { CARTE_CAT = b.dataset.cc; dessinerCarte(); });
+  Z.querySelectorAll("[data-cp]").forEach((b) => b.onclick = () => photoProduit(b.dataset.cp));
+}
+/* Réduit la photo sur le téléphone avant l'envoi : 1200 px au plus, en JPEG (retire aussi la position GPS). */
+async function reduirePhoto(f) {
+  const u = URL.createObjectURL(f);
+  try {
+    const im = new Image(); im.src = u;
+    try { await im.decode(); } catch (_) { throw new Error("Cette photo ne s'ouvre pas. Choisissez-en une autre."); }
+    const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", .82);
+  } finally { URL.revokeObjectURL(u); }
+}
+async function envoyerPhoto(corps) {
+  const r = await fetch(`${URL_BASE}/functions/v1/np-carte-photo`, { method: "POST",
+    headers: { apikey: CLE, "Content-Type": "application/json" }, body: JSON.stringify({ jeton: JETON, ...corps }) });
+  let d = {}; try { d = await r.json(); } catch (_) {}
+  if (!r.ok) { const m = d.erreur || "Envoi impossible pour le moment."; if (/session|acces retire/i.test(m)) { fermer(); verrouiller("Session terminée : entrez votre code."); } throw new Error(m); }
+  return d;
+}
+function photoProduit(id) {
+  const x = CARTE_L.find((y) => y.id === id); let neuve = null;
+  fenetre(`<h2>${esc(x.nom)}</h2><div class="cp-im grande" id="cp-v">${x.url ? `<img src="${esc(x.url)}" alt="">` : "<i>Pas encore de photo</i>"}</div>
+    <input type="file" id="cp-f" accept="image/*" class="cache">
+    <p class="s" id="cp-m" role="status">La photo s'affiche sur le site et sur la borne.</p>
+    <div class="duo"><button type="button" class="btn" id="cp-ch">${x.url ? "Changer la photo" : "Choisir une photo"}</button><button type="button" class="p cache" id="cp-ok">Enregistrer</button></div>
+    <div class="duo">${x.url ? '<button type="button" class="btn non" id="cp-ret">Retirer la photo</button>' : ""}<button type="button" class="btn" id="cp-fin">Fermer</button></div>`);
+  const dit = (t) => { const m = $("#cp-m"); if (m) m.textContent = t; };
+  const fige = (o) => document.querySelectorAll("#modal button").forEach((b) => { b.disabled = o; });
+  const faire = async (corps, attente) => { fige(true); dit(attente);
+    try { const d = await envoyerPhoto({ produit: id, ...corps }); x.url = d.url; fermer(); dessinerCarte(); }
+    catch (e) { fige(false); dit(/Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Pas de connexion Internet. Réessayez." : e.message); } };
+  $("#cp-ch").onclick = () => $("#cp-f").click();
+  $("#cp-f").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; dit("Préparation de la photo…");
+    try { neuve = await reduirePhoto(f); $("#cp-v").innerHTML = `<img src="${neuve}" alt="">`; $("#cp-ok").classList.remove("cache"); $("#cp-ch").textContent = "En choisir une autre"; dit("Touchez Enregistrer pour la mettre en ligne."); }
+    catch (er) { dit(er.message); } };
+  $("#cp-ok").onclick = () => neuve && faire({ image: neuve.split(",")[1] }, "Envoi en cours…");
+  if (x.url) { let sur = false; $("#cp-ret").onclick = (e) => { if (!sur) { sur = true; e.target.textContent = "Oui, retirer"; dit("Le dessin remplacera la photo. Touchez encore pour confirmer."); return; } faire({ retirer: true }, "Retrait en cours…"); }; }
+  $("#cp-fin").onclick = fermer;
 }
 
 /* ------------------------------------------------------------ stock */
@@ -922,7 +987,7 @@ try { JETON = sessionStorage.getItem("np.j"); } catch (_) {}
 appliquerTheme(themeGarde());
 /* Gestes comme dans l'appli Selena : sur une page principale, glisser à gauche = onglet suivant,
    à droite = onglet précédent ; à l'intérieur (fenêtre ou rubrique ouverte), glisser = revenir en arrière. */
-document.addEventListener("visibilitychange", () => { if (document.hidden) { STOCK.onglet = null; GEST = null; ACC_SEC = null; VSEC = null; PLUS = null; } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { STOCK.onglet = null; GEST = null; ACC_SEC = null; VSEC = null; if (PLUS !== "carte") PLUS = null; /* choisir une photo ouvre la galerie : on garde la page */ } });
 (() => { let x0 = null, y0 = 0, t0 = 0, bloque = false;
   const dedans = () => { if ($("#modal").innerHTML.trim()) return "modal";
     const v = $("#v-" + vue); const b = v && [...v.querySelectorAll("button.retour")].find((x) => x.offsetParent !== null); return b || null; };
