@@ -188,6 +188,7 @@ button{border-radius:6px}
 input,select{border-radius:6px;background:#1a1b1e;border-color:#55504a}
 .gros{color:var(--orclair)}
 #s-contact{display:flex;flex-wrap:wrap;gap:6px 22px;margin:2px 0 16px}#s-contact a{color:var(--orclair);padding:8px 0}
+.prod.epuise{opacity:.5}.prod.epuise .ill{filter:grayscale(1)}
 .ou{text-align:center;color:var(--doux);margin:8px 0}.erreur{color:#f0a08e;margin:6px 0;min-height:1px}button.wa{width:100%;font-size:17px}.wa.or{background:var(--or);color:#1a1712}button:disabled{opacity:.55}.cmd.refus,.cmd.annul{border-left-color:#b5523f}
 .wa{display:block;text-align:center;background:#1c7a45;color:#fff;font-weight:700;text-decoration:none;border-radius:6px;padding:13px 16px}
 </style>
@@ -262,9 +263,9 @@ function grille(zone, cat) {
   const sel = zone === "borne" ? "b" : "s";
   if (!visibles(zone).some((c) => c.cat === cat)) cat = visibles(zone)[0].cat;
   $(`#${sel}-cats`).innerHTML = visibles(zone).map((c) => `<button type="button" class="${c.cat === cat ? "on" : ""}" data-cat="${esc(c.cat)}">${esc(c.cat)}</button>`).join("");
-  $(`#${sel}-grille`).innerHTML = tous.filter((i) => i.cat === cat).map((i) => `<button type="button" class="prod" data-prod="${i.id}">
+  $(`#${sel}-grille`).innerHTML = tous.filter((i) => i.cat === cat).map((i) => { const ep = (i.rupture || []).includes(zone === "borne" ? "maker" : resto); return `<button type="button" class="prod${ep ? " epuise" : ""}" ${ep ? "disabled" : `data-prod="${i.id}"`}>
     <div class="ill" style="background:${FOND[i.ill]}">${visuel(i)}</div><b>${esc(i.nom)}</b><span>${esc(i.desc)}</span>
-    <em>${i.tailles.length > 1 ? "dès " : ""}${da(i.tailles[0][1])}</em></button>`).join("");
+    <em>${ep ? "Épuisé" : (i.tailles.length > 1 ? "dès " : "") + da(Math.min(...i.tailles.map((x) => x[1])))}</em></button>`; }).join("");
   lancerVideos($(`#${sel}-grille`));
 }
 function panierBarre() {
@@ -299,12 +300,31 @@ function choisir(id) {
 /* Heures de récupération : pas avant le temps de préparation (pizza 10 min, le reste 5 min) + 5 min,
    par pas de 10 min, dans les horaires du restaurant choisi. */
 function creneaux(L) {
-  const R = RESTOS[resto], prep = Math.max(5, ...((L || []).map((l) => PREP[l.ill] ?? 5)));
-  const d = new Date(Date.now() + (prep + 5) * 60000), ouv = new Date(); ouv.setHours(R.ouvre, 0, 0, 0);
-  if (d < ouv) d.setTime(ouv.getTime() + 15 * 60000);
+  const R = RESTOS[resto]; if (R.pause) return [];
+  const prep = Math.max(5, ...((L || []).map((l) => PREP[l.ill] ?? 5)));
+  const a = (h) => { const d = new Date(); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d; }, fin = a(R.ferme);
+  const d = new Date(Math.max(Date.now(), a(R.ouvre).getTime()) + (prep + 5) * 60000);
   d.setMinutes(Math.ceil(d.getMinutes() / 10) * 10, 0, 0);
-  const fin = new Date(); fin.setHours(R.ferme, 0, 0, 0);
   return Array.from({ length: 18 }, (_, k) => new Date(d.getTime() + k * 10 * 60000)).filter((x) => x <= fin);
+}
+const hTxt = (h) => (h >= 24 ? "00" : Math.floor(h)) + "h" + (h % 1 ? "30" : "");
+
+/* Prix, ruptures et horaires réglés par le gérant dans son appli. Sans réseau : ceux écrits dans cette page. */
+let REGL = "";
+async function chargerCarte() {
+  try {
+    const d = await rpc("np_carte_public", { v: "pizzmaker" }), k = JSON.stringify(d); if (!d || !d.produits || k === REGL) return; REGL = k;
+    tous.forEach((i) => { const x = d.produits[i.id]; if (x) { i.tailles = x.t; i.rupture = x.r; } });
+    Object.assign(SUPP, d.supp); Object.entries(d.restos).forEach(([n, x]) => RESTOS[n] && Object.assign(RESTOS[n], x));
+    Object.values(P).flat().forEach((l) => { const i = tous.find((x) => x.id === l.id);
+      if (i) l.prix = i.tailles[l.t][1] + l.o.reduce((t, o) => { const p = SUPP[i.ill][o][1]; return t + (Array.isArray(p) ? p[Math.min(l.t, p.length - 1)] : p); }, 0); });
+    grille("borne", catB); grille("site", catS); dessiner();
+  } catch (_) {}
+}
+/* Refus du serveur (prix changé, produit épuisé…) : on recharge la carte et on montre le panier à jour. */
+async function refus(er) {
+  const g = ["#s-nom", "#s-tel"].map((q) => $(q) && $(q).value); await chargerCarte(); if ($("#voile").classList.contains("cache")) return;
+  voirPanier(); ["#s-nom", "#s-tel"].forEach((q, k) => { if ($(q)) $(q).value = g[k] || ""; }); $("#s-err").textContent = er.message;
 }
 
 function voirPanier() {
@@ -322,7 +342,7 @@ function voirPanier() {
     <p style="color:var(--doux);margin:8px 0">Sur le site, vous suivez votre commande en direct sur cette page. Paiement à la récupération, au comptoir.</p>
     <p id="s-err" role="alert" class="erreur"></p>
     ${creneaux(L).length ? `<button type="submit" value="site" class="p" style="width:100%;font-size:19px">Commander sur le site</button>
-    ${CONTACTS[resto].wa ? `<div class="ou">ou</div><button type="submit" value="wa" class="wa">Commander par WhatsApp</button>` : ""}` : `<p class="erreur">${esc(RESTOS[resto].nom)} est fermé pour aujourd'hui. Revenez demain à partir de ${RESTOS[resto].ouvre}h.</p>`}</form>`);
+    ${CONTACTS[resto].wa ? `<div class="ou">ou</div><button type="submit" value="wa" class="wa">Commander par WhatsApp</button>` : ""}` : `<p class="erreur">${esc(RESTOS[resto].nom)} ${RESTOS[resto].pause ? "ne prend pas de commandes en ligne pour le moment." : `est fermé pour aujourd'hui. Revenez demain à partir de ${hTxt(RESTOS[resto].ouvre)}.`}</p>`}</form>`);
   let type = "Sur place";
   $("#voile").onclick = (e) => { const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.del) { L.splice(Number(b.dataset.del), 1); panierBarre(); L.length ? voirPanier() : fermer(); }
@@ -332,7 +352,7 @@ function voirPanier() {
       feuille(`<div style="text-align:center"><div style="color:var(--doux)">Votre numéro</div><div class="gros">${c.num}</div><h3>Merci !</h3>
         <p>Présentez ce numéro au comptoir pour payer. Nous vous appelons quand c'est prêt.</p><button type="button" class="p" id="fin" style="width:100%">Nouvelle commande</button></div>`);
       $("#voile").onclick = (ev) => { if (ev.target.id === "fin") fermer(); };
-      }).catch((er) => { b.disabled = false; b.textContent = "Valider ma commande"; $("#s-err").textContent = er.message; }); } };
+      }).catch((er) => { refus(er); }); } };
   const f = $("#f-site"); if (f) f.onsubmit = async (e) => { e.preventDefault();
     const x = { type: "À emporter", resto, nom: $("#s-nom").value.trim(), tel: $("#s-tel").value.trim(), demande: $("#s-h").value };
     const fini = (c) => { P.site = []; E.suivi = c; garder(); fermer(); dessiner(); window.scrollTo(0, 0); };
@@ -340,7 +360,7 @@ function voirPanier() {
       const c = { ...x, wa: true, lignes: L.map((l) => ({ ...l })), total: tot }; c.lien = lienWhatsApp(c);
       fini(c); window.open(c.lien, "_blank", "noopener"); return; }
     const B = [...f.querySelectorAll("button")]; B.forEach((b) => { b.disabled = true; }); $("#s-err").textContent = "Envoi en cours…";
-    try { fini(await envoyer("site", x)); } catch (er) { B.forEach((b) => { b.disabled = false; }); $("#s-err").textContent = er.message; } };
+    try { fini(await envoyer("site", x)); } catch (er) { refus(er); } };
 }
 /* Commande envoyée au restaurant par WhatsApp : le message est rédigé, le client appuie sur Envoyer. */
 const lienWhatsApp = (c) => "https://wa.me/" + CONTACTS[c.resto].wa + "?text=" + encodeURIComponent([
@@ -348,7 +368,7 @@ const lienWhatsApp = (c) => "https://wa.me/" + CONTACTS[c.resto].wa + "?text=" +
   ...c.lignes.map((l) => `• ${l.q} × ${l.nom}${l.taille ? " " + l.taille : ""}${l.opts.length ? " + " + l.opts.join(", ") : ""} : ${da(l.prix * l.q)}`), "",
   `Total : ${da(c.total)}, à payer au comptoir`, `Je passe à ${hh(new Date(c.demande))}`, `Nom : ${c.nom}`, `Téléphone : ${c.tel}`, "", "Merci de me confirmer l'heure."].join("\n").replace(/[\u00a0\u202f]/g, " "));
 /* Le serveur recalcule les prix à partir de la carte et donne le numéro. */
-const envoyer = (src, x) => rpc("np_cmd_creer", { v: "pizzmaker", c: { src, ...x, lignes: P[src].map((l) => ({ id: l.id, t: l.t, q: l.q, o: l.o })) } });
+const envoyer = (src, x) => rpc("np_cmd_creer", { v: "pizzmaker", c: { src, ...x, attendu: P[src].reduce((t, l) => t + l.prix * l.q, 0), lignes: P[src].map((l) => ({ id: l.id, t: l.t, q: l.q, o: l.o })) } });
 async function suivre(annuler = false) {
   const c = E.suivi; if (!c || !c.jeton || (!annuler && (document.hidden || E.ecran !== "site" || ["fin", "refus", "annul"].includes(c.etat)))) return;
   try { const d = await rpc("np_cmd_suivi", { k: c.jeton, annuler }); if (E.suivi !== c) return;
@@ -375,7 +395,7 @@ function dessiner() {
     const c = E.suivi;
     $("#s-suivi").innerHTML = c ? carteSuivi(c) : "";
     $("#s-contact").innerHTML = liensContact((c && c.resto) || resto);
-    $("#s-resto").innerHTML = Object.entries(RESTOS).map(([k, r]) => `<button type="button" class="${k === resto ? "on" : ""}" data-resto="${k}">${esc(r.nom)} <span style="font-weight:400;color:var(--doux)">· ${esc(r.adr)} · ${r.ouvre}h–00h</span></button>`).join("");
+    $("#s-resto").innerHTML = Object.entries(RESTOS).map(([k, r]) => `<button type="button" class="${k === resto ? "on" : ""}" data-resto="${k}">${esc(r.nom)} <span style="font-weight:400;color:var(--doux)">· ${esc(r.adr)} · ${r.pause ? "commandes en pause" : hTxt(r.ouvre) + "–" + hTxt(r.ferme)}</span></button>`).join("");
     ["#s-resto", "#s-cats", "#s-grille", "#e-site .accroche", "#e-site .bande"].forEach((q) => $(q).classList.toggle("cache", !!c));
     const nv = $("#s-nv"); if (nv) nv.onclick = () => { E.suivi = null; garder(); dessiner(); };
     const an = $("#s-ann"); if (an) { let sur = false; an.onclick = () => { if (!sur) { sur = true; an.textContent = "Oui, annuler"; return; } an.disabled = true; suivre(true); }; }
@@ -393,8 +413,8 @@ document.addEventListener("click", (e) => {
 });
 
 relire(); grille("borne", catB); grille("site", catS); dessiner(); suivre();
-chargerPhotos(); chargerContacts(); setInterval(() => { chargerPhotos(); chargerContacts(); }, 5 * 60000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { chargerPhotos(); chargerContacts(); suivre(); } });
+chargerPhotos(); chargerContacts(); chargerCarte(); setInterval(() => { chargerPhotos(); chargerContacts(); }, 5 * 60000); setInterval(chargerCarte, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { chargerPhotos(); chargerContacts(); chargerCarte(); suivre(); } });
 }
 </script>
 </body>

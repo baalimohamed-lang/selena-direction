@@ -160,6 +160,10 @@ body.th-clair #v-err{color:var(--rouge)}
 .cmd-t{display:flex;justify-content:space-between;align-items:center;gap:8px}.cmd-n{font-size:23px}.cmd-h{font-weight:700;font-size:17px;margin:6px 0 2px}
 .cmd-c ul{margin:8px 0;padding-left:18px}.cmd-c a{color:inherit}
 body:has(.cmd-cols) main{max-width:1100px}
+.px-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:0 10px}
+.px-b{display:flex;align-items:center;gap:12px;margin-top:12px}.px-r{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.px-r [aria-pressed=true]{color:var(--rouge);border-color:var(--rouge)}
+.px-p{display:flex;align-items:center;gap:10px;font-size:15px;color:inherit;min-height:40px}.px-p input{width:22px;height:22px;accent-color:var(--or)}
 .cp-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:10px}
 .cp{background:var(--carte);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:8px;text-align:left;display:flex;flex-direction:column;gap:6px;min-width:0}
 .cp-im{display:grid;place-items:center;position:relative;overflow:hidden;width:100%;height:104px;border-radius:11px;background:var(--creme);color:var(--s)}
@@ -208,7 +212,7 @@ body:has(.cmd-cols) main{max-width:1100px}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.13 · 18/12/2026";
+const VERSION = "1.14 · 18/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -521,18 +525,18 @@ async function vAnalyse(SO) {
 let PLUS = null, CARTE_L = null;
 async function vPlus() {
   const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes des employés"], ["reglages", "Réglages", "abonnement, code, thème"]];
-  if (PLUS === "equipe" || PLUS === "carte" || PLUS === "commandes" || PLUS === "contacts") {
+  if (PLUS === "equipe" || PLUS === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(PLUS)) {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
     $("#p-ret").onclick = () => { PLUS = null; vPlus(); };
-    return PLUS === "contacts" ? vContacts() : PLUS === "commandes" ? vCommandes() : PLUS === "carte" ? vCarte() : vEquipe();
+    return PLUS === "prix" ? vPrix() : PLUS === "horaires" ? vHoraires() : PLUS === "contacts" ? vContacts() : PLUS === "commandes" ? vCommandes() : PLUS === "carte" ? vCarte() : vEquipe();
   }
   /* La carte n'existe que pour les commerces qui ont un site ou une borne de commande. */
   if (CARTE_L === null) { try { CARTE_L = await rpc("np_carte_liste", { j: JETON }); } catch (_) { if (!JETON) return; } if (vue !== "plus" || PLUS) return; }
-  if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["commandes", "Commandes", "site et borne", CMD.L && CMD.L.some((x) => x.etat === "nouv")], ["carte", "Carte et photos", "photos, vidéos et GIF du site"], ["contacts", "Téléphone et WhatsApp", "numéros de chaque boutique"]);
+  if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["commandes", "Commandes", "site et borne", CMD.L && CMD.L.some((x) => x.etat === "nouv")], ["carte", "Carte et photos", "photos, vidéos et GIF du site"], ["prix", "Prix et ruptures", "prix, suppléments, épuisé"], ["horaires", "Horaires", "ouverture, fermeture, pause"], ["contacts", "Téléphone et WhatsApp", "numéros de chaque boutique"]);
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
   $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
   document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
-    const k = b.dataset.pl; if (k === "equipe" || k === "carte" || k === "commandes" || k === "contacts") { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+    const k = b.dataset.pl; if (k === "equipe" || k === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(k)) { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
 }
 
 /* ------------------------------------------------------------ commandes du site et de la borne */
@@ -572,6 +576,42 @@ function dessinerCmd() {
   Z.querySelectorAll("[data-cm]").forEach((b) => b.onclick = async () => { const [fn, i, m] = b.dataset.cm.split("|");
     if (fn === "refuser" && !b.dataset.sur) { b.dataset.sur = 1; b.textContent = "Confirmer ?"; return; }
     b.disabled = true; try { recevoirCmd(await rpc("np_cmd_gerant", { j: JETON, fn, a: { id: Number(i), minutes: Number(m || 0) } })); dessinerCmd(); } catch (e) { b.disabled = false; dire(e); } });
+}
+
+/* ------------------------------------------------------------ prix, ruptures et horaires */
+let PRIX = null, PRIX_CAT = null;
+const carteGerant = (fn, a) => rpc("np_carte_gerant", fn ? { j: JETON, fn, a } : { j: JETON });
+async function vPrix() { PRIX = await carteGerant(); dessinerPrix(); }
+function dessinerPrix() {
+  const Z = $("#g-z"); if (!Z || PLUS !== "prix") return;
+  const cats = [...new Set(PRIX.produits.map((x) => x.cat)), "Suppléments"]; if (!cats.includes(PRIX_CAT)) PRIX_CAT = cats[0];
+  const nb = PRIX.produits.filter((x) => x.rupture.length).length;
+  $("#t-titre").textContent = "Prix et ruptures"; $("#t-sous").textContent = nb ? nb + (nb > 1 ? " produits épuisés" : " produit épuisé") : "Tout est disponible";
+  const champs = (id, L) => `<div class="px-g">${L.map(([t, p], k) => `<div><label for="${id}-${k}">${esc(t)}</label><input type="text" inputmode="numeric" id="${id}-${k}" name="p" value="${esc(p)}" autocomplete="off"></div>`).join("")}</div>`;
+  const fiche = (attr, nom, id, L, plus = "") => `<form class="carte" ${attr}><b style="font-size:17px">${esc(nom)}</b>${champs(id, L)}<div class="px-b"><button type="submit" class="btn petit">Enregistrer</button><span class="s" role="status"></span></div>${plus}</form>`;
+  const V = PRIX.produits.filter((x) => x.cat === PRIX_CAT), NOMS = { pizza: ["Pizzas", ["Small", "Family", "Mega"]], burger: ["Burgers", ["Prix"]] };
+  Z.innerHTML = puces(cats.map((k) => [k, k]), PRIX_CAT, "data-pc") + (PRIX_CAT === "Suppléments"
+    ? Object.entries(PRIX.supp).map(([ill, L]) => `<div class="tag" style="margin-top:14px">${esc((NOMS[ill] || [ill])[0])}</div>` + L.map(([n, p], i) => fiche(`data-ps="${esc(ill)}|${i}"`, n, `s-${ill}-${i}`, [].concat(p).map((x, k) => [Array.isArray(p) ? NOMS[ill][1][k] : "Prix", x]))).join("")).join("")
+    : V.map((x) => fiche(`data-pp="${esc(x.id)}"`, x.nom, "p-" + x.id, x.tailles, `<div class="px-r">${PRIX.restos.filter((b) => !b.sans.includes(x.cat)).map((b) => { const ep = x.rupture.includes(b.resto); return `<button type="button" class="btn petit${ep ? " non" : ""}" aria-pressed="${ep}" data-pr="${esc(x.id)}|${esc(b.resto)}|${ep ? "" : 1}">${esc(b.nom)} : ${ep ? "épuisé" : "disponible"}</button>`; }).join("")}</div>`)).join(""));
+  Z.querySelectorAll("[data-pc]").forEach((b) => b.onclick = () => { PRIX_CAT = b.dataset.pc; dessinerPrix(); });
+  Z.querySelectorAll("form").forEach((f) => f.onsubmit = async (e) => { e.preventDefault(); const b = f.querySelector("[type=submit]"), m = f.querySelector("[role=status]"); b.disabled = true; m.textContent = "Enregistrement…";
+    const prix = [...f.querySelectorAll("input")].map((i) => i.value.replace(/\s|DA/gi, "")), [ill, i] = (f.dataset.ps || "").split("|");
+    try { PRIX = f.dataset.pp ? await carteGerant("prix", { id: f.dataset.pp, prix }) : await carteGerant("supp", { ill, i: Number(i), prix }); m.textContent = "Enregistré ✓"; } catch (er) { m.textContent = er.message; } b.disabled = false; });
+  Z.querySelectorAll("[data-pr]").forEach((b) => b.onclick = async () => { const [id, resto, oui] = b.dataset.pr.split("|"); b.disabled = true;
+    try { PRIX = await carteGerant("rupture", { id, resto, oui: !!oui }); const y = window.scrollY; dessinerPrix(); window.scrollTo(0, y); } catch (er) { b.disabled = false; b.closest("form").querySelector("[role=status]").textContent = er.message; } });
+}
+async function vHoraires() { dessinerHoraires((await carteGerant()).restos); }
+function dessinerHoraires(L) {
+  const Z = $("#g-z"); if (!Z || PLUS !== "horaires") return;
+  $("#t-titre").textContent = "Horaires"; $("#t-sous").textContent = "Pour les commandes du site";
+  const T = (h) => (h === 24 ? "00" : String(Math.floor(h)).padStart(2, "0")) + "h" + (h % 1 ? "30" : "00");
+  const choix = (id, v, a, z) => `<select id="${id}">${Array.from({ length: (z - a) * 2 + 1 }, (_, k) => a + k / 2).map((h) => `<option value="${h}"${h === Number(v) ? " selected" : ""}>${T(h)}</option>`).join("")}</select>`;
+  Z.innerHTML = L.map((b) => `<form class="carte" data-ho="${esc(b.resto)}"><b style="font-size:18px">${esc(b.nom)}</b>
+    <div class="px-g"><div><label for="ho-${esc(b.resto)}">Ouverture</label>${choix("ho-" + esc(b.resto), b.ouvre, 0, 23.5)}</div><div><label for="hf-${esc(b.resto)}">Fermeture</label>${choix("hf-" + esc(b.resto), b.ferme, .5, 24)}</div></div>
+    <label class="px-p"><input type="checkbox"${b.pause ? " checked" : ""}> Mettre les commandes du site en pause</label>
+    <div class="px-b"><button type="submit" class="p">Enregistrer</button><span class="s" role="status"></span></div></form>`).join("") + `<p class="s">La pause bloque les commandes du site jusqu'à ce que vous l'enleviez : fermeture exceptionnelle, coup de feu, panne de four. La borne continue de marcher.</p>`;
+  Z.querySelectorAll("[data-ho]").forEach((f) => f.onsubmit = async (e) => { e.preventDefault(); const b = f.querySelector("button"), m = f.querySelector("[role=status]"), [o, z] = f.querySelectorAll("select"); b.disabled = true; m.textContent = "Enregistrement…";
+    try { await carteGerant("horaires", { resto: f.dataset.ho, ouvre: Number(o.value), ferme: Number(z.value), pause: f.querySelector("input").checked }); m.textContent = "Enregistré ✓"; } catch (er) { m.textContent = er.message; } b.disabled = false; });
 }
 
 /* ------------------------------------------------------------ téléphone et WhatsApp des boutiques */
