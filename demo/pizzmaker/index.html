@@ -189,6 +189,7 @@ button{border-radius:6px}
 .heure{background:#3a3222;color:#f3dfb4;border-radius:6px}
 input,select{border-radius:6px;background:#1a1b1e;border-color:#55504a}
 .gros{color:var(--orclair)}
+.wa{display:block;text-align:center;background:#1c7a45;color:#fff;font-weight:700;text-decoration:none;border-radius:6px;padding:13px 16px}
 </style>
 <script>
 {
@@ -304,8 +305,8 @@ function voirPanier() {
     <form id="f-site"><label class="lab" for="s-nom">Votre prénom</label><input id="s-nom" required autocomplete="given-name" placeholder="Ex. Yacine">
     <label class="lab" for="s-tel">Téléphone (WhatsApp)</label><input id="s-tel" required inputmode="tel" autocomplete="tel" placeholder="05 .. .. .. ..">
     <label class="lab" for="s-h">Je passe la récupérer à ${esc(RESTOS[resto].nom)}</label><select id="s-h">${creneaux(L).map((d) => `<option value="${d.toISOString()}">${hh(d)}</option>`).join("")}</select>
-    <p style="color:var(--doux);margin:8px 0">Le restaurant confirme l'heure par WhatsApp. Paiement à la récupération, au comptoir.</p>
-    <button type="submit" class="p" style="width:100%;font-size:19px">Envoyer ma commande</button></form>`);
+    <p style="color:var(--doux);margin:8px 0">WhatsApp s'ouvre avec votre commande déjà écrite : appuyez sur Envoyer. Le restaurant vous confirme l'heure. Paiement à la récupération, au comptoir.</p>
+    <button type="submit" class="p" style="width:100%;font-size:19px">Envoyer par WhatsApp</button></form>`);
   let type = "Sur place";
   $("#voile").onclick = (e) => { const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.del) { L.splice(Number(b.dataset.del), 1); panierBarre(); L.length ? voirPanier() : fermer(); }
@@ -316,11 +317,19 @@ function voirPanier() {
       $("#voile").onclick = (ev) => { if (ev.target.id === "fin") fermer(); }; } };
   const f = $("#f-site"); if (f) f.onsubmit = (e) => { e.preventDefault();
     const c = nouvelle("site", { type: "À emporter", resto, nom: $("#s-nom").value.trim(), tel: $("#s-tel").value.trim(), demande: $("#s-h").value });
-    P.site = []; E.suivi = c.num; garder(); fermer(); dessiner(); };
+    P.site = []; E.suivi = c.num; garder(); fermer(); dessiner(); window.scrollTo(0, 0); window.open(lienWhatsApp(c), "_blank", "noopener"); };
 }
+/* Commande envoyée au restaurant par WhatsApp : le message est rédigé, le client appuie sur Envoyer. */
+const WHATSAPP = "213659848459";
+const lienWhatsApp = (c) => "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent([
+  `Bonjour, voici ma commande ${c.num} (${RESTOS[c.resto || "maker"].nom})`, "",
+  ...c.lignes.map((l) => `• ${l.q} × ${l.nom}${l.taille ? " " + l.taille : ""}${l.opts.length ? " + " + l.opts.join(", ") : ""} : ${da(l.prix * l.q)}`), "",
+  `Total : ${da(c.total)}, à payer au comptoir`, `Je passe à ${hh(new Date(c.demande))}`, `Nom : ${c.nom}`, `Téléphone : ${c.tel}`, "", "Merci de me confirmer l'heure."].join("\n").replace(/[\u00a0\u202f]/g, " "));
 function nouvelle(src, x) {
   E.seq += 1; const L = P[src];
-  const c = { num: (src === "site" ? "W" : "B") + String(E.seq).padStart(3, "0"), src, le: new Date().toISOString(), lignes: L.map((l) => ({ ...l })), total: L.reduce((s, l) => s + l.prix * l.q, 0), etat: "nouv", ...x };
+  let num = "B" + String(E.seq).padStart(3, "0");
+  if (src === "site") do { num = "W" + (100 + Math.floor(Math.random() * 900)); } while (E.cmds.some((y) => y.num === num));
+  const c = { num, src, le: new Date().toISOString(), lignes: L.map((l) => ({ ...l })), total: L.reduce((s, l) => s + l.prix * l.q, 0), etat: "nouv", ...x };
   E.cmds.unshift(c); garder(); dessiner(); return c;
 }
 
@@ -349,9 +358,11 @@ function dessiner() {
     $("#s-suivi").innerHTML = c ? `<div class="cmd ${c.etat}" style="max-width:620px"><div class="tete"><span class="num">${esc(c.num)}</span><span class="badge site">Votre commande</span></div>
       <h3 style="font-size:22px;margin:8px 0">${c.etat === "fin" ? "Récupérée, bon appétit !" : c.etat === "prete" ? "Prête ! Vous pouvez venir." : c.confirme ? "Confirmée pour " + hh(new Date(c.confirme)) : "En attente de confirmation du restaurant…"}</h3>
       <div style="color:var(--doux)">${c.etat === "nouv" ? "Vous avez demandé " + hh(new Date(c.demande)) + ". Le restaurant valide l'heure ou en propose une autre." : c.etat === "prep" ? "Votre commande est en préparation." : ""}</div>
+      ${c.etat === "nouv" ? `<p style="margin:10px 0 8px">Si WhatsApp ne s'est pas ouvert, touchez ce bouton puis appuyez sur Envoyer.</p><a class="wa" href="${esc(lienWhatsApp(c))}" target="_blank" rel="noopener">Envoyer ma commande par WhatsApp</a>` : ""}
       <button type="button" class="s2" id="s-nv" style="margin-top:10px">Nouvelle commande</button></div>` : "";
     $("#s-resto").innerHTML = Object.entries(RESTOS).map(([k, r]) => `<button type="button" class="${k === resto ? "on" : ""}" data-resto="${k}">${esc(r.nom)} <span style="font-weight:400;color:var(--doux)">· ${esc(r.adr)} · ${r.ouvre}h–00h</span></button>`).join("");
     $("#s-resto").classList.toggle("cache", !!c);
+    document.querySelectorAll("#e-site .accroche, #e-site .bande").forEach((x) => x.classList.toggle("cache", !!c));
     $("#s-cats").classList.toggle("cache", !!c); $("#s-grille").classList.toggle("cache", !!c);
     const nv = $("#s-nv"); if (nv) nv.onclick = () => { E.suivi = null; garder(); dessiner(); };
   }
