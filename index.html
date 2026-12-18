@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-2055";
+  const ici = "12-18-2115";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2762,7 +2762,7 @@ async function vFormation() {
           <div class="ligne-d"><button type="button" class="petit" data-action="ffiche" data-id="${x.id}">Modifier</button></div></div>`).join("") : ""; }).join("")}
       <div class="duo"><button type="button" data-action="ffiche" data-id="">＋ Nouvelle fiche</button></div></div>`;
   vFormation.FI = FI; vFormation.RH = RH;
-  chargerPhotosRH($("#rh-ph"));
+  chargerPhotosRH($("#rh-ph")); chargerCagnotte();
 }
 /* Fiche de suivi et primes : ventes 50, sérieux 20, tâches 15, formation 15 (recrues : formation 30). */
 const moisF = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
@@ -2775,8 +2775,12 @@ function htmlSuiviRH(RH) {
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(x.nom)}${x.recrue ? ' <span class="s">· recrue</span>' : ""}</b><span><b style="font-size:18px">${Math.round(x.total)}</b><span class="s">/100 · </span><b class="${x.bloque ? "rouge" : ""}">${da(x.prime)}</b></span></div>
       <div class="s">${esc(BQ[x.boutique] || x.boutique || "")}</div>
       ${jaugeRH("Ventes", x.ventes)}${jaugeRH("Selena", x.boutique_obj)}${jaugeRH("Sérieux", x.serieux)}${jaugeRH("Tâches", x.taches)}${jaugeRH("Formation", x.formation)}</div>`).join("") || `<p class="s">Aucune vendeuse.</p>`}
+    <div id="rh-cag"></div>
     <div class="duo"><button type="button" data-action="rhparams">Prime et objectifs</button></div></div>`;
 }
+async function chargerCagnotte() { const el = $("#rh-cag"); if (!el) return; try { const C = await app("formation_rh_cagnotte", {});
+  el.innerHTML = `<div style="background:var(--creme,#f7f1e8);border-radius:12px;padding:10px 12px;margin:10px 0"><b>Cagnotte d'équipe</b> <span class="s">(vous seul la voyez)</span>
+    <div class="s">Objectif ${da(C.objectif)} · fait ${da(C.ca)} · ${C.depassement > 0 ? `dépassé de ${da(C.depassement)} → cagnotte ${da(C.cagnotte)}, soit ${da(C.par_vendeuse)} chacune` : `pas encore atteint (il manque ${da(C.objectif - C.ca)})`} · ${esc(C.pct)} % du dépassement</div></div>`; } catch (_) {} }
 async function chargerPhotosRH(el, tout) {
   if (!el) return; let L; try { L = await app("formation_rh_photos", tout ? { tout: "oui" } : {}); } catch (e) { el.innerHTML = `<p class="s">${esc(e.message)}</p>`; return; }
   const ST = { attente: "en attente", valide: "validée", refaire: "à refaire" };
@@ -2806,17 +2810,42 @@ Object.assign(ACTIONS, {
     if (!confirm(`${c.voix ? "Désactiver" : "Activer"} « Parler à l'appli » pour ${c.commerce} ?`)) return;
     try { await app("np_voix", { org: c.org, voix: !c.voix }); vPro(); } catch (e) { dire(e); } },
   rhphotos: () => { panneau("Photos à valider", `<div class="carte"><div id="rh-ph2"><p class="s">Chargement…</p></div></div>`); chargerPhotosRH($("#rh-ph2")); },
-  rhparams: async () => { const P = (vFormation.RH && vFormation.RH.params) || {}; let O = []; try { O = await app("formation_rh_objectifs", {}); } catch (_) {}
+  rhparams: async () => { const P = (vFormation.RH && vFormation.RH.params) || {}; let O = [];
+    try { O = await app("formation_rh_objectifs", {}); } catch (_) {}
     const ceMois = new Date().toISOString().slice(0, 7), fixe = (P.objectifs || {})[ceMois];
+    let CH = (P.charges || []).map((c) => ({ ...c }));
+    const parMois = (c) => (Number(c.montant) || 0) / (c.par === "an" ? 12 : 1);
+    const ligneCh = (c, k) => `<div style="display:grid;grid-template-columns:1fr 110px 84px 34px;gap:6px;margin:6px 0"><input data-chl="${k}" value="${esc(c.libelle || "")}" placeholder="Charge">
+      <input data-chm="${k}" inputmode="numeric" value="${esc(c.montant || "")}" placeholder="DA"><select data-chp="${k}"><option value="mois"${c.par !== "an" ? " selected" : ""}>/ mois</option><option value="an"${c.par === "an" ? " selected" : ""}>/ an</option></select>
+      <button type="button" class="petit" data-chx="${k}">×</button></div>`;
     fenetre("Prime et objectifs", `<label>Prime maximum par vendeuse (DA)</label><input id="m-pm" inputmode="numeric" value="${esc(P.prime_max || 10000)}">
+      <div class="carte" style="margin-top:12px"><div class="tag">Objectif selon les charges</div>
+        <p class="s">Vos charges de l'année ramenées au mois, divisées par votre marge (45 %) : c'est le chiffre à faire pour ne rien perdre. L'objectif ajoute 30 % pour faire un bénéfice.</p>
+        <div id="m-chl"></div><button type="button" class="petit" id="m-cha">＋ Ajouter une charge</button>
+        <label>Votre rémunération par mois (DA)</label><input id="m-rem" inputmode="numeric" value="${esc(P.remuneration || "")}" placeholder="ce que vous prenez pour vous">
+        <div id="m-calc" style="margin-top:10px"></div></div>
       <label>Objectif de ce mois-ci, les deux boutiques (DA)</label><input id="m-om" inputmode="numeric" value="${esc(fixe || "")}" placeholder="selon la progression">
       <label>Objectif de départ (DA)</label><input id="m-ob" inputmode="numeric" value="${esc(P.objectif_base || "")}">
       <label>À partir du mois</label><input id="m-obm" type="month" value="${esc(P.objectif_base_mois || "")}">
       <label>Hausse chaque mois (%)</label><input id="m-cr" inputmode="decimal" value="${esc(P.croissance ?? 10)}">
       <div class="carte" style="margin-top:10px"><div class="tag">Objectifs à venir</div><table>${O.filter((x) => x.mois >= ceMois).map((x) => `<tr><td>${esc(moisF(x.mois))}</td><td class="r"><b>${da(x.objectif)}</b>${x.mois === ceMois ? `<div class="s">fait : ${da(x.ca)}</div>` : ""}</td></tr>`).join("")}</table></div>
-      <p class="s">L'objectif est commun aux deux boutiques. Chaque vendeuse a pour objectif ce total divisé par le nombre de vendeuses. En dessous de 80 % de l'objectif, pas de points de vente.</p>`, async () => {
+      <label>Cagnotte d'équipe : % du dépassement de l'objectif (visible par vous seul)</label><input id="m-cg" inputmode="decimal" value="${esc(P.cagnotte_pct ?? 3)}">
+      <p class="s">L'objectif est commun aux deux boutiques ; chaque vendeuse a ce total divisé par le nombre de vendeuses (une recrue : 50 % le 1er mois, 75 % le 2e). En dessous de 80 % de son objectif, pas de points de vente.</p>`, async () => {
       const n = (x) => $(x).value.replace(/\s/g, ""), ob = { ...(P.objectifs || {}) }; if (n("#m-om")) ob[ceMois] = Number(n("#m-om")); else delete ob[ceMois];
-      await app("formation_rh_params", { prime_max: n("#m-pm"), objectifs: ob, objectif_base: n("#m-ob"), objectif_base_mois: $("#m-obm").value, croissance: n("#m-cr") }); }); },
+      await app("formation_rh_params", { prime_max: n("#m-pm"), objectifs: ob, objectif_base: n("#m-ob"), objectif_base_mois: $("#m-obm").value, croissance: n("#m-cr"),
+        charges: CH.filter((c) => c.libelle && Number(c.montant) > 0), remuneration: n("#m-rem"), cagnotte_pct: n("#m-cg") }); });
+    const dessiner = () => {
+      $("#m-chl").innerHTML = CH.map(ligneCh).join("");
+      const tot = CH.reduce((t, c) => t + parMois(c), 0) + (Number($("#m-rem").value.replace(/\s/g, "")) || 0), seuil = Math.round(tot / 0.45 / 10000) * 10000, obj = Math.round(tot / 0.45 * 1.3 / 10000) * 10000;
+      $("#m-calc").innerHTML = `<table><tr><td>Charges par mois</td><td class="r"><b>${da(Math.round(tot))}</b></td></tr><tr><td>Seuil de rentabilité</td><td class="r"><b>${da(seuil)}</b></td></tr><tr><td>Objectif (seuil + 30 %)</td><td class="r"><b>${da(obj)}</b></td></tr></table>
+        <button type="button" class="petit" id="m-use">Prendre ${da(obj)} comme objectif de départ</button>`;
+      $("#m-use").onclick = () => { $("#m-ob").value = obj; };
+      document.querySelectorAll("[data-chl],[data-chm],[data-chp]").forEach((x) => x.onchange = () => { const k = Number(x.dataset.chl ?? x.dataset.chm ?? x.dataset.chp);
+        if (x.dataset.chl != null) CH[k].libelle = x.value; else if (x.dataset.chm != null) CH[k].montant = Number(x.value.replace(/\s/g, "")) || 0; else CH[k].par = x.value; dessiner(); });
+      document.querySelectorAll("[data-chx]").forEach((x) => x.onclick = () => { CH.splice(Number(x.dataset.chx), 1); dessiner(); });
+    };
+    $("#m-cha").onclick = () => { CH.push({ libelle: "", montant: "", par: "mois" }); dessiner(); };
+    $("#m-rem").oninput = dessiner; dessiner(); },
   rhfiche: async (b) => { const id = Number(b.dataset.id), x = ((vFormation.RH && vFormation.RH.fiches) || []).find((y) => y.eleve === id); if (!x) return;
     const H = ((vFormation.RH && vFormation.RH.historique) || []).filter((h) => h.eleve === id && Number(h.total) > 0);
     let A = []; try { A = await app("formation_rh_absences", { eleve: id }); } catch (_) {}
