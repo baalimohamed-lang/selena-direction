@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-1625";
+  const ici = "12-18-1700";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1917,9 +1917,10 @@ async function vAccueil() {
         ${e.motif ? `<div class="s">Motif : ${esc(e.motif)}</div>` : ""}
         <div class="duo"><button type="button" class="ok" data-ecart="valide|${esc(e.ref)}">Valider l'écart</button><button type="button" class="non" data-ecart="recompter|${esc(e.ref)}">Faire recompter</button></div></div>`).join("")}</div>` : "")
     + (al.length ? `<div class="carte" data-action="atraiter" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>À traiter <span class="badge">${al.length}</span></span><span class="s">ouvrir ›</span></div></div>` : "")
-    + `<div id="acc-livr"></div><div id="acc-resa"></div><div id="acc-prog"></div>
+    + `<div id="acc-photos"></div><div id="acc-livr"></div><div id="acc-resa"></div><div id="acc-prog"></div>
     <div class="carte" data-action="codes" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Codes d'achat</span><span class="s">ouvrir ›</span></div>
       <p class="s">Donner un code d'achat aux tissus qui n'en ont pas.</p></div>`;
+  app("formation_rh_photos_nb", {}).then((r) => { const el = $("#acc-photos"); if (el && r && r.attente) el.innerHTML = `<div class="carte decider" data-action="rhphotos" style="cursor:pointer"><div class="tag" style="display:flex;justify-content:space-between"><span>Photos à valider <span class="badge">${r.attente}</span></span><span class="s">ouvrir ›</span></div><p class="s">Boutique du matin et mannequins envoyés par les vendeuses.</p></div>`; }).catch(() => {});
   document.querySelectorAll("[data-ecart]").forEach((b) => b.onclick = () => {
     const [dec, ref] = b.dataset.ecart.split("|");
     fenetre(dec === "valide" ? "Valider l'écart" : "Faire recompter", `<label>Note (facultatif)</label><input id="m-not" placeholder="Ex. coupe ratée, à refacturer">`, async () => {
@@ -2710,7 +2711,8 @@ async function vFormation() {
   const [S, Q, FI] = await Promise.all([app("formation_suivi", {}), app("formation_questions", {}), app("formation_fiches", {})]);
   const E = S.eleves || [], nb = Number(S.fiches) || 0;
   const quand = (d) => d ? new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "jamais";
-  $("#v-formation").innerHTML = `
+  let RH = null; try { RH = await app("formation_rh_fiches", {}); } catch (_) {}
+  $("#v-formation").innerHTML = (RH ? htmlSuiviRH(RH) : "") + `<div class="carte"><div class="tag">Photos à valider</div><div id="rh-ph"><p class="s">Chargement…</p></div></div>
     <div class="carte"><div class="tag">Le lien à envoyer</div><div style="font-weight:600;word-break:break-all">${esc(LIEN_FORMATION)}</div>
       <p class="s">Chaque vendeuse entre avec son prénom et son propre code. Sans compte, on ne voit rien.</p>
       <div class="duo"><button type="button" class="p" data-action="fnouv">＋ Ajouter une vendeuse</button></div></div>
@@ -2728,7 +2730,35 @@ async function vFormation() {
         <div class="ligne"><div class="ligne-g">${esc(x.titre)}<div class="s">${x.publie ? "visible" : "<b class='rouge'>cachée · à valider</b>"} · ${(x.quiz || []).length} question${(x.quiz || []).length > 1 ? "s" : ""}</div></div>
           <div class="ligne-d"><button type="button" class="petit" data-action="ffiche" data-id="${x.id}">Modifier</button></div></div>`).join("") : ""; }).join("")}
       <div class="duo"><button type="button" data-action="ffiche" data-id="">＋ Nouvelle fiche</button></div></div>`;
-  vFormation.FI = FI;
+  vFormation.FI = FI; vFormation.RH = RH;
+  chargerPhotosRH($("#rh-ph"));
+}
+/* Fiche de suivi et primes : ventes 50, sérieux 20, tâches 15, formation 15 (recrues : formation 30). */
+const moisF = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+const jaugeRH = (t, c) => `<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span class="s" style="width:86px">${t}</span><div class="barre" style="flex:1;margin:0"><i style="width:${Math.min(100, c.points / c.max * 100)}%"></i></div><span class="s" style="width:52px;text-align:right">${Math.round(c.points)}/${c.max}</span></div>`;
+function htmlSuiviRH(RH) {
+  const F = RH.fiches || [], P = RH.params || {};
+  return `<div class="carte"><div class="tag">Suivi et primes · ${esc(moisF((F[0] || {}).mois || new Date().toISOString().slice(0, 7)))}</div>
+    <p class="s">Prime maximum ${da(P.prime_max)} par vendeuse. Le mois en cours est calculé à ce jour.</p>
+    ${F.map((x) => `<div data-action="rhfiche" data-id="${x.eleve}" style="cursor:pointer;margin:12px 0;padding-bottom:10px;border-bottom:1px solid var(--line)">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(x.nom)}${x.recrue ? ' <span class="s">· recrue</span>' : ""}</b><span><b style="font-size:18px">${Math.round(x.total)}</b><span class="s">/100 · </span><b class="${x.bloque ? "rouge" : ""}">${da(x.prime)}</b></span></div>
+      <div class="s">${esc(BQ[x.boutique] || x.boutique || "")}</div>
+      ${jaugeRH("Ventes", x.ventes)}${jaugeRH("Boutique", x.boutique_obj)}${jaugeRH("Sérieux", x.serieux)}${jaugeRH("Tâches", x.taches)}${jaugeRH("Formation", x.formation)}</div>`).join("") || `<p class="s">Aucune vendeuse.</p>`}
+    <div class="duo"><button type="button" data-action="rhparams">Prime et objectifs</button></div></div>`;
+}
+async function chargerPhotosRH(el, tout) {
+  if (!el) return; let L; try { L = await app("formation_rh_photos", tout ? { tout: "oui" } : {}); } catch (e) { el.innerHTML = `<p class="s">${esc(e.message)}</p>`; return; }
+  const ST = { attente: "en attente", valide: "validée", refaire: "à refaire" };
+  el.innerHTML = (L.length ? L.map((x) => `<div style="margin:12px 0;padding-bottom:12px;border-bottom:1px solid var(--line)">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.nom)} · ${x.type === "matin" ? "boutique du matin" : "mannequin"}</b><span class="s">${esc(new Date(x.envoye).toLocaleString("fr-FR", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</span></div>
+      <img src="${esc(x.photo)}" alt="" style="width:100%;border-radius:12px;margin:8px 0;display:block">
+      ${x.statut === "attente" ? `<div class="duo"><button type="button" class="ok" data-rhph="valide|${x.id}">Valider</button><button type="button" class="non" data-rhph="refaire|${x.id}">À refaire</button></div>`
+        : `<div class="s">${esc(ST[x.statut])}${x.note ? " · « " + esc(x.note) + " »" : ""}</div>`}</div>`).join("")
+    : `<p class="s">Rien à valider${tout ? " cette semaine" : ""}.</p>`) + (tout ? "" : `<div class="duo"><button type="button" id="rh-tout">Voir toute la semaine</button></div>`);
+  el.querySelectorAll("[data-rhph]").forEach((b) => b.onclick = async () => { const [st, id] = b.dataset.rhph.split("|");
+    let note = ""; if (st === "refaire") { note = prompt("Qu'est-ce qu'il faut refaire ? (elle verra ce message)", "") || ""; }
+    b.disabled = true; try { await app("formation_rh_photo_traiter", { id: Number(id), statut: st, note }); chargerPhotosRH(el, tout); } catch (e) { dire(e); b.disabled = false; } });
+  const t = el.querySelector("#rh-tout"); if (t) t.onclick = () => chargerPhotosRH(el, true);
 }
 const montrerCodeFormation = (nom, r) => {
   const msg = `Bonjour ${nom}, voici ton accès à la formation Selena :\n${"https://" + LIEN_FORMATION}\nChoisis ton prénom, touche « Première fois ? », tape ce code d'activation : ${r.activation}\npuis choisis ton propre code à 6 chiffres. Ne le donne à personne.`;
@@ -2741,6 +2771,35 @@ const montrerCodeFormation = (nom, r) => {
   $("#m-x").onclick = () => { $("#modal").innerHTML = ""; rafraichir(); };
 };
 Object.assign(ACTIONS, {
+  rhphotos: () => { panneau("Photos à valider", `<div class="carte"><div id="rh-ph2"><p class="s">Chargement…</p></div></div>`); chargerPhotosRH($("#rh-ph2")); },
+  rhparams: () => { const P = (vFormation.RH && vFormation.RH.params) || {}, O = P.objectifs || {}, F = (vFormation.RH && vFormation.RH.fiches) || [];
+    const auto = (b) => { const x = F.find((y) => y.boutique === b); return x ? x.boutique_obj.objectif_mois : null; };
+    fenetre("Prime et objectifs", `<label>Prime maximum par vendeuse (DA)</label><input id="m-pm" inputmode="numeric" value="${esc(P.prime_max || 10000)}">
+      ${[["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([k, n]) => `<label>Objectif du mois · ${n} (DA)</label><input id="m-o-${k}" inputmode="numeric" value="${esc(O[k] || "")}" placeholder="auto : ${esc(auto(k) ? Number(auto(k)).toLocaleString("fr-FR") : "moyenne des 3 derniers mois + 10 %")}">`).join("")}
+      <p class="s">Laissez vide pour l'objectif automatique : la moyenne des 3 derniers mois + 10 %. L'objectif de chaque vendeuse est celui de la boutique divisé par le nombre de vendeuses.</p>`, async () => {
+      const ob = {}; ["rouiba", "lyre"].forEach((k) => { const v = $("#m-o-" + k).value.replace(/\s/g, ""); if (v) ob[k] = Number(v); });
+      await app("formation_rh_params", { prime_max: $("#m-pm").value.replace(/\s/g, ""), objectifs: ob }); }); },
+  rhfiche: async (b) => { const id = Number(b.dataset.id), x = ((vFormation.RH && vFormation.RH.fiches) || []).find((y) => y.eleve === id); if (!x) return;
+    const H = ((vFormation.RH && vFormation.RH.historique) || []).filter((h) => h.eleve === id && Number(h.total) > 0);
+    let A = []; try { A = await app("formation_rh_absences", { eleve: id }); } catch (_) {}
+    const ligne = (t, v, d) => `<tr><td>${t}<div class="s">${d}</div></td><td class="r"><b>${Math.round(v.points)}</b>/${v.max}</td></tr>`;
+    panneau(esc(x.nom) + " · " + esc(moisF(x.mois)), `<div class="carte"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="grand">${Math.round(x.total)}<span class="s">/100</span></div><b style="font-size:20px" class="${x.bloque ? "rouge" : ""}">${da(x.prime)}</b></div>
+      <table>${ligne("Ses ventes", x.ventes, `${da(x.ventes.ca)} pour un objectif de ${da(x.ventes.objectif)} à ce jour · ${x.ventes.pct} %`)}
+        ${ligne("Objectif boutique", x.boutique_obj, `${da(x.boutique_obj.ca)} sur ${da(x.boutique_obj.objectif)} à ce jour · ${x.boutique_obj.pct} %`)}
+        ${ligne("Sérieux", x.serieux, `${x.serieux.jours} jours pointés · ${x.serieux.retards} retard(s) après 8h40 · ${x.serieux.absences} absence(s) non justifiée(s)`)}
+        ${ligne("Tâches", x.taches, `${x.taches.photos_matin} photo(s) du matin sur ${x.taches.jours} jours · ${x.taches.mannequins} mannequin(s) validé(s), 2 attendus`)}
+        ${ligne("Formation", x.formation, `${x.formation.validees} quiz validés à 80 % sur ${x.formation.fiches}`)}</table>
+      ${x.bloque ? `<p class="rouge">Deux absences non justifiées : prime à 0.</p>` : ""}</div>
+      ${H.length ? `<div class="carte"><div class="tag">Mois précédents</div><table>${H.map((h) => `<tr><td>${esc(moisF(h.mois))}</td><td class="r"><b>${Math.round(h.total)}</b>/100</td></tr>`).join("")}</table></div>` : ""}
+      <div class="carte"><div class="tag">Absences</div>${A.length ? `<table>${A.map((a) => `<tr><td>${esc(new Date(a.jour + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }))}<div class="s">${a.justifiee ? "justifiée" : "<b class='rouge'>non justifiée</b>"}${a.note ? " · " + esc(a.note) : ""}</div></td><td class="r"><button type="button" class="petit" data-rhabs-x="${a.id}">Retirer</button></td></tr>`).join("")}</table>` : `<p class="s">Aucune absence notée.</p>`}
+        <label>Jour</label><input type="date" id="rh-aj" value="${new Date().toISOString().slice(0, 10)}"><label>Justifiée ?</label><select id="rh-aju"><option value="false">Non justifiée</option><option value="true">Justifiée (malade, autorisation…)</option></select>
+        <label>Note</label><input id="rh-an" placeholder="facultatif"><div class="duo"><button type="button" id="rh-aok">Noter l'absence</button></div></div>
+      <div class="carte"><div class="tag">Date d'embauche</div><p class="s">Pendant ses 3 premiers mois, la formation compte 30 points et les ventes 35.</p><input type="date" id="rh-emb"><div class="duo"><button type="button" id="rh-eok">Enregistrer</button></div></div>`);
+    const recharger = async () => { try { vFormation.RH = await app("formation_rh_fiches", {}); } catch (_) {} ACTIONS.rhfiche(b); };
+    $("#rh-aok").onclick = async () => { try { await app("formation_rh_absence", { eleve: id, jour: $("#rh-aj").value, justifiee: $("#rh-aju").value === "true", note: $("#rh-an").value }); recharger(); } catch (e) { dire(e); } };
+    document.querySelectorAll("[data-rhabs-x]").forEach((y) => y.onclick = async () => { try { await app("formation_rh_absence", { supprimer: "oui", id: Number(y.dataset.rhabsX) }); recharger(); } catch (e) { dire(e); } });
+    $("#rh-eok").onclick = async () => { try { await app("formation_rh_embauche", { id, embauche: $("#rh-emb").value }); recharger(); } catch (e) { dire(e); } };
+  },
   fnouv: () => { let r = null, nom = "";
     fenetre("Ajouter une vendeuse", `<label>Prénom</label><input id="m-nom" required placeholder="Ex. Kamélia">
       <label>Boutique</label><select id="m-bq"><option value="rouiba">Rouiba</option><option value="lyre">Alger</option><option value="">Les deux</option></select>`, async () => {

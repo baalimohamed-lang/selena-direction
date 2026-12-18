@@ -88,6 +88,20 @@ main{max-width:720px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-i
 .duo{display:flex;gap:10px;margin-top:14px}.duo button{flex:1}
 .bas{display:flex;flex-direction:column;gap:10px;margin:16px 0}
 .err{background:#fbe9e4;color:var(--red);border-radius:12px;padding:10px 14px;margin:10px 0}
+/* onglets, ma fiche, photos */
+.onglets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.onglets button{min-height:44px;font-size:15px;font-weight:600;padding:0 6px}.onglets button.on{background:var(--brun);color:#f8eedd;border-color:var(--brun)}
+.bloc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 12px}
+.bloc h2{margin:0 0 6px;font-size:19px}
+.gros{font-family:Georgia,serif;font-size:46px;font-weight:700;color:var(--brun);line-height:1.1}
+.crit{margin:14px 0 0}.crit .l{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.crit .jauge{height:9px;border-radius:6px;background:var(--orc);margin:6px 0 3px;overflow:hidden}.crit .jauge i{display:block;height:100%;background:var(--or)}
+.crit .jauge i.plein{background:var(--ok)}
+.conseil{display:flex;gap:10px;margin:8px 0;font-size:15px}.conseil .ico{color:var(--or);margin-top:3px}
+.photo-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:96px;font-size:16px;border-radius:16px}
+.photo-btn small{font-weight:400;color:var(--soft);font-size:13px}
+.ph{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.ph:last-child{border:0}
+.st-attente{color:#7a5636}.st-valide{color:var(--ok);font-weight:600}.st-refaire{color:var(--red);font-weight:600}
 </style>
 </head>
 <body>
@@ -130,6 +144,7 @@ const ICO = {
   astuce: '<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/>',
   alerte: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
   ok: '<path d="M20 6 9 17l-5-5"/>',
+  photo: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
 };
 const ic = (n) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n] || ""}</svg>`;
 const RUBS = [["tout", "Tout"], ["navette", "Navette"], ["vente", "Vente"], ["produits", "Tissus et métrage"], ["maison", "La maison"]];
@@ -233,16 +248,78 @@ function liste() {
   const vis = F.filter((x) => (rub === "tout" || x.rubrique === rub) && (!q || (x.titre + " " + (x.resume || "")).toLowerCase().includes(q)));
   const rubsDispo = RUBS.filter(([k]) => k === "tout" || F.some((x) => x.rubrique === k));
   const n = {}; let k = 0;
-  $("#main").innerHTML = `
+  $("#main").innerHTML = onglets("formation") + `
     <div class="rubs">${rubsDispo.map(([k2, t]) => `<button type="button" data-r="${k2}" class="${rub === k2 ? "on" : ""}">${ic(k2)}${t}</button>`).join("")}</div>
     <div class="cherche">${ic("cherche")}<input id="q" placeholder="Chercher : clôture, remise, velours, caftan…" value="${esc(q)}"></div>
     <div id="lst">${vis.map((x) => { n[x.rubrique] = (n[x.rubrique] || 0) + 1; return `
       <button type="button" class="carte ${x.lu ? "lu" : ""}" data-f="${x.id}"><span class="num">${x.lu ? ic("ok") : n[x.rubrique]}</span>
         <span><span class="rub-tag">${esc(NOM_RUB[x.rubrique] || "")}</span><b>${esc(x.titre)}</b><span class="s">${esc(x.resume || "")}</span>
         <span class="etat">${x.lu ? `<span class="pastille ok">Lue</span>` : x.ouvert ? `<span class="pastille">Commencée</span>` : ""}${x.quiz ? (x.meilleur != null ? `<span class="pastille ${x.meilleur === x.quiz ? "ok" : ""}">Quiz ${x.meilleur}/${x.quiz}</span>` : `<span class="pastille">Quiz à faire</span>`) : ""}</span></span></button>`; }).join("") || `<div class="vide">Aucune fiche ne correspond.</div>`}</div>`;
+  lierOnglets();
   document.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => { rub = b.dataset.r; liste(); });
   document.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => ouvrir(Number(b.dataset.f)));
   const inp = $("#q"); inp.oninput = () => { const pos = inp.selectionStart; liste(); const i2 = $("#q"); i2.focus(); i2.setSelectionRange(pos, pos); };
+}
+
+/* ---------- onglets : Formation · Ma fiche · Photos */
+const onglets = (on) => `<div class="onglets">${[["formation", "Formation"], ["fiche", "Mon suivi"], ["photos", "Photos"]].map(([k, t]) => `<button type="button" data-pg="${k}" class="${on === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+function lierOnglets() { document.querySelectorAll("[data-pg]").forEach((b) => b.onclick = () => { const k = b.dataset.pg; scrollTo(0, 0); k === "fiche" ? maFiche() : k === "photos" ? photos() : accueil(); }); }
+const moisNom = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+
+/* ---------- mon suivi : ses points du mois, jamais les chiffres de vente */
+async function maFiche() {
+  $("#main").innerHTML = onglets("fiche") + `<p class="vide">Chargement…</p>`; lierOnglets();
+  let R; try { R = await f("ma_fiche"); } catch (e) { $("#main").innerHTML = onglets("fiche") + `<div class="err">${esc(e.message)}</div>`; lierOnglets(); return; }
+  const M = (R && R.mois) || [], F = M[0];
+  if (!F) { $("#main").innerHTML = onglets("fiche") + `<p class="vide">Pas encore de suivi.</p>`; lierOnglets(); return; }
+  const jauge = (t, c, d) => `<div class="crit"><div class="l"><span>${t}</span><span>${Math.round(c.points)} / ${c.max}</span></div><div class="jauge"><i class="${c.points >= c.max ? "plein" : ""}" style="width:${Math.min(100, c.points / c.max * 100)}%"></i></div><div class="s">${d}</div></div>`;
+  const conseils = [];
+  if (F.taches.photos_matin < F.taches.jours) conseils.push(`Envoyez la photo de la boutique chaque matin : ${F.taches.photos_matin} sur ${F.taches.jours} jours ce mois.`);
+  if (F.taches.mannequins < 2) conseils.push(`Faites valider ${2 - F.taches.mannequins} mannequin${2 - F.taches.mannequins > 1 ? "s" : ""} ce mois (photo dans l'onglet Photos).`);
+  if (F.serieux.retards) conseils.push(`${F.serieux.retards} retard${F.serieux.retards > 1 ? "s" : ""} ce mois : chaque retard coûte 3 points. Pointez avant ${"8h40"}.`);
+  if (F.formation.validees < F.formation.fiches) conseils.push(`Validez encore ${F.formation.fiches - F.formation.validees} quiz à 80 % ou plus.`);
+  if (F.ventes.pct < 100) conseils.push(`Vos ventes sont à ${F.ventes.pct} % de votre objectif : les points comptent à partir de 80 %.`);
+  $("#main").innerHTML = onglets("fiche") + `
+    <div class="bloc"><span class="rub-tag">${F.en_cours ? "Mois en cours" : "Mois terminé"} · ${esc(moisNom(F.mois))}</span>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px"><div><div class="gros">${Math.round(F.total)}<span style="font-size:22px">/100</span></div><div class="s">points</div></div>
+      <div style="text-align:right"><div class="s">Prime ${F.en_cours ? "si le mois finissait aujourd'hui" : "du mois"}</div><b style="font-size:22px">${F.bloque ? "0" : Number(F.prime).toLocaleString("fr-FR")} DA</b><div class="s">sur ${Number(F.prime_max).toLocaleString("fr-FR")} DA</div></div></div>
+      ${F.bloque ? `<div class="err">Deux absences non justifiées ce mois : pas de prime.</div>` : ""}
+      ${jauge("Mes ventes", F.ventes, `${F.ventes.pct} % de mon objectif${F.en_cours ? " à ce jour" : ""}`)}
+      ${jauge("Objectif de la boutique", F.boutique_obj, `L'équipe est à ${F.boutique_obj.pct} %`)}
+      ${jauge("Sérieux", F.serieux, `${F.serieux.jours} jours pointés · ${F.serieux.retards} retard${F.serieux.retards > 1 ? "s" : ""}${F.serieux.absences ? ` · ${F.serieux.absences} absence${F.serieux.absences > 1 ? "s" : ""} non justifiée${F.serieux.absences > 1 ? "s" : ""}` : ""}`)}
+      ${jauge("Tâches", F.taches, `${F.taches.photos_matin} photo${F.taches.photos_matin > 1 ? "s" : ""} du matin · ${F.taches.mannequins} mannequin${F.taches.mannequins > 1 ? "s" : ""} validé${F.taches.mannequins > 1 ? "s" : ""}`)}
+      ${jauge("Formation", F.formation, `${F.formation.validees} quiz validés sur ${F.formation.fiches}`)}</div>
+    ${conseils.length ? `<div class="bloc"><h2>Pour gagner des points</h2>${conseils.map((c) => `<div class="conseil">${ic("astuce")}<span>${esc(c)}</span></div>`).join("")}</div>` : ""}
+    ${M.length > 1 ? `<div class="bloc"><h2>Mon évolution</h2>${M.slice(1).map((x) => `<div class="ph"><span>${esc(moisNom(x.mois))}</span><b>${Math.round(x.total)}/100 · ${Number(x.prime).toLocaleString("fr-FR")} DA</b></div>`).join("")}</div>` : ""}
+    <p class="s" style="text-align:center">Votre suivi est personnel : vous seule le voyez, avec la direction.</p>`;
+  lierOnglets();
+}
+
+/* ---------- photos : boutique le matin, mannequins à faire valider */
+function reduire(fichier) {
+  return new Promise((ok, ko) => { const u = URL.createObjectURL(fichier), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", 0.72)); };
+    im.onerror = () => ko(new Error("Photo illisible")); im.src = u; });
+}
+async function photos(msg) {
+  $("#main").innerHTML = onglets("photos") + `
+    ${msg ? `<div class="bloc" style="border-color:var(--ok);color:var(--ok)">${esc(msg)}</div>` : ""}
+    <div class="duo" style="margin:0 0 12px"><button type="button" class="photo-btn p" data-ph="matin">${ic("photo")} Photo du matin<small style="color:#d9c3a3">boutique rangée et propre</small></button>
+      <button type="button" class="photo-btn" data-ph="mannequin">${ic("photo")} Mannequin<small>à faire valider</small></button></div>
+    <input type="file" id="ph-in" accept="image/*" capture="environment" class="cache">
+    <div id="ph-err"></div>
+    <div class="bloc"><h2>Mes dernières photos</h2><div id="ph-l"><p class="s">Chargement…</p></div></div>
+    <p class="s">Chaque matin, prenez la boutique en photo une fois rangée : c'est noté dans vos tâches. Un mannequin compte quand la direction l'a validé.</p>`;
+  lierOnglets();
+  let type = null; const inp = $("#ph-in");
+  document.querySelectorAll("[data-ph]").forEach((b) => b.onclick = () => { type = b.dataset.ph; inp.value = ""; inp.click(); });
+  inp.onchange = async () => { const fi = inp.files[0]; if (!fi) return; $("#ph-err").innerHTML = `<p class="s">Envoi en cours…</p>`;
+    try { await f("photo_envoyer", { type, photo: await reduire(fi) }); photos(type === "matin" ? "Photo du matin envoyée ✓" : "Mannequin envoyé : en attente de validation."); }
+    catch (e) { $("#ph-err").innerHTML = `<div class="err">${esc(e.message)}</div>`; } };
+  try { const L = await f("mes_photos"); const ST = { attente: "En attente", valide: "Validée ✓", refaire: "À refaire" };
+    $("#ph-l").innerHTML = L.map((x) => `<div class="ph"><div><b>${x.type === "matin" ? "Photo du matin" : "Mannequin"}</b><div class="s">${new Date(x.envoye).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>${x.note ? `<div class="s">« ${esc(x.note)} »</div>` : ""}</div><span class="st-${x.statut}">${ST[x.statut]}</span></div>`).join("") || `<p class="s">Aucune photo pour l'instant.</p>`;
+  } catch (e) { $("#ph-l").innerHTML = `<p class="s">${esc(e.message)}</p>`; }
 }
 
 /* ---------- une fiche */
