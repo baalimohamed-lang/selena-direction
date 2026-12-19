@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-18-2115";
+  const ici = "12-19-2130";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2188,8 +2188,9 @@ const TDEM = { programme: "Programme", absence: "Absence", conge: "Congé", reta
 const jourLocal = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 const samediDe = (d) => { const x = new Date(d); x.setHours(12); x.setDate(x.getDate() - ((x.getDay() + 1) % 7)); return jourLocal(x); };
 const plusJ = (j, n) => { const d = new Date(j + "T12:00:00"); d.setDate(d.getDate() + n); return jourLocal(d); };
-let SEMAINE = samediDe(new Date());
+let SEMAINE = samediDe(new Date()), EQ_NAV = 0;
 async function vEquipe() {
+  if (Date.now() - EQ_NAV > 600000) SEMAINE = samediDe(new Date());
   const [E, T] = await Promise.all([app("semaine_equipe", { debut: SEMAINE }), TD ? Promise.resolve(TD) : app("tableau_direction", {})]);
   const S = E.semaine || {}, DEM = E.demandes || [], PTS = E.pointages || [], gens = S.gens || [];
   const att = DEM.filter((d) => d.statut === "en_attente");
@@ -2206,18 +2207,19 @@ async function vEquipe() {
       <div class="duo"><button type="button" class="p" data-action="factunew">＋ Donner un code</button></div></div>
     <div class="carte"><div class="tag">Où chaque vendeuse vend le mieux</div><div id="eq-ov"><p class="s">Calcul…</p></div></div>
     <div class="carte"><div class="tag">Programme et pointages · semaine du ${esc(jc(SEMAINE))}</div>
-      <div class="duo" style="margin-top:4px"><button type="button" id="eq-prec">◀ Avant</button><button type="button" id="eq-suiv">Après ▶</button></div>
+      <div class="duo" style="margin-top:4px"><button type="button" id="eq-prec">◀ Avant</button>${SEMAINE !== samediDe(new Date()) ? `<button type="button" id="eq-auj">Cette semaine</button>` : ""}<button type="button" id="eq-suiv">Après ▶</button></div>
       <p class="s">Prévu en haut, pointé en dessous (rouge = retard). Touchez une case pour changer le programme.</p>
       <div style="overflow-x:auto"><table style="min-width:620px;font-size:13px"><tr><td></td>${jours.map((j) => `<td class="s">${esc(jc(j))}</td>`).join("")}</tr>
         ${gens.map((g) => `<tr><td><b>${esc(g.nom)}</b><div class="s">${da(g.semaine)}${Number(g.retards) ? ` · <span class="rouge">${esc(g.retards)} retard(s)</span>` : ""}</div></td>${(g.jours || []).map((j) => `<td data-cell="${esc(g.nom)}|${esc(j.jour)}" style="cursor:pointer">
           <div>${j.prevu ? esc(LIEUX[j.prevu.lieu] || j.prevu.lieu) : '<span class="s">—</span>'}</div>${j.arrivee ? `<div class="${j.retard ? "rouge" : "vert"}">${esc(j.arrivee)}${j.depart ? "–" + esc(j.depart) : ""}</div>` : ""}${Number(j.vente) ? `<div class="s">${da(j.vente)}</div>` : ""}</td>`).join("")}</tr>`).join("")}</table></div>
       <div class="duo"><button type="button" id="eq-copier">Reprendre le programme de la semaine d'avant</button></div></div>
-    <div class="carte"><div class="tag">Pointages de la semaine</div>${PTS.map((p) => `<div class="ligne"><div class="ligne-g">${esc(jc(p.jour))} ${esc(p.heure)} · ${esc(p.nom)}<div class="s">${p.type === "arrivee" ? "arrivée" : "départ"} · ${esc(nb(p.boutique))}${p.poste && p.poste !== p.nom ? ` · <span class="rouge">session de ${esc(p.poste)}</span>` : ""}</div></div>
+    <div class="carte"><div class="tag">Pointages · semaine du ${esc(jc(SEMAINE))}</div>${PTS.map((p) => `<div class="ligne"><div class="ligne-g">${esc(jc(p.jour))} ${esc(p.heure)} · ${esc(p.nom)}<div class="s">${p.type === "arrivee" ? "arrivée" : "départ"} · ${esc(nb(p.boutique))}${p.poste && p.poste !== p.nom ? ` · <span class="rouge">session de ${esc(p.poste)}</span>` : ""}</div></div>
       <div class="ligne-d">${p.photo ? `<button type="button" class="petit" data-ptphoto="${esc(p.boutique)}|${esc(p.id)}" style="min-height:32px">Photo</button>` : '<span class="s">sans photo</span>'}</div></div>`).join("") || `<p class="s">Aucun pointage cette semaine.</p>`}</div>
     <div class="carte"><div class="tag">Dernières clôtures de caisse</div>${(T.clotures || []).map((z) => `<div class="ligne"><div class="ligne-g">${esc(nb(z.boutique))} · ${esc(z.fin)}<div class="s">${esc(z.par || "")}${z.motif ? " — " + esc(z.motif) : ""}</div></div><div class="ligne-d"><b>${da(z.ca)}</b><span class="${Math.abs(Number(z.ecart)) >= 1000 ? "rouge" : "s"}">${Number(z.ecart) ? (Number(z.ecart) > 0 ? "+" : "") + da(z.ecart) : "juste"}</span></div></div>`).join("")}</div>
     ${DEM.filter((d) => d.statut !== "en_attente").length ? `<details class="carte"><summary class="tag" style="cursor:pointer">Demandes déjà traitées</summary>${DEM.filter((d) => d.statut !== "en_attente").slice(0, 20).map((d) => `<div class="ligne"><div class="ligne-g">${esc(TDEM[d.type] || d.type)} · ${esc(d.nom)}<div class="s">${esc(d.du || "")}${d.reponse ? " · " + esc(d.reponse) : ""}</div></div><div class="ligne-d"><span class="pill ${d.statut === "acceptee" ? "ok" : "ko"}">${d.statut === "acceptee" ? "acceptée" : "refusée"}</span></div></div>`).join("")}</details>` : ""}`;
-  $("#eq-prec").onclick = () => { SEMAINE = plusJ(SEMAINE, -7); rafraichir(); };
-  $("#eq-suiv").onclick = () => { SEMAINE = plusJ(SEMAINE, 7); rafraichir(); };
+  $("#eq-prec").onclick = () => { EQ_NAV = Date.now(); SEMAINE = plusJ(SEMAINE, -7); rafraichir(); };
+  $("#eq-suiv").onclick = () => { EQ_NAV = Date.now(); SEMAINE = plusJ(SEMAINE, 7); rafraichir(); };
+  if ($("#eq-auj")) $("#eq-auj").onclick = () => { EQ_NAV = 0; SEMAINE = samediDe(new Date()); rafraichir(); };
   $("#eq-copier").onclick = async () => { if (!confirm("Reprendre le programme de la semaine d'avant pour cette semaine ?")) return;
     try { await app("planning_copier", { de: plusJ(SEMAINE, -7), vers: SEMAINE }); rafraichir(); } catch (e) { dire(e); } };
   document.querySelectorAll("[data-dem]").forEach((b) => b.onclick = () => { const [dec, ref] = b.dataset.dem.split("|");
