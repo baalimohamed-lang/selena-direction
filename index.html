@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-19-2130";
+  const ici = "12-19-2335";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -202,6 +202,7 @@ button.bq-tuile{background:#F5E6E9;border:1px solid #E6C9CF;border-radius:16px;p
   <section class="vue" id="v-stock"></section>
   <section class="vue" id="v-reassort"></section>
   <section class="vue" id="v-fourn"></section>
+  <section class="vue" id="v-soldes"></section>
   <section class="vue" id="v-equipe"></section>
   <section class="vue" id="v-plus"></section>
   <section class="vue" id="v-pro"></section>
@@ -466,8 +467,8 @@ async function rafraichir() {
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   majCloche();
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, equipe: vEquipe, plus: vPlus, formation: vFormation, clientes: vClientes, site: vSite, pro: vPro, reassort: vReassort }[vueActive])();
-    if (MOI && MOI.personne === "direction" && ["stock", "equipe", "reassort", "site", "formation", "reglages"].includes(vueActive)) enCarres(vueActive); }
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, soldes: vSoldes, equipe: vEquipe, plus: vPlus, formation: vFormation, clientes: vClientes, site: vSite, pro: vPro, reassort: vReassort }[vueActive])();
+    if (MOI && MOI.personne === "direction" && ["stock", "equipe", "reassort", "site", "formation", "reglages", "soldes"].includes(vueActive)) enCarres(vueActive); }
   catch (e) { dire(e); }
   occupe = false;
 }
@@ -2136,6 +2137,33 @@ async function ventesPlus(L) {
 const DEVISES = ["DA", "AED", "USD", "EUR", "CNY", "TRY"], MODES = { especes: "espèces", virement: "virement", cheque: "chèque", carte: "carte", autre: "autre" };
 const mtD = (n, d) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("fr-FR") + " " + (d || "DA");
 let FOS = [];
+
+/* ---------- Soldes : réponses des vendeuses sur la liste à solder, et décision de la direction */
+let SOLB = "tout";
+async function vSoldes() {
+  $("#t-titre").textContent = "Soldes"; $("#t-sous").textContent = "Réponses des vendeuses";
+  const D = await app("formation_soldes", {}), C = D.compte || [], L = (D.lignes || []).filter((x) => SOLB === "tout" || x.b === SOLB);
+  const rv = L.filter((x) => x.val === "revoir"), re = L.filter((x) => x.val === "retirer"), u = (x) => x.unite === "m" ? " m" : "";
+  const nom = (x) => `${esc(x.des)}${x.num && !String(x.des).includes("N°" + x.num) ? ` · N°${esc(x.num)}` : ""}${x.coul ? ` · ${esc(x.coul)}` : ""}`;
+  const DEC = { mien: "Mon prix", vendeuse: "Son prix", retirer: "Retiré", garder: "Gardé en solde" };
+  $("#v-soldes").innerHTML = `
+    <div class="carte"><div class="tag">Avancement</div>${C.map((c) => `<div class="ligne"><div class="ligne-g"><b>${esc(nb(c.boutique))}</b><div class="s">${c.ok} OK · ${c.retirer} à retirer · ${c.revoir} autre prix</div></div>
+      <div class="ligne-d">${c.afaire ? `<span class="rouge">${c.afaire} à faire</span>` : `<span class="vert">terminé</span>`}<div class="s">sur ${c.total}</div></div></div>`).join("")}
+      <div class="duo" style="margin-top:8px">${[["tout", "Les deux"], ["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([k, t]) => `<button type="button" data-solb="${k}" class="${SOLB === k ? "p" : ""}">${t}</button>`).join("")}</div></div>
+    <div class="carte"><div class="tag">Prix proposés · ${rv.length}</div><p class="s">Choisissez pour chaque produit : votre prix soldé ou le prix de la vendeuse.</p>
+      ${rv.map((x) => `<div class="ligne" style="display:block"><b>${nom(x)}</b> <span class="s">${esc(nb(x.b))} · stock ${Number(x.reel ?? x.stock).toLocaleString("fr-FR")}${u(x)}</span>
+        <div class="s"><s>${da(x.avant)}</s> · votre prix <b>${da(x.apres)}</b> · ${esc(x.par || "vendeuse")} propose <b class="rouge">${da(x.propose)}</b>${x.rem ? ` · « ${esc(x.rem)} »` : ""}</div>
+        <div class="duo" style="margin-top:6px"><button type="button" data-sdec="${x.id}|mien" class="${x.decision === "mien" ? "p" : ""}">Mon prix ${da(x.apres)}</button><button type="button" data-sdec="${x.id}|vendeuse" class="${x.decision === "vendeuse" ? "p" : ""}">Son prix ${da(x.propose)}</button></div></div>`).join("") || `<p class="s">Aucun prix proposé.</p>`}</div>
+    <div class="carte"><div class="tag">À retirer des soldes · ${re.length}</div><p class="s">Les vendeuses proposent de ne pas solder ces produits (abîmé, plus en stock, réservé…). Par défaut on les retire.</p>
+      ${re.map((x) => `<div class="ligne"><div class="ligne-g">${nom(x)}<div class="s">${esc(nb(x.b))} · <s>${da(x.avant)}</s> → ${da(x.apres)}${x.reel != null ? ` · stock réel ${x.reel}${u(x)}` : ""}${x.rem ? ` · « ${esc(x.rem)} »` : ""} · ${esc(x.par || "")}</div></div>
+        <div class="ligne-d"><button type="button" class="petit${x.decision === "garder" ? " p" : ""}" data-sdec="${x.id}|${x.decision === "garder" ? "" : "garder"}" style="min-height:32px">${x.decision === "garder" ? "Gardé ✓" : "Garder"}</button></div></div>`).join("") || `<p class="s">Aucun.</p>`}</div>`;
+  document.querySelectorAll("[data-solb]").forEach((b) => b.onclick = () => { SOLB = b.dataset.solb; rafraichir(); });
+  document.querySelectorAll("[data-sdec]").forEach((b) => b.onclick = async () => {
+    const [id, decision] = b.dataset.sdec.split("|"); b.disabled = true;
+    try { await app("formation_solde_decider", { id: Number(id), decision }); const y = scrollY; await vSoldes(); scrollTo(0, y); } catch (e) { dire(e); b.disabled = false; }
+  });
+}
+
 async function vFourn() {
   FOS = await app("fournisseurs_soldes", {}) || [];
   const tot = {}; FOS.forEach((f) => (f.soldes || []).forEach((x) => { if (Number(x.reste) > 0) tot[x.devise] = (tot[x.devise] || 0) + Number(x.reste); }));
@@ -2314,7 +2342,7 @@ async function vReassort() {
 /* ---------------------------------------------------------------- menu « Plus » */
 async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
-  const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["formation", ic("book"), "Formation des vendeuses", "fiches, quiz, qui a lu quoi"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
+  const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["soldes", ic("tag"), "Soldes", "réponses des vendeuses, prix proposés"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["formation", ic("book"), "Formation des vendeuses", "fiches, quiz, qui a lu quoi"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
     ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Navette Pro", "clients, abonnements, installations"]];
   $("#v-plus").innerHTML = `<div class="choix3 vt-tuiles">${it.map(([v, ic, t, s], k) => `<button type="button" class="${TEINTES[k % TEINTES.length]}" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
@@ -3481,7 +3509,7 @@ const ALLER = [
   [/coffre/, () => montrer("coffre"), "Voici le coffre."], [/tr[ée]sorerie|d[ée]penses/, () => montrer("tresor"), "Voici la trésorerie."],
   [/livraison|colis|ccp/, () => { montrer("tresor"); setTimeout(() => ACTIONS.livraisons && ACTIONS.livraisons(), 400); }, "Voici les livraisons."],
   [/notification/, () => ouvrirNotifs(), "Voici les notifications."], [/stock|rupture/, () => montrer("stock"), "Voici le stock."],
-  [/fournisseur/, () => montrer("fourn"), "Voici les fournisseurs."], [/formation|quiz|prime|suivi/, () => montrer("formation"), "Voici la formation et le suivi."],
+  [/solde|prix propos/, () => montrer("soldes"), "Voici les soldes."], [/fournisseur/, () => montrer("fourn"), "Voici les fournisseurs."], [/formation|quiz|prime|suivi/, () => montrer("formation"), "Voici la formation et le suivi."],
   [/cliente/, () => montrer("clientes"), "Voici les clientes."], [/atelier|couture/, () => montrer("atelier"), "Voici l'atelier."],
   [/site|commande en ligne/, () => montrer("site"), "Voici le site."], [/[ée]quipe|planning|pointage/, () => montrer("equipe"), "Voici l'équipe."],
   [/vente|chiffre/, () => montrer("ventes"), "Voici les ventes."], [/accueil/, () => montrer("accueil"), "Voici l'accueil."],
