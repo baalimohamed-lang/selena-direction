@@ -89,7 +89,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-i
 .bas{display:flex;flex-direction:column;gap:10px;margin:16px 0}
 .err{background:#fbe9e4;color:var(--red);border-radius:12px;padding:10px 14px;margin:10px 0}
 /* onglets, ma fiche, photos */
-.onglets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.onglets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 14px}
 .onglets button{min-height:44px;font-size:15px;font-weight:600;padding:0 6px}.onglets button.on{background:var(--brun);color:#f8eedd;border-color:var(--brun)}
 .bloc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 12px}
 .bloc h2{margin:0 0 6px;font-size:19px}
@@ -102,6 +102,15 @@ main{max-width:720px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-i
 .photo-btn small{font-weight:400;color:var(--soft);font-size:13px}
 .ph{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.ph:last-child{border:0}
 .st-attente{color:#7a5636}.st-valide{color:var(--ok);font-weight:600}.st-refaire{color:var(--red);font-weight:600}
+/* soldes */
+.sl-filtres{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto}.sl-filtres button{min-height:38px;font-size:14px;padding:0 12px;white-space:nowrap}.sl-filtres button.on{background:var(--brun);color:#f8eedd;border-color:var(--brun)}
+.sl{border:1px solid var(--line);border-left-width:6px;border-radius:14px;padding:12px 14px;margin:0 0 10px;background:var(--card)}
+.sl .t{font-weight:600;line-height:1.3}.sl .px{display:flex;align-items:baseline;gap:10px;margin:6px 0}.sl .av{text-decoration:line-through;color:var(--soft)}.sl .ap{font-family:Georgia,serif;font-size:22px;font-weight:700;color:#6b1d2a}
+.sl .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.sl .acts button{min-height:42px;font-size:14px;padding:0 4px}
+.sl .acts button.on-ok{background:var(--ok);color:#fff;border-color:var(--ok)}.sl .acts button.on-retirer{background:var(--red);color:#fff;border-color:var(--red)}.sl .acts button.on-revoir{background:#b7791f;color:#fff;border-color:#b7791f}
+.sl .plus{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.sl .plus input{min-height:42px;font-size:16px}.sl .plus input.l{grid-column:1/3}
+.cat-0{border-left-color:#d9534f}.cat-1{border-left-color:#e8913a}.cat-2{border-left-color:#e3c04a}.cat-3{border-left-color:#5c9e4a}.cat-4{border-left-color:#9cc98d}
+.pastille-cat{font-size:12px;font-weight:700;letter-spacing:.5px}
 </style>
 </head>
 <body>
@@ -262,8 +271,8 @@ function liste() {
 }
 
 /* ---------- onglets : Formation · Ma fiche · Photos */
-const onglets = (on) => `<div class="onglets">${[["formation", "Formation"], ["fiche", "Mon suivi"], ["photos", "Photos"]].map(([k, t]) => `<button type="button" data-pg="${k}" class="${on === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
-function lierOnglets() { document.querySelectorAll("[data-pg]").forEach((b) => b.onclick = () => { const k = b.dataset.pg; scrollTo(0, 0); k === "fiche" ? maFiche() : k === "photos" ? photos() : accueil(); }); }
+const onglets = (on) => `<div class="onglets">${[["formation", "Formation"], ["fiche", "Mon suivi"], ["photos", "Photos"], ["soldes", "Soldes"]].map(([k, t]) => `<button type="button" data-pg="${k}" class="${on === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+function lierOnglets() { document.querySelectorAll("[data-pg]").forEach((b) => b.onclick = () => { const k = b.dataset.pg; scrollTo(0, 0); k === "fiche" ? maFiche() : k === "photos" ? photos() : k === "soldes" ? soldes() : accueil(); }); }
 const moisNom = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 
 /* ---------- mon suivi : ses points du mois, jamais les chiffres de vente */
@@ -320,6 +329,66 @@ async function photos(msg) {
   try { const L = await f("mes_photos"); const ST = { attente: "En attente", valide: "Validée ✓", refaire: "À refaire" };
     $("#ph-l").innerHTML = L.map((x) => `<div class="ph"><div><b>${x.type === "matin" ? "Photo du matin" : "Mannequin"}</b><div class="s">${new Date(x.envoye).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>${x.note ? `<div class="s">« ${esc(x.note)} »</div>` : ""}</div><span class="st-${x.statut}">${ST[x.statut]}</span></div>`).join("") || `<p class="s">Aucune photo pour l'instant.</p>`;
   } catch (e) { $("#ph-l").innerHTML = `<p class="s">${esc(e.message)}</p>`; }
+}
+
+
+/* ---------- soldes : valider la liste des produits à solder de sa boutique */
+let SL = null, slFiltre = "afaire", slQ = "";
+const CATS = ["Liquidation −40 %", "Ancien lent −30 %", "Ancien −15 %", "Récent −15 %", "Récent −10 %"];
+const da = (n) => Number(n).toLocaleString("fr-FR") + " DA";
+async function soldes() {
+  $("#main").innerHTML = onglets("soldes") + `<p class="vide">Chargement…</p>`; lierOnglets();
+  try { SL = await f("soldes"); } catch (e) { $("#main").innerHTML = onglets("soldes") + `<div class="err">${esc(e.message)}</div>`; lierOnglets(); return; }
+  dessinerSoldes();
+}
+function dessinerSoldes() {
+  const faits = SL.filter((x) => x.val).length, q = slQ.trim().toLowerCase();
+  const vis = SL.filter((x) => (slFiltre === "tout" || (slFiltre === "afaire" ? !x.val : slFiltre === "faits" ? x.val : x.cat === slFiltre))
+    && (!q || `${x.des} ${x.num || ""} ${x.coul || ""}`.toLowerCase().includes(q)));
+  const montre = vis.slice(0, 80);
+  $("#main").innerHTML = onglets("soldes") + `
+    <div class="bloc"><h2>Produits à solder</h2>
+      <div class="s">Pour chaque produit : vérifiez le stock, puis <b>OK</b> (on solde à ce prix), <b>Retirer</b> (on ne le solde pas) ou <b>Autre prix</b> (proposez votre prix). La direction décide ensuite.</div>
+      <div class="prog" style="margin-top:10px"><div class="s">${faits} traités sur ${SL.length}</div><div class="barre"><i style="width:${SL.length ? faits / SL.length * 100 : 0}%"></i></div></div></div>
+    <div class="sl-filtres">${[["afaire", "À faire"], ["faits", "Faits"], ["tout", "Tout"], ...CATS.map((c) => [c, c])].map(([k, t]) => `<button type="button" data-slf="${esc(k)}" class="${slFiltre === k ? "on" : ""}">${esc(t)}</button>`).join("")}</div>
+    <div class="cherche">${ic("cherche")}<input id="slq" placeholder="Chercher : satin, tulle, N°…" value="${esc(slQ)}"></div>
+    <div id="sl-l">${montre.map(ligneSolde).join("") || `<p class="vide">${slFiltre === "afaire" ? "Tout est traité, merci !" : "Aucun produit."}</p>`}</div>
+    ${vis.length > montre.length ? `<p class="s" style="text-align:center">${vis.length - montre.length} autres : traitez ceux-ci ou cherchez un produit.</p>` : ""}`;
+  lierOnglets();
+  document.querySelectorAll("[data-slf]").forEach((b) => b.onclick = () => { slFiltre = b.dataset.slf; dessinerSoldes(); });
+  const inp = $("#slq"); inp.oninput = () => { slQ = inp.value; const pos = inp.selectionStart; dessinerSoldes(); const i2 = $("#slq"); i2.focus(); i2.setSelectionRange(pos, pos); };
+  lierSoldes();
+}
+function ligneSolde(x) {
+  const c = CATS.indexOf(x.cat), u = x.unite === "m" ? " m" : "";
+  return `<div class="sl cat-${c}" data-sl="${x.id}">
+    <span class="pastille-cat" style="color:${["#b02a2a", "#b5651d", "#8a6d0b", "#3d7a2e", "#5c8f4e"][c] || "inherit"}">${esc(x.cat)}</span>
+    <div class="t">${esc(x.des)}${x.num ? ` · N°${esc(x.num)}` : ""}${x.coul ? ` · ${esc(x.coul)}` : ""}</div>
+    <div class="px"><span class="av">${da(x.avant)}</span><span class="ap">${da(x.apres)}</span><span class="s">stock ${Number(x.stock).toLocaleString("fr-FR")}${u}</span></div>
+    ${x.val ? `<div class="s">${x.val === "ok" ? "✓ OK" : x.val === "retirer" ? "Retiré" : "Autre prix : " + (x.propose ? da(x.propose) : "?")}${x.reel != null ? ` · stock réel ${x.reel}${u}` : ""}${x.rem ? ` · « ${esc(x.rem)} »` : ""}${x.par ? ` — ${esc(x.par)}` : ""}</div>` : ""}
+    <div class="acts"><button type="button" data-v="ok" class="${x.val === "ok" ? "on-ok" : ""}">OK</button><button type="button" data-v="retirer" class="${x.val === "retirer" ? "on-retirer" : ""}">Retirer</button><button type="button" data-v="revoir" class="${x.val === "revoir" ? "on-revoir" : ""}">Autre prix</button></div>
+    <div class="plus cache"><input inputmode="decimal" placeholder="Prix proposé (DA)" data-i="propose" value="${x.propose ?? ""}"><input inputmode="decimal" placeholder="Stock réel" data-i="reel" value="${x.reel ?? ""}"><input class="l" placeholder="Remarque (facultatif)" maxlength="200" data-i="rem" value="${esc(x.rem || "")}"><button type="button" class="p l" data-enr style="grid-column:1/3">Enregistrer</button></div>
+    <div class="sl-err"></div></div>`;
+}
+function lierSoldes() {
+  document.querySelectorAll("[data-sl]").forEach((el) => {
+    const x = SL.find((y) => y.id === Number(el.dataset.sl)), plus = el.querySelector(".plus");
+    const nb = (k) => { const v = el.querySelector(`[data-i="${k}"]`).value.trim().replace(",", ".").replace(/\s/g, ""); return v === "" ? null : Number(v); };
+    const envoyer = async (val) => {
+      const a = { id: x.id, val, propose: val === "revoir" ? nb("propose") : null, reel: nb("reel"), rem: el.querySelector('[data-i="rem"]').value };
+      if (val === "revoir" && !(a.propose > 0)) { plus.classList.remove("cache"); el.querySelector(".sl-err").innerHTML = `<div class="err">Écrivez le prix que vous proposez.</div>`; el.querySelector('[data-i="propose"]').focus(); return; }
+      if ((a.reel != null && isNaN(a.reel)) || (a.propose != null && isNaN(a.propose))) { el.querySelector(".sl-err").innerHTML = `<div class="err">Chiffres seulement.</div>`; return; }
+      el.querySelectorAll("button").forEach((b) => b.disabled = true);
+      try { await f("solde_valider", a); Object.assign(x, { val, propose: a.propose, reel: a.reel, rem: a.rem.trim() || null, par: SOM && SOM.nom }); const y = scrollY; dessinerSoldes(); scrollTo(0, y); }
+      catch (e) { el.querySelector(".sl-err").innerHTML = `<div class="err">${esc(e.message)}</div>`; el.querySelectorAll("button").forEach((b) => b.disabled = false); }
+    };
+    el.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => {
+      if (b.dataset.v === "revoir" && plus.classList.contains("cache")) { plus.classList.remove("cache"); plus.dataset.mode = "revoir"; el.querySelector('[data-i="propose"]').focus(); return; }
+      envoyer(b.dataset.v);
+    });
+    el.querySelector(".t").onclick = () => { plus.classList.toggle("cache"); };
+    el.querySelector("[data-enr]").onclick = () => envoyer(nb("propose") > 0 ? "revoir" : (x.val && x.val !== "revoir" ? x.val : "ok"));
+  });
 }
 
 /* ---------- une fiche */
