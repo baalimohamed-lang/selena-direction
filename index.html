@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1240";
+  const ici = "12-20-1230";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -182,6 +182,7 @@ button.bq-tuile{background:#F5E6E9;border:1px solid #E6C9CF;border-radius:16px;p
     <input id="v-new2" type="password" inputmode="numeric" maxlength="6" placeholder="Retapez-le" style="font-size:20px;letter-spacing:6px">
   </div>
   <button class="p" id="v-ok">Ouvrir</button>
+  <button type="button" class="p cache" id="v-fid" style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 16c1.5 1 3.5 1 5 0"/></svg>Ouvrir avec Face ID</button>
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
   <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version 12-12 · 03h30</div>
@@ -336,6 +337,54 @@ function majVerrou() {
   $("#v-texte").textContent = modeActiv ? "Entrez le code d'activation reçu, puis choisissez votre code à 6 chiffres." : "Entrez votre code à 6 chiffres.";
   $("#v-ok").textContent = modeActiv ? "Activer" : "Ouvrir";
   $("#v-lien").textContent = modeActiv ? "J'ai déjà mon code" : "Première fois ? J'ai un code d'activation";
+  if (typeof majFaceBtn === "function" && majFaceBtn() && !window.__fidEssai) { window.__fidEssai = true; setTimeout(ouvrirFaceID, 300); }
+}
+/* ---------- Face ID (WebAuthn) : le visage reste dans l'iPhone, le serveur vérifie seulement la signature */
+const b64uEnc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64uDec = (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(t.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+const faceLocal = () => { try { return JSON.parse(localStorage.getItem("selena.faceid") || "null"); } catch (_) { return null; } };
+function majFaceBtn() {
+  const f = faceLocal(), ok = !!(window.PublicKeyCredential && f && f.personne === $("#v-qui").value && !modeActiv);
+  $("#v-fid").classList.toggle("cache", !ok);
+  return ok;
+}
+async function ouvrirFaceID() {
+  const qui = $("#v-qui").value, msg = (t) => { $("#v-msg").textContent = t; };
+  msg(""); $("#v-fid").disabled = true;
+  try {
+    const D = await rpc("faceid_defi", { o: ORG, personne: qui });
+    if (!D || !D.ok) { localStorage.removeItem("selena.faceid"); majFaceBtn(); throw new Error("Face ID n'est plus actif : entrez votre code, puis réactivez-le dans Réglages."); }
+    const c = await navigator.credentials.get({ publicKey: { challenge: b64uDec(D.defi), rpId: location.hostname, userVerification: "required", timeout: 60000,
+      allowCredentials: (D.ids || []).map((id) => ({ type: "public-key", id: b64uDec(id), transports: ["internal", "hybrid"] })) } });
+    const R = c.response;
+    const rep = await fetch(`${URL_BASE}/functions/v1/faceid`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: b64uEnc(c.rawId), clientData: b64uEnc(R.clientDataJSON), authData: b64uEnc(R.authenticatorData), signature: b64uEnc(R.signature) }) });
+    const r = await rep.json();
+    if (!r || !r.jeton) throw new Error((r && r.erreur) || "Face ID refusé.");
+    JETON = r.jeton; MOI = { personne: r.personne, nom: r.nom };
+    localStorage.setItem("selena.qui", qui);
+    $("#verrou").classList.add("cache");
+    demarrer();
+  } catch (e) { if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") msg(e.message); }
+  $("#v-fid").disabled = false;
+}
+$("#v-fid").onclick = ouvrirFaceID;
+document.addEventListener("click", async (e) => {
+  const on = e.target.closest("#fid-on"), off = e.target.closest("#fid-off");
+  if (on) { on.disabled = true; try { await activerFaceID(); rafraichir(); } catch (er) { if (er && er.name !== "NotAllowedError") dire(er); on.disabled = false; } }
+  if (off) { if (!confirm("Désactiver Face ID ? Vous ouvrirez l'appli avec votre code.")) return; try { await app("faceid_retirer", {}); } catch (_) {} localStorage.removeItem("selena.faceid"); rafraichir(); }
+});
+async function activerFaceID() {
+  const D = await app("faceid_defi", {});
+  const c = await navigator.credentials.create({ publicKey: { challenge: b64uDec(D.defi), rp: { name: "Selena Direction", id: location.hostname },
+    user: { id: b64uDec(D.user), name: MOI.nom || MOI.personne, displayName: MOI.nom || "Selena" },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }], attestation: "none", timeout: 60000,
+    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
+    excludeCredentials: (D.deja || []).map((id) => ({ type: "public-key", id: b64uDec(id) })) } });
+  const R = c.response, pk = R.getPublicKey && R.getPublicKey();
+  if (!pk) throw new Error("Ce téléphone ne permet pas Face ID ici : mettez l'iPhone à jour.");
+  await app("faceid_enregistrer", { id: b64uEnc(c.rawId), cle: btoa(String.fromCharCode(...new Uint8Array(pk))), alg: R.getPublicKeyAlgorithm(), clientData: b64uEnc(R.clientDataJSON), appareil: navigator.userAgent.slice(0, 80) });
+  localStorage.setItem("selena.faceid", JSON.stringify({ id: b64uEnc(c.rawId), personne: MOI.personne }));
 }
 /* Compte pas encore activé : on ouvre directement la saisie du code d'activation
    (lettres et chiffres), au lieu du code à 6 chiffres. */
@@ -381,7 +430,7 @@ $("#v-code").addEventListener("input", () => { const v = $("#v-code").value.repl
   if (!modeActiv && v.length === 6 && !$("#v-ok").disabled) { const f = $("#f-code"); f.requestSubmit ? f.requestSubmit() : $("#v-ok").click(); } });
 function verrouiller(texte) {
   if (JETON) rpc("app_deconnexion", { j: JETON }).catch(() => {});
-  JETON = null; MOI = null;
+  JETON = null; MOI = null; window.__fidEssai = false;
   document.querySelectorAll(".vue").forEach((v) => { v.innerHTML = ""; });
   $("#modal").innerHTML = ""; $("#nav").innerHTML = ""; $("#cloche").classList.add("cache");
   $("#verrou").classList.remove("cache");
@@ -3437,6 +3486,9 @@ async function vReglages() {
           ${(TYPES_NOTIF[MOI.personne] || []).map(([k, t]) => `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px"><input type="checkbox" data-pref="${k}" ${prefs[k] === false ? "" : "checked"} style="width:22px;min-height:22px"> ${t}</label>`).join("")}
           <div class="duo"><button type="button" data-action="essai">${tr("Envoyer une notification d'essai")}</button></div>`
         : `<div class="duo"><button type="button" class="p" data-action="activer">${tr("Activer les notifications")}</button></div>`}</div>
+    ${MOI.personne === "direction" && window.PublicKeyCredential ? `<div class="carte"><div class="tag">Face ID</div>${faceLocal() && faceLocal().personne === MOI.personne
+      ? `<p class="vert" style="font-size:16px">Face ID est activé sur ce téléphone.</p><p class="s">L'appli s'ouvre avec votre visage. Votre code à 6 chiffres reste valable en secours.</p><div class="duo"><button type="button" class="non" id="fid-off">Désactiver Face ID</button></div>`
+      : `<p class="s">Ouvrez l'appli avec votre visage au lieu du code. Votre visage reste dans l'iPhone : rien n'est envoyé.</p><div class="duo"><button type="button" class="p" id="fid-on">Activer Face ID sur ce téléphone</button></div>`}</div>` : ""}
     ${acces}
     ${MOI.personne === "direction" ? `<div class="carte"><div class="tag">Logo des bons de paiement</div>
       <div style="display:flex;gap:14px;align-items:center"><img id="lg-ap" src="${esc(await logoBon())}" alt="Logo" style="width:72px;height:72px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff">
