@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1210";
+  const ici = "12-20-1225";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1978,6 +1978,7 @@ async function vAccueil() {
 
 /* ---------------------------------------------------------------- stock */
 let PROMOS = [];
+let ST_B = "toutes", ST_L = {};
 async function vStock() {
   const [I, P] = await Promise.all([app("inventaire_jour", {}), app("promos", {}).catch(() => [])]);
   PROMOS = P || [];
@@ -1989,11 +1990,12 @@ async function vStock() {
     "commande annulée": "Commandes annulées", "sortie atelier": "Sorties atelier", "retour atelier": "Retours atelier", import: "Import" };
   const act = PROMOS.filter((p) => p.actif), er = (TD && TD.en_route) || [];
   $("#v-stock").innerHTML = `
-    <div class="carte" data-garde="1"><div class="tag">Chercher un tissu dans les deux boutiques</div>
+    <div class="carte" data-garde="1"><div class="tag">Chercher un tissu</div>
+      <div class="duo" style="margin-top:6px">${[["toutes", "Les deux"], ["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([k, t]) => `<button type="button" data-stb="${k}" class="${ST_B === k ? "p" : ""}">${t}</button>`).join("")}</div>
       <form id="st-f" style="display:flex;gap:8px;margin-top:6px"><input id="st-q" type="search" placeholder="Ex. tulle trv royale 5, satin noir…" autocomplete="off" enterkeyhint="search"><button class="p" style="flex:none">Chercher</button></form>
       <div id="st-res"></div></div>
     <div class="carte" id="st-reassort"><div class="tag">Bientôt en rupture</div><p class="s">Calcul…</p></div>
-    ${st.map((b) => `<div class="carte"><div class="tag">${esc(nb(b.boutique))}</div>
+    ${st.map((b) => `<div class="carte"><div class="tag" data-stb2="${esc(b.boutique)}" style="cursor:pointer;display:flex;justify-content:space-between"><span>${esc(nb(b.boutique))}</span><span class="s">voir la liste ›</span></div>
       <div class="ligne"><div class="ligne-g">Tissus en stock</div><div class="ligne-d"><b>${esc(b.articles_en_stock)}</b></div></div>
       <div class="ligne"><div class="ligne-g">Mètres${Number(b.pieces) ? " · pièces" : ""}</div><div class="ligne-d"><b>${qte(b.metres)} m${Number(b.pieces) ? " · " + qte(b.pieces) : ""}</b></div></div>
       <div class="ligne"><div class="ligne-g">Valeur au prix de vente</div><div class="ligne-d"><b>${da(b.valeur_vente)}</b></div></div>
@@ -2008,19 +2010,33 @@ async function vStock() {
     <details class="carte"><summary class="tag" style="cursor:pointer">Détail des mouvements d'aujourd'hui</summary>${((I && I.mouvements) || []).map((m) => `<div class="ligne"><div class="ligne-g">${esc(m.heure)} · ${esc(m.des || "?")}<div class="s">${esc(nb(m.boutique))} · ${esc(TYPES[m.type] || m.type)} · ${esc(m.par || "")}</div></div><div class="ligne-d"><b class="${Number(m.qte) < 0 ? "rouge" : "vert"}">${Number(m.qte) > 0 ? "+" : ""}${qte(m.qte)} ${esc(m.unite || "m")}</b></div></div>`).join("") || `<p class="s">Aucun mouvement.</p>`}</details>`;
   carteReassort();
   let stTour = 0, stMinuteur = 0, stR = [];
+  let stMax = 150;
   const stChercher = async () => {
     const t = $("#st-q").value.trim().toLowerCase(); try { localStorage.setItem("selena.stock.q", t); } catch (_) {}
-    if (t.length < 2) { $("#st-res").innerHTML = ""; return; }
-    const tour = ++stTour; if (!$("#st-res").innerHTML) $("#st-res").innerHTML = `<p class="s">Recherche…</p>`;
-    try { const R = await app("chercher_stock", { q: t }) || []; if (tour !== stTour || !$("#st-res")) return;
+    if (ST_B === "toutes" && t.length < 2) { $("#st-res").innerHTML = ""; return; }
+    const tour = ++stTour; if (!$("#st-res").innerHTML) $("#st-res").innerHTML = `<p class="s">${ST_B === "toutes" ? "Recherche…" : "Chargement de " + esc(nb(ST_B)) + "…"}</p>`;
+    try { let R;
+      if (ST_B === "toutes") R = await app("chercher_stock", { q: t }) || [];
+      else {
+        if (!ST_L[ST_B]) ST_L[ST_B] = await app("stock_boutique", { b: ST_B }) || [];
+        const mots = t.split(/\s+/).filter(Boolean);
+        const tout = ST_L[ST_B].filter((a) => mots.every((m) => /^\d{1,5}$/.test(m) ? String(a.num || "") === m : `${a.des} ${a.num || ""} ${a.coul || ""} ${a.fam || ""} ${a.code || ""}`.toLowerCase().includes(m)));
+        R = tout.slice(0, stMax); R.total = tout.length;
+      }
+      if (tour !== stTour || !$("#st-res")) return;
       stR = R;
       $("#st-res").innerHTML = R.length ? R.map((a, k) => `<div class="ligne" data-stk="${k}" style="cursor:pointer${a.actif === false ? ";opacity:.5" : ""}"><div class="ligne-g"><b>${esc(a.des)}</b>${a.num || a.coul ? `<div style="font-weight:600">${a.num ? "N°" + esc(a.num) : ""}${a.num && a.coul ? " · " : ""}${a.coul ? esc(a.coul) : ""}</div>` : ""}<div class="s">${esc(nb(a.boutique))} · code ${esc(a.code || "—")}${Number(a.achat) ? " · achat " + da(a.achat) : ""}</div></div>
         <div class="ligne-d"><b class="${Number(a.stock) < 0 ? "rouge" : ""}">${qte(a.stock)} ${esc(a.unite || "m")}</b><span class="s">${da(a.vente)}</span><a href="#" class="s" data-promoart="${esc(a.boutique)}|${esc(a.id)}" data-lib="${esc(a.des)}">Promo</a></div></div>`).join("") : `<p class="s">Aucun tissu trouvé.</p>`;
+      if (ST_B !== "toutes") $("#st-res").insertAdjacentHTML("afterbegin", `<p class="s" style="margin:8px 0">${R.total} tissus en stock à ${esc(nb(ST_B))}${t ? " pour « " + esc(t) + " »" : ""}</p>`);
+      if (R.total > R.length) { $("#st-res").insertAdjacentHTML("beforeend", `<div class="duo"><button type="button" id="st-plus">Voir plus (${R.total - R.length} autres)</button></div>`); $("#st-plus").onclick = () => { stMax += 300; stChercher(); }; }
       $("#st-res").querySelectorAll("[data-promoart]").forEach((x) => x.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); const [b, id] = x.dataset.promoart.split("|"); fenetrePromo({ boutique: b, article: id, lib: x.dataset.lib }); });
       $("#st-res").querySelectorAll("[data-stk]").forEach((x) => x.onclick = () => fenetreArticle(stR[Number(x.dataset.stk)]));
     } catch (er2) { if (tour === stTour && $("#st-res")) $("#st-res").innerHTML = `<div class="err">${esc(er2.message)}</div>`; } };
+  document.querySelectorAll("[data-stb]").forEach((b) => b.onclick = () => { ST_B = b.dataset.stb; stMax = 150; document.querySelectorAll("[data-stb]").forEach((y) => y.classList.toggle("p", y === b)); $("#st-res").innerHTML = ""; stChercher(); });
+  document.querySelectorAll("[data-stb2]").forEach((x) => x.onclick = () => { const b = document.querySelector(`[data-stb="${x.dataset.stb2}"]`); if (b) { b.click(); scrollTo(0, 0); } });
+  if (ST_B !== "toutes") { ST_L = {}; setTimeout(stChercher, 0); }
   $("#st-f").onsubmit = (e) => { e.preventDefault(); clearTimeout(stMinuteur); stChercher(); $("#st-q").blur(); };
-  $("#st-q").oninput = () => { clearTimeout(stMinuteur); stMinuteur = setTimeout(stChercher, 300); };
+  $("#st-q").oninput = () => { clearTimeout(stMinuteur); stMax = 150; stMinuteur = setTimeout(stChercher, ST_B === "toutes" ? 300 : 120); };
   try { const q0 = localStorage.getItem("selena.stock.q") || ""; if (q0) { $("#st-q").value = q0; stChercher(); } } catch (_) {}
   document.querySelectorAll("[data-promostop]").forEach((b) => b.onclick = async () => { if (!confirm("Arrêter cette promotion ?")) return;
     try { await app("promo_arreter", { id: b.dataset.promostop }); rafraichir(); } catch (e) { dire(e); } });
