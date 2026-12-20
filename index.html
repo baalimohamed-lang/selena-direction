@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1120";
+  const ici = "12-20-1135";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2138,52 +2138,55 @@ const DEVISES = ["DA", "AED", "USD", "EUR", "CNY", "TRY"], MODES = { especes: "e
 const mtD = (n, d) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("fr-FR") + " " + (d || "DA");
 let FOS = [];
 
-/* ---------- Soldes : réponses des vendeuses sur la liste à solder, et décision de la direction */
-let SOLB = "tout";
+/* ---------- Soldes : la liste de chaque vendeuse, et le prix en caisse que la direction change directement */
+let SOLB = "tout", SOLV = "toutes", SOLS = "tout", SOLQ = "", SOLT = null;
 async function vSoldes() {
-  $("#t-titre").textContent = "Soldes"; $("#t-sous").textContent = "Réponses des vendeuses";
-  const D = await app("formation_soldes", {}), C = D.compte || [], L = (D.lignes || []).filter((x) => SOLB === "tout" || x.b === SOLB);
-  const rv = L.filter((x) => x.val === "revoir"), re = L.filter((x) => x.val === "retirer"), u = (x) => x.unite === "m" ? " m" : "";
+  $("#t-titre").textContent = "Soldes"; $("#t-sous").textContent = "Prix en caisse · listes des vendeuses";
+  SOLT = await app("formation_soldes_tout", {});
+  dessinerSoldesDir();
+}
+function dessinerSoldesDir() {
+  const T = SOLT || [], u = (x) => x.unite === "m" ? " m" : "";
   const nom = (x) => `${esc(x.des)}${x.num && !String(x.des).includes("N°" + x.num) ? ` · N°${esc(x.num)}` : ""}${x.coul ? ` · ${esc(x.coul)}` : ""}`;
-  const DEC = { mien: "Mon prix", vendeuse: "Son prix", retirer: "Retiré", garder: "Gardé en solde" };
+  const parB = T.filter((x) => SOLB === "tout" || x.b === SOLB);
+  const vend = [...new Set(parB.map((x) => x.par || "Non traité"))];
+  if (SOLV !== "toutes" && !vend.includes(SOLV)) SOLV = "toutes";
+  const parV = parB.filter((x) => SOLV === "toutes" || (x.par || "Non traité") === SOLV);
+  const STAT = [["tout", "Tout"], ["revoir", "Prix proposés"], ["retirer", "Retirés"], ["ok", "OK"]];
+  const q = SOLQ.trim().toLowerCase();
+  const v = parV.filter((x) => (SOLS === "tout" || x.val === SOLS) && (!q || `${x.des} ${x.num || ""} ${x.coul || ""}`.toLowerCase().includes(q)));
+  const enSolde = parB.filter((x) => x.caisse != null).length;
+  const chip = (attr, k, t, on) => `<button type="button" ${attr}="${esc(k)}" class="${on ? "p" : ""}" style="min-height:38px;padding:0 12px;white-space:nowrap">${t}</button>`;
+  const row = (h) => `<div style="display:flex;gap:6px;overflow-x:auto;margin:0 0 8px">${h}</div>`;
   $("#v-soldes").innerHTML = `
-    <div class="carte"><div class="tag">Avancement</div>${C.map((c) => `<div class="ligne"><div class="ligne-g"><b>${esc(nb(c.boutique))}</b><div class="s">${c.ok} OK · ${c.retirer} à retirer · ${c.revoir} autre prix</div></div>
-      <div class="ligne-d">${c.afaire ? `<span class="rouge">${c.afaire} à faire</span>` : `<span class="vert">terminé</span>`}<div class="s">sur ${c.total}</div></div></div>`).join("")}
-      <div class="duo" style="margin-top:8px">${[["tout", "Les deux"], ["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([k, t]) => `<button type="button" data-solb="${k}" class="${SOLB === k ? "p" : ""}">${t}</button>`).join("")}</div></div>
-    <div class="carte"><div class="tag">Prix proposés · ${rv.length}</div><p class="s">Choisissez pour chaque produit : votre prix soldé ou le prix de la vendeuse.</p>
-      ${rv.map((x) => `<div class="ligne" style="display:block"><b>${nom(x)}</b> <span class="s">${esc(nb(x.b))} · stock ${Number(x.reel ?? x.stock).toLocaleString("fr-FR")}${u(x)}</span>
-        <div class="s"><s>${da(x.avant)}</s> · votre prix <b>${da(x.apres)}</b> · ${esc(x.par || "vendeuse")} propose <b class="rouge">${da(x.propose)}</b>${x.rem ? ` · « ${esc(x.rem)} »` : ""}</div>
-        <div class="duo" style="margin-top:6px"><button type="button" data-sdec="${x.id}|mien" class="${x.decision === "mien" ? "p" : ""}">Mon prix ${da(x.apres)}</button><button type="button" data-sdec="${x.id}|vendeuse" class="${x.decision === "vendeuse" ? "p" : ""}">Son prix ${da(x.propose)}</button></div></div>`).join("") || `<p class="s">Aucun prix proposé.</p>`}</div>
-    <div class="carte"><div class="tag">Liste complète par vendeuse</div><p class="s">Tous les produits de la liste, avec qui les a validés et le prix en caisse.</p>
-      <div class="duo"><button type="button" class="p" id="sol-tout">Voir la liste complète</button></div><div id="sol-tl"></div></div>
-    <div class="carte"><div class="tag">À retirer des soldes · ${re.length}</div><p class="s">Les vendeuses proposent de ne pas solder ces produits (abîmé, plus en stock, réservé…). Par défaut on les retire.</p>
-      ${re.map((x) => `<div class="ligne"><div class="ligne-g">${nom(x)}<div class="s">${esc(nb(x.b))} · <s>${da(x.avant)}</s> → ${da(x.apres)}${x.reel != null ? ` · stock réel ${x.reel}${u(x)}` : ""}${x.rem ? ` · « ${esc(x.rem)} »` : ""} · ${esc(x.par || "")}</div></div>
-        <div class="ligne-d"><button type="button" class="petit${x.decision === "garder" ? " p" : ""}" data-sdec="${x.id}|${x.decision === "garder" ? "" : "garder"}" style="min-height:32px">${x.decision === "garder" ? "Gardé ✓" : "Garder"}</button></div></div>`).join("") || `<p class="s">Aucun.</p>`}</div>`;
-  document.querySelectorAll("[data-solb]").forEach((b) => b.onclick = () => { SOLB = b.dataset.solb; rafraichir(); });
-  $("#sol-tout").onclick = async () => {
-    const box = $("#sol-tl"); box.innerHTML = `<p class="s">Chargement…</p>`;
-    try {
-      const T = (await app("formation_soldes_tout", {})).filter((x) => SOLB === "tout" || x.b === SOLB);
-      const qui = [...new Set(T.map((x) => x.par || "—"))];
-      let f = qui[0] || "", q = "";
-      const des = () => {
-        const v = T.filter((x) => (x.par || "—") === f && (!q || `${x.des} ${x.num || ""} ${x.coul || ""}`.toLowerCase().includes(q)));
-        box.innerHTML = `<div class="duo" style="margin:8px 0;flex-wrap:wrap">${qui.map((n) => `<button type="button" data-solq="${esc(n)}" class="${n === f ? "p" : ""}">${esc(n)} (${T.filter((x) => (x.par || "—") === n).length})</button>`).join("")}</div>
-          <input id="sol-q" placeholder="Chercher un tissu…" value="${esc(q)}" style="width:100%;margin-bottom:8px">
-          ${v.slice(0, 150).map((x) => `<div class="ligne"><div class="ligne-g">${nom(x)}<div class="s">${esc(nb(x.b))} · ${esc(x.cat)} · ${x.val === "ok" ? "OK" : x.val === "retirer" ? "retiré" : x.val === "revoir" ? "autre prix " + da(x.propose) : "non traité"}</div></div>
-            <div class="ligne-d"><s class="s">${da(x.avant)}</s><div><b>${x.caisse != null ? da(x.caisse) : "prix normal"}</b></div></div></div>`).join("")}
-          ${v.length > 150 ? `<p class="s">${v.length - 150} autres : cherchez un tissu.</p>` : ""}`;
-        box.querySelectorAll("[data-solq]").forEach((b) => b.onclick = () => { f = b.dataset.solq; des(); });
-        const i = $("#sol-q"); i.oninput = () => { q = i.value.trim().toLowerCase(); const p = i.selectionStart; des(); const j = $("#sol-q"); j.focus(); j.setSelectionRange(p, p); };
-      };
-      des();
-    } catch (e) { box.innerHTML = ""; dire(e); }
-  };
-
-  document.querySelectorAll("[data-sdec]").forEach((b) => b.onclick = async () => {
-    const [id, decision] = b.dataset.sdec.split("|"); b.disabled = true;
-    try { await app("formation_solde_decider", { id: Number(id), decision }); const y = scrollY; await vSoldes(); scrollTo(0, y); } catch (e) { dire(e); b.disabled = false; }
-  });
+    <div class="carte"><div class="tag">En caisse maintenant</div>
+      <p class="s"><b>${enSolde}</b> produits au prix soldé sur ${parB.length}. Chaque changement ici part tout de suite dans Navette. Les anciens prix reviennent seuls le 5 janvier à 8h.</p>
+      ${row([["tout", "Les deux"], ["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([k, t]) => chip("data-solb", k, t, SOLB === k)).join(""))}
+      ${row(chip("data-solv", "toutes", `Toutes (${parB.length})`, SOLV === "toutes") + vend.map((n) => chip("data-solv", n, `${esc(n)} (${parB.filter((x) => (x.par || "Non traité") === n).length})`, SOLV === n)).join(""))}
+      ${row(STAT.map(([k, t]) => chip("data-sols", k, `${t} (${parV.filter((x) => k === "tout" || x.val === k).length})`, SOLS === k)).join(""))}
+      <input id="sol-q" placeholder="Chercher un tissu, un N°…" value="${esc(SOLQ)}" style="width:100%"></div>
+    ${v.slice(0, 100).map((x) => `<div class="carte" data-sl="${x.id}" style="padding:12px 14px">
+      <b>${nom(x)}</b>
+      <div class="s">${esc(nb(x.b))} · ${esc(x.cat)} · ${x.val === "ok" ? "OK" : x.val === "retirer" ? "<span class=rouge>à retirer</span>" : x.val === "revoir" ? "autre prix proposé" : "non traité"}${x.par ? " par " + esc(x.par) : ""}${x.rem ? ` · « ${esc(x.rem)} »` : ""}</div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin:6px 0"><s class="s">${da(x.avant)}</s><span style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:${x.caisse != null ? "#6b1d2a" : "inherit"}">${x.caisse != null ? da(x.caisse) : "prix normal"}</span><span class="s">en caisse</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${x.caisse != null ? `<button type="button" class="petit" data-sp="">Prix normal</button>` : ""}
+        ${x.caisse !== Number(x.apres) ? `<button type="button" class="petit" data-sp="${x.apres}">Soldé ${da(x.apres)}</button>` : ""}
+        ${x.propose && x.caisse !== Number(x.propose) ? `<button type="button" class="petit" data-sp="${x.propose}">Son prix ${da(x.propose)}</button>` : ""}
+        <button type="button" class="petit" data-sp="?">Autre prix…</button></div></div>`).join("") || `<div class="carte"><p class="s">Aucun produit.</p></div>`}
+    ${v.length > 100 ? `<p class="s" style="text-align:center">${v.length - 100} autres : cherchez un tissu ou choisissez une vendeuse.</p>` : ""}`;
+  document.querySelectorAll("[data-solb]").forEach((b) => b.onclick = () => { SOLB = b.dataset.solb; dessinerSoldesDir(); });
+  document.querySelectorAll("[data-solv]").forEach((b) => b.onclick = () => { SOLV = b.dataset.solv; dessinerSoldesDir(); });
+  document.querySelectorAll("[data-sols]").forEach((b) => b.onclick = () => { SOLS = b.dataset.sols; dessinerSoldesDir(); });
+  const i = $("#sol-q"); i.oninput = () => { SOLQ = i.value; const p = i.selectionStart; dessinerSoldesDir(); const j = $("#sol-q"); j.focus(); j.setSelectionRange(p, p); };
+  document.querySelectorAll("[data-sl]").forEach((el) => el.querySelectorAll("[data-sp]").forEach((b) => b.onclick = async () => {
+    const x = SOLT.find((y) => y.id === Number(el.dataset.sl));
+    let prix = b.dataset.sp;
+    if (prix === "?") { prix = prompt(`Nouveau prix en caisse pour ${x.des} (avant : ${da(x.avant)})`, x.caisse ?? x.apres); if (prix == null) return; prix = String(prix).replace(/\s/g, "").replace(",", "."); if (!(Number(prix) > 0)) return dire(new Error("Prix invalide.")); }
+    el.querySelectorAll("button").forEach((y) => y.disabled = true);
+    try { const r = await app("formation_solde_prix", { id: x.id, prix }); x.caisse = prix === "" ? null : Number(prix); const y = scrollY; dessinerSoldesDir(); scrollTo(0, y); if (typeof toast === "function") toast("Envoyé à la caisse"); }
+    catch (e) { dire(e); el.querySelectorAll("button").forEach((y) => y.disabled = false); }
+  }));
 }
 
 async function vFourn() {
