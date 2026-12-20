@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1140";
+  const ici = "12-20-1150";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2166,22 +2166,22 @@ function dessinerSoldesDir() {
       ${row(chip("data-solv", "toutes", `Toutes (${parB.length})`, SOLV === "toutes") + vend.map((n) => chip("data-solv", n, `${esc(n)} (${parB.filter((x) => (x.par || "Non traité") === n).length})`, SOLV === n)).join(""))}
       ${row(STAT.map(([k, t]) => chip("data-sols", k, `${t} (${parV.filter((x) => filtre(x, k)).length})`, SOLS === k)).join(""))}
       <input id="sol-q" placeholder="Chercher un tissu, un N°…" value="${esc(SOLQ)}" style="width:100%">
-      ${SOLS === "avalider" && v.length ? `<p class="s" style="margin-top:8px">Validés par la vendeuse, pas encore par vous : ils sont au prix normal en caisse.</p><div class="duo"><button type="button" class="p" id="sol-tous">Solder les ${v.length} affichés au prix proposé</button></div>` : ""}</div>
+      ${SOLS === "avalider" && v.length ? `<p class="s" style="margin-top:8px">Validés par la vendeuse, pas encore par vous : ils sont au prix normal en caisse.</p><div class="duo"><button type="button" class="p" id="sol-tous">✓ Valider les ${v.length} affichés</button></div>` : ""}</div>
     ${v.slice(0, 100).map((x) => `<div class="carte" data-sl="${x.id}" style="padding:12px 14px">
       <b>${nom(x)}</b>
       <div class="s">${esc(nb(x.b))} · ${esc(x.cat)} · ${x.val === "ok" ? "OK" : x.val === "retirer" ? "<span class=rouge>à retirer</span>" : x.val === "revoir" ? "autre prix proposé" : "non traité"}${x.par ? " par " + esc(x.par) : ""}${x.rem ? ` · « ${esc(x.rem)} »` : ""}</div>
       <div style="display:flex;align-items:baseline;gap:10px;margin:6px 0"><s class="s">${da(x.avant)}</s><span style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:${x.caisse != null ? "#6b1d2a" : "inherit"}">${x.caisse != null ? da(x.caisse) : "prix normal"}</span><span class="s">en caisse</span></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        ${x.caisse != null ? `<button type="button" class="petit" data-sp="">Prix normal</button>` : ""}
-        ${x.caisse !== Number(x.apres) ? `<button type="button" class="petit" data-sp="${x.apres}">Soldé ${da(x.apres)}</button>` : ""}
-        ${x.propose && x.caisse !== Number(x.propose) ? `<button type="button" class="petit" data-sp="${x.propose}">Son prix ${da(x.propose)}</button>` : ""}
+        ${x.caisse != null ? `<span class="vert" style="align-self:center;font-weight:600">✓ Validé</span><button type="button" class="petit" data-sp="">Annuler (prix normal)</button>` : ""}
+        ${x.caisse == null && x.val !== "retirer" ? `<button type="button" class="p" data-sp="${x.apres}" style="min-height:40px;padding:0 16px">✓ Valider à ${da(x.apres)}</button>` : x.caisse !== Number(x.apres) ? `<button type="button" class="petit" data-sp="${x.apres}">Mon prix ${da(x.apres)}</button>` : ""}
+        ${x.propose && x.caisse !== Number(x.propose) ? `<button type="button" class="${x.caisse == null ? "p" : "petit"}" data-sp="${x.propose}" style="min-height:40px">✓ Son prix ${da(x.propose)}</button>` : ""}
         <button type="button" class="petit" data-sp="?">Autre prix…</button></div></div>`).join("") || `<div class="carte"><p class="s">Aucun produit.</p></div>`}
     ${v.length > 100 ? `<p class="s" style="text-align:center">${v.length - 100} autres : cherchez un tissu ou choisissez une vendeuse.</p>` : ""}`;
   document.querySelectorAll("[data-solb]").forEach((b) => b.onclick = () => { SOLB = b.dataset.solb; dessinerSoldesDir(); });
   document.querySelectorAll("[data-solv]").forEach((b) => b.onclick = () => { SOLV = b.dataset.solv; dessinerSoldesDir(); });
   document.querySelectorAll("[data-sols]").forEach((b) => b.onclick = () => { SOLS = b.dataset.sols; dessinerSoldesDir(); });
   if ($("#sol-tous")) $("#sol-tous").onclick = async () => {
-    if (!confirm(`Mettre ${v.length} produits au prix soldé dans la caisse ?`)) return;
+    if (!confirm(`Valider ${v.length} produits : ils passent au prix soldé dans les deux caisses ?`)) return;
     const bt = $("#sol-tous"); let n = 0;
     for (const x of v) { try { await app("formation_solde_prix", { id: x.id, prix: x.apres }); x.caisse = Number(x.apres); n++; bt.textContent = `${n} / ${v.length}…`; } catch (e) { dire(e); break; } }
     dessinerSoldesDir();
