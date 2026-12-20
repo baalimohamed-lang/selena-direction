@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1150";
+  const ici = "12-20-1210";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2038,7 +2038,7 @@ async function fenetreArticle(a) {
     <label>Famille</label><input id="ma-fam" value="${esc(a.fam || "")}">
     <div class="duo"><div><label>Prix de vente (DA)</label><input id="ma-vente" inputmode="decimal" value="${esc(a.vente ?? "")}"></div><div><label>Prix minimum (DA)</label><input id="ma-mini" inputmode="decimal" value="${esc(a.mini ?? "")}"></div></div>
     <label>Stock réel (${esc(a.unite || "m")}) <span class="s">· seulement si vous avez recompté</span></label><input id="ma-stock" inputmode="decimal" placeholder="${qte(a.stock)}">
-    <label>Motif du changement de stock</label><input id="ma-motif" placeholder="Ex. recomptage du 17/12">
+    <label>Motif <span class="s">· facultatif</span></label><input id="ma-motif" placeholder="Ex. recompté en boutique">
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ma-actif" ${a.actif === false ? "" : "checked"} style="width:auto"> Article actif (visible à la caisse)</label>
     ${H.length ? `<details style="margin-top:10px"><summary class="s">Dernières modifications</summary>${H.map((h) => `<div class="s" style="margin:4px 0">${esc(quand(h.cree))} · ${h.applique ? (h.erreur ? `<b class="rouge">${esc(h.erreur)}</b>` : "appliquée") : "en attente"} · ${esc(Object.keys(h.champs).filter((k) => k !== "stock_vu").join(", "))}</div>`).join("")}</details>` : ""}
     <p class="s">La modification part au PC de ${esc(nb(a.boutique))} et s'applique en une minute environ, si le PC est allumé.</p>`, async () => {
@@ -2050,7 +2050,7 @@ async function fenetreArticle(a) {
     if (v("#ma-vente") && num(v("#ma-vente")) !== Number(a.vente)) ch.vente = String(num(v("#ma-vente")));
     if (v("#ma-mini") !== String(a.mini ?? "")) ch.mini = v("#ma-mini") ? String(num(v("#ma-mini"))) : "";
     if ($("#ma-actif").checked !== (a.actif !== false)) ch.actif = $("#ma-actif").checked;
-    if (v("#ma-stock")) { const st = num(v("#ma-stock")); if (!(st >= 0)) throw new Error("Stock invalide."); if (st !== Number(a.stock)) { ch.stock = String(st); ch.motif = v("#ma-motif"); if (ch.motif.length < 3) throw new Error("Écrivez le motif du changement de stock."); } }
+    if (v("#ma-stock")) { const st = num(v("#ma-stock")); if (!(st >= 0)) throw new Error("Stock invalide."); if (st !== Number(a.stock)) { ch.stock = String(st); ch.motif = v("#ma-motif") || "Mesure réelle (direction)"; } }
     if (!Object.keys(ch).length) throw new Error("Rien n'a changé.");
     await app("article_modifier", { b: a.boutique, id: a.id, champs: ch });
   }, "Envoyer");
