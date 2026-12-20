@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1410";
+  const ici = "12-20-1505";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -87,6 +87,15 @@ nav button.on{color:var(--plum);font-weight:700}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(20,10,24,.45);display:flex;align-items:flex-end;justify-content:center}
 .modal .boite{background:var(--card);width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .vert{color:var(--ok)}.rouge{color:var(--red)}
+.fiche{background:#fff;margin:-4px -4px 0;padding:4px;border-radius:16px}
+.fi-carte{background:#fff;border:1px solid #ececec;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.fi-tete{display:flex;gap:12px;align-items:center}.fi-av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#d4a853,#b8893b);color:#fff;font-size:22px;font-weight:700;display:grid;place-items:center}
+.fi-nom{font-size:22px;font-weight:700}.fi-gros{font-size:30px;font-weight:800;letter-spacing:-.5px}.fi-tag{font-weight:700;font-size:14px;margin-bottom:4px}
+.fi-up{color:#16a34a;font-weight:700}.fi-dn{color:#dc2626;font-weight:700}.fi-eq{color:#ca8a04;font-weight:700}.fi-etoile{color:#ca8a04;font-size:20px;font-weight:800}
+.fi-kpi{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.fi-kpi .fi-carte{margin:5px 0}.fi-kpi b{font-size:22px;display:block}
+.fi-crit{padding:8px 0;border-top:1px solid #f1f1f1}.fi-et{display:flex;gap:2px;font-size:25px;color:#e5e5e5;user-select:none}.fi-et span{cursor:pointer;flex:1;text-align:center}
+.fi-et.hi .on{color:#16a34a}.fi-et.mid .on{color:#eab308}.fi-et.lo .on{color:#dc2626}.fi-val{float:right}
+
 img.photo{width:100%;border-radius:12px;margin-top:8px}
 .solde{background:linear-gradient(135deg,var(--plum),#7a5636);color:#f8eedd;border-radius:20px;padding:18px 20px;margin:0 0 12px}
 .solde .s{color:#f8eedd;opacity:.85}.solde-n{font-family:Georgia,serif;font-size:38px;font-weight:600;line-height:1.15;margin:2px 0}
@@ -205,6 +214,7 @@ button.bq-tuile{background:#F5E6E9;border:1px solid #E6C9CF;border-radius:16px;p
   <section class="vue" id="v-fourn"></section>
   <section class="vue" id="v-soldes"></section>
   <section class="vue" id="v-equipe"></section>
+  <section class="vue" id="v-fiche"></section>
   <section class="vue" id="v-plus"></section>
   <section class="vue" id="v-pro"></section>
   <section class="vue" id="v-formation"></section>
@@ -536,7 +546,7 @@ async function rafraichir() {
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   majCloche();
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, soldes: vSoldes, equipe: vEquipe, plus: vPlus, formation: vFormation, clientes: vClientes, site: vSite, pro: vPro, reassort: vReassort }[vueActive])();
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, soldes: vSoldes, equipe: vEquipe, fiche: vFiche, plus: vPlus, formation: vFormation, clientes: vClientes, site: vSite, pro: vPro, reassort: vReassort }[vueActive])();
     if (MOI && MOI.personne === "direction" && ["stock", "equipe", "reassort", "site", "formation", "reglages", "soldes"].includes(vueActive)) enCarres(vueActive); }
   catch (e) { dire(e); }
   occupe = false;
@@ -2346,6 +2356,94 @@ const jourLocal = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart
 const samediDe = (d) => { const x = new Date(d); x.setHours(12); x.setDate(x.getDate() - ((x.getDay() + 1) % 7)); return jourLocal(x); };
 const plusJ = (j, n) => { const d = new Date(j + "T12:00:00"); d.setDate(d.getDate() + n); return jourLocal(d); };
 let SEMAINE = samediDe(new Date()), EQ_NAV = 0;
+/* ---------------------------------------------------------------- fiche employée */
+let FICHE_NOM = null;
+const CRITERES = ["Accueil, sourire, bonjour", "Écoute : questions avant de proposer", "Connaissance des tissus", "Conseil adapté au projet",
+  "Métrage et calcul justes", "Propose plus (doublure, accessoires)", "Présentation et tenue", "Ponctualité", "Rangement de la boutique",
+  "Photos et mannequins", "Esprit d'équipe", "Motivation, énergie"];
+const kda = (n) => { n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " M" : n >= 1e4 ? Math.round(n / 1000).toLocaleString("fr-FR") + " k" : Math.round(n).toLocaleString("fr-FR"); };
+function evo(now, prev) {
+  now = Number(now) || 0; prev = Number(prev) || 0;
+  if (!prev) return now ? `<span class="fi-up">▲ nouveau</span>` : `<span class="s">—</span>`;
+  const p = Math.round((now - prev) / prev * 100);
+  return p >= 3 ? `<span class="fi-up">▲ +${p} %</span>` : p <= -3 ? `<span class="fi-dn">▼ ${p} %</span>` : `<span class="fi-eq">● ${p >= 0 ? "+" : ""}${p} %</span>`;
+}
+function courbe(pts, h) {
+  h = h || 150; const W = 340, P = 8;
+  if (pts.length < 2) return `<p class="s">Pas assez de semaines pour une courbe.</p>`;
+  const mx = Math.max(1, ...pts.map((p) => p.v)), x = (i) => P + i * (W - 2 * P) / (pts.length - 1), y = (v) => h - 22 - (v / mx) * (h - 40);
+  const l = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+  const fin = pts[pts.length - 1].v, avant = pts.slice(-5, -1).reduce((s, p) => s + p.v, 0) / Math.max(1, pts.slice(-5, -1).length);
+  const c = fin >= avant ? "#16a34a" : "#dc2626";
+  return `<svg viewBox="0 0 ${W} ${h}" style="width:100%;height:auto;display:block">
+    <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    ${[0.25, 0.5, 0.75, 1].map((f) => `<line x1="${P}" x2="${W - P}" y1="${y(mx * f)}" y2="${y(mx * f)}" stroke="#eee" stroke-width="1"/>`).join("")}
+    <polygon points="${x(0)},${h - 22} ${l} ${x(pts.length - 1)},${h - 22}" fill="url(#fg)"/>
+    <polyline points="${l}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === pts.length - 1 ? 4.5 : 2.5}" fill="${i === pts.length - 1 ? c : "#fff"}" stroke="${c}" stroke-width="1.5"/>`).join("")}
+    ${pts.map((p, i) => i % 2 === pts.length % 2 ? "" : `<text x="${x(i)}" y="${h - 6}" font-size="9" fill="#888" text-anchor="middle">${esc(p.l)}</text>`).join("")}
+    <text x="${W - P}" y="${Math.max(12, y(fin) - 8)}" font-size="11" font-weight="700" fill="${c}" text-anchor="end">${kda(fin)}</text></svg>`;
+}
+function barres(M) {
+  if (!M.length) return "";
+  const mx = Math.max(1, ...M.map((m) => Number(m.chiffre)));
+  return `<div style="display:flex;align-items:flex-end;gap:8px;height:130px;margin-top:8px">${M.map((m, i) => { const pr = M[i - 1], up = !pr || Number(m.chiffre) >= Number(pr.chiffre);
+    return `<div style="flex:1;text-align:center"><div style="font-size:11px;font-weight:700;color:${up ? "#16a34a" : "#dc2626"}">${kda(m.chiffre)}</div>
+      <div style="height:${Math.max(4, Number(m.chiffre) / mx * 90)}px;background:${up ? "linear-gradient(#22c55e,#16a34a)" : "linear-gradient(#f87171,#dc2626)"};border-radius:6px 6px 2px 2px;margin-top:3px"></div>
+      <div class="s" style="font-size:11px;margin-top:4px">${esc(new Date(m.m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "short" }))}</div></div>`; }).join("")}</div>`;
+}
+const moyEval = (n) => { const v = Object.values(n || {}).map(Number).filter((x) => x > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+
+async function vFiche() {
+  const n = FICHE_NOM; if (!n) return montrer("equipe");
+  $("#t-titre").textContent = n; $("#t-sous").textContent = "Fiche employée";
+  const F = await app("fiche_employee", { nom: n });
+  const M = (F.mois || []).slice(-6), P = F.periode || {}, PR = F.presence || {}, EQ = F.equipe || [], EV = F.evaluations || [];
+  const rang = EQ.findIndex((e) => (e.nom || "").toLowerCase() === n.toLowerCase()) + 1;
+  const jour = Number(aujourdhui().slice(8, 10)), pj = Number(PR.jours) ? Number(P.c_now) / Number(PR.jours) : 0;
+  const pan = Number(P.t_now) ? P.c_now / P.t_now : 0, panP = Number(P.t_prev) ? P.c_prev / P.t_prev : 0;
+  const S = (F.semaines || []).map((s) => ({ v: Number(s.chiffre) || 0, l: new Date(s.s + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" }) }));
+  const hm = PR.moy_min ? `${String(Math.floor(PR.moy_min / 60)).padStart(2, "0")}h${String(PR.moy_min % 60).padStart(2, "0")}` : "—";
+  const dern = EV[0], moyD = dern ? moyEval(dern.notes) : 0;
+  $("#v-fiche").innerHTML = `<div class="fiche">
+    <div class="fi-carte fi-tete"><div class="fi-av">${esc(n.slice(0, 1).toUpperCase())}</div><div style="flex:1"><div class="fi-nom">${esc(n)}</div>
+      <div class="s">${rang ? `${rang}ᵉ sur ${EQ.length} ce mois` : "Pas encore de vente ce mois"}${(F.boutiques || []).length ? " · " + F.boutiques.map((b) => esc(nb(b.b))).join(", ") : ""}</div></div>
+      ${dern ? `<div style="text-align:right"><div class="fi-etoile">★ ${moyD.toFixed(1)}</div><div class="s">dernière note</div></div>` : ""}</div>
+    <div class="fi-carte"><div class="s">Chiffre du 1er au ${jour} · comparé à la même période du mois passé</div>
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:4px"><span class="fi-gros">${da(P.c_now)}</span><span style="font-size:17px;font-weight:700">${evo(P.c_now, P.c_prev)}</span></div>
+      <div class="s">le mois passé à la même date : ${da(P.c_prev)}</div></div>
+    <div class="fi-kpi">
+      <div class="fi-carte"><div class="s">Tickets</div><b>${esc(P.t_now || 0)}</b><div>${evo(P.t_now, P.t_prev)}</div></div>
+      <div class="fi-carte"><div class="s">Panier moyen</div><b>${kda(pan)}</b><div>${evo(pan, panP)}</div></div>
+      <div class="fi-carte"><div class="s">Jours pointés</div><b>${esc(PR.jours || 0)}</b><div class="s">arrivée ~ ${hm}</div></div>
+      <div class="fi-carte"><div class="s">Par jour pointé</div><b>${kda(pj)}</b><div class="s">ce mois</div></div></div>
+    <div class="fi-carte"><div class="fi-tag">Ventes par semaine · 12 semaines</div>${courbe(S)}</div>
+    <div class="fi-carte"><div class="fi-tag">Chiffre par mois</div>${barres(M)}
+      <div class="s" style="margin-top:8px">${M.map((m) => `${esc(nomMois(m.m))} : ${esc(m.tickets)} tickets · panier ${kda(m.panier)}`).join("<br>")}</div></div>
+    <div class="fi-carte"><div class="fi-tag">Équipe ce mois</div>${EQ.map((e) => { const moi = (e.nom || "").toLowerCase() === n.toLowerCase(), mx = Math.max(1, ...EQ.map((x) => Number(x.chiffre)));
+      return `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span style="${moi ? "font-weight:700" : ""}">${esc(e.nom)}</span><b>${kda(e.chiffre)}</b></div>
+        <div style="height:8px;background:#f1f1f1;border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${(Number(e.chiffre) / mx * 100).toFixed(1)}%;background:${moi ? "#b8893b" : "#d6d3d1"}"></i></div></div>`; }).join("")}</div>
+    <div class="fi-carte"><div class="fi-tag">Nouvelle évaluation</div><p class="s">Touchez les étoiles : de 1 à 10.</p>
+      ${CRITERES.map((c, i) => `<div class="fi-crit"><div>${esc(c)} <b class="fi-val" id="fv-${i}"></b></div><div class="fi-et" data-c="${i}">${Array.from({ length: 10 }, (_, k) => `<span data-v="${k + 1}">★</span>`).join("")}</div></div>`).join("")}
+      <label>Remarques, sa version, ce qu'on décide</label><textarea id="fi-rem" rows="4" style="width:100%"></textarea>
+      <div class="duo"><button type="button" class="p" id="fi-ok">Enregistrer l'évaluation</button></div></div>
+    <div class="fi-carte"><div class="fi-tag">Évaluations passées</div>${EV.map((e) => `<details style="border-top:1px solid #eee;padding:8px 0"><summary style="display:flex;justify-content:space-between;cursor:pointer">
+        <span>${esc(new Date(e.le).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}</span><b class="fi-etoile" style="font-size:15px">★ ${moyEval(e.notes).toFixed(1)}</b></summary>
+        ${CRITERES.map((c, i) => e.notes && e.notes[i] ? `<div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(c)}</span><b style="color:${e.notes[i] >= 7 ? "#16a34a" : e.notes[i] >= 5 ? "#ca8a04" : "#dc2626"}">${esc(e.notes[i])}/10</b></div>` : "").join("")}
+        ${e.remarque ? `<p style="white-space:pre-line;font-size:14px">${esc(e.remarque)}</p>` : ""}
+        <button type="button" class="petit" data-evx="${e.id}" style="min-height:30px">Supprimer</button></details>`).join("") || `<p class="s">Aucune évaluation encore.</p>`}</div>
+  </div>`;
+  const notes = {};
+  document.querySelectorAll(".fi-et").forEach((r) => r.onclick = (e) => { const s = e.target.closest("[data-v]"); if (!s) return;
+    const c = r.dataset.c, v = Number(s.dataset.v); notes[c] = v;
+    r.querySelectorAll("span").forEach((x) => x.classList.toggle("on", Number(x.dataset.v) <= v));
+    r.className = "fi-et " + (v >= 7 ? "hi" : v >= 5 ? "mid" : "lo"); $("#fv-" + c).textContent = v + "/10"; });
+  $("#fi-ok").onclick = async () => { if (!Object.keys(notes).length) return dire(new Error("Donnez au moins une note."));
+    try { await app("evaluation_ajouter", { nom: n, notes, remarque: $("#fi-rem").value }); rafraichir(); } catch (e) { dire(e); } };
+  document.querySelectorAll("[data-evx]").forEach((b) => b.onclick = async () => { if (!confirm("Supprimer cette évaluation ?")) return;
+    try { await app("evaluation_suppr", { id: Number(b.dataset.evx) }); rafraichir(); } catch (e) { dire(e); } });
+}
+
 async function vEquipe() {
   if (Date.now() - EQ_NAV > 600000) SEMAINE = samediDe(new Date());
   const [E, T, EQRH] = await Promise.all([app("semaine_equipe", { debut: SEMAINE }), TD ? Promise.resolve(TD) : app("tableau_direction", {}), app("formation_rh_fiches", {}).catch(() => null)]);
@@ -2368,6 +2466,8 @@ async function vEquipe() {
       <div class="s" style="font-weight:600;margin-top:16px">Arrivées et départs</div>${PTS.map((p) => `<div class="ligne"><div class="ligne-g">${esc(jc(p.jour))} ${esc(p.heure)} · ${esc(p.nom)}<div class="s">${p.type === "arrivee" ? "arrivée" : "départ"} · ${esc(nb(p.boutique))}${p.poste && p.poste !== p.nom ? ` · <span class="rouge">session de ${esc(p.poste)}</span>` : ""}</div></div>
       <div class="ligne-d">${p.photo ? `<button type="button" class="petit" data-ptphoto="${esc(p.boutique)}|${esc(p.id)}" style="min-height:32px">Photo</button>` : '<span class="s">sans photo</span>'}</div></div>`).join("") || `<p class="s">Aucun pointage cette semaine.</p>`}
       <div class="s" style="font-weight:600;margin-top:16px">Photos du matin et des mannequins à valider</div><div id="rh-ph"><p class="s">Chargement…</p></div></div>
+    <div class="carte"><div class="tag">Fiches employées</div><p class="s">Courbes, évolution et évaluations de chacune.</p>
+      <div class="tuiles">${["Kamélia", "Chaïma", "Rania", "Sanaa", "Maria"].map((x) => `<button type="button" class="tuile" data-fiche="${esc(x)}"><b>${esc(x)}</b></button>`).join("")}</div></div>
     <div class="carte"><div class="tag">Vendeuses</div>
       <div class="s" style="font-weight:600;margin-top:4px">Aujourd'hui</div>${(T.vendeuses_jour || []).map((v) => `<div class="ligne"><div class="ligne-g">${esc(v.vendeur || "?")} <span class="s">${esc(nb(v.boutique))}</span></div><div class="ligne-d"><b>${da(v.total)}</b><span class="s">${esc(v.tickets || "")} ticket(s)</span></div></div>`).join("") || `<p class="s">Pas encore de vente aujourd'hui.</p>`}
       <div class="s" style="font-weight:600;margin-top:16px">Classement du mois</div><select id="eq-cl-m" style="margin:6px 0">${Array.from({ length: 6 }, (_, k) => moisPlus(aujourdhui().slice(0, 7), -k)).map((m) => `<option value="${m}">${esc(nomMois(m))}</option>`).join("")}</select><div id="eq-cl-l"><p class="s">Chargement…</p></div>
@@ -2380,6 +2480,7 @@ async function vEquipe() {
       <div id="eq-factu"><p class="s">Chargement…</p></div>
       <div class="duo"><button type="button" class="p" data-action="factunew">＋ Donner un code</button></div></div>
     ${DEM.filter((d) => d.statut !== "en_attente").length ? `<details class="carte"><summary class="tag" style="cursor:pointer">Demandes déjà traitées</summary>${DEM.filter((d) => d.statut !== "en_attente").slice(0, 20).map((d) => `<div class="ligne"><div class="ligne-g">${esc(TDEM[d.type] || d.type)} · ${esc(d.nom)}<div class="s">${esc(d.du || "")}${d.reponse ? " · " + esc(d.reponse) : ""}</div></div><div class="ligne-d"><span class="pill ${d.statut === "acceptee" ? "ok" : "ko"}">${d.statut === "acceptee" ? "acceptée" : "refusée"}</span></div></div>`).join("")}</details>` : ""}`;
+  document.querySelectorAll("[data-fiche]").forEach((b) => b.onclick = () => { FICHE_NOM = b.dataset.fiche; montrer("fiche"); });
   $("#eq-prec").onclick = () => { EQ_NAV = Date.now(); SEMAINE = plusJ(SEMAINE, -7); rafraichir(); };
   $("#eq-suiv").onclick = () => { EQ_NAV = Date.now(); SEMAINE = plusJ(SEMAINE, 7); rafraichir(); };
   if ($("#eq-auj")) $("#eq-auj").onclick = () => { EQ_NAV = 0; SEMAINE = samediDe(new Date()); rafraichir(); };
