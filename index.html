@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1230";
+  const ici = "12-20-1235";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -337,7 +337,7 @@ function majVerrou() {
   $("#v-texte").textContent = modeActiv ? "Entrez le code d'activation reçu, puis choisissez votre code à 6 chiffres." : "Entrez votre code à 6 chiffres.";
   $("#v-ok").textContent = modeActiv ? "Activer" : "Ouvrir";
   $("#v-lien").textContent = modeActiv ? "J'ai déjà mon code" : "Première fois ? J'ai un code d'activation";
-  if (typeof majFaceBtn === "function" && majFaceBtn() && !window.__fidEssai) { window.__fidEssai = true; setTimeout(ouvrirFaceID, 300); }
+  if (typeof majFaceBtn === "function") majFaceBtn();
 }
 /* ---------- Face ID (WebAuthn) : le visage reste dans l'iPhone, le serveur vérifie seulement la signature */
 const b64uEnc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -346,6 +346,13 @@ const faceLocal = () => { try { return JSON.parse(localStorage.getItem("selena.f
 function majFaceBtn() {
   const f = faceLocal(), ok = !!(window.PublicKeyCredential && f && f.personne === $("#v-qui").value && !modeActiv);
   $("#v-fid").classList.toggle("cache", !ok);
+  /* Face ID d'abord, en grand ; le code reste dessous en secours */
+  const f2 = $("#f-code"), fid = $("#v-fid"), qui = $("#v-qui");
+  if (ok && fid.previousElementSibling !== qui) qui.after(fid);
+  fid.style.minHeight = ok ? "64px" : ""; fid.style.fontSize = ok ? "19px" : "";
+  $("#v-ok").classList.toggle("p", !ok);
+  $("#v-texte").textContent = ok ? "Touchez « Ouvrir avec Face ID », ou entrez votre code." : $("#v-texte").textContent;
+  void f2;
   return ok;
 }
 async function ouvrirFaceID() {
