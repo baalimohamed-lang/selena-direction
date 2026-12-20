@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1315";
+  const ici = "12-20-1350";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -897,6 +897,7 @@ async function vTresor() {
     <div id="poche"></div>
     <div id="dpaie"></div>
     <div id="caisses"></div>
+    <div class="carte" id="tr-clot"><div class="tag">Dernières clôtures de caisse</div><p class="s">Chargement…</p></div>
     <div id="engag"></div>
     <div class="carte"><div class="tag">Avance de Mohammed${aValider.length ? `<span class="badge">${aValider.length} à valider</span>` : ""}</div>
       <div class="grand">${da(av.en_main)}</div><div class="s">encore entre ses mains · remis ${da(av.remis)} · justifié ${da(av.justifie)} · rendu ${da(av.rendu)}</div>
@@ -923,15 +924,20 @@ async function vTresor() {
     <div class="carte" id="bilan"><div class="tag">Bilan des dépenses</div><p class="s">Chargement…</p></div>
     <div class="carte"><div class="tag">Derniers mouvements</div>${tableMouvements(M, true)}</div>
     <div class="carte" id="livr"><div class="tag">Livraisons et CCP</div><p class="s">Chargement…</p></div>
-    <div class="duo" style="margin-bottom:12px"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div>`;
+`;
+  (async () => { const el = $("#tr-clot"); try { const T2 = TD || await app("tableau_direction", {});
+    el.innerHTML = `<div class="tag">Dernières clôtures de caisse</div>${(T2.clotures || []).map((z) => `<div class="ligne"><div class="ligne-g">${esc(nb(z.boutique))} · ${esc(z.fin)}<div class="s">${esc(z.par || "")}${z.motif ? " — " + esc(z.motif) : ""}</div></div><div class="ligne-d"><b>${da(z.ca)}</b><span class="${Math.abs(Number(z.ecart)) >= 1000 ? "rouge" : "s"}">${Number(z.ecart) ? (Number(z.ecart) > 0 ? "+" : "") + da(z.ecart) : "juste"}</span></div></div>`).join("") || `<p class="s">Aucune clôture récente.</p>`}`;
+  } catch (e) { el.innerHTML = `<div class="tag">Dernières clôtures de caisse</div><p class="s">${esc(e.message)}</p>`; } })();
   chargerLivraisons(); chargerBilan(); chargerComptages(); chargerEngagements(); chargerDemandesPaiement("direction"); chargerPoche(); chargerCaisses(CL); if (CL) chargerDecoupe(CL.solde);
   /* Trésorerie en carrés : un carré par rubrique, on touche pour l'ouvrir, « ← Retour » pour revenir. */
   const blocs = [...$("#v-tresor").children];
-  const defs = [["coffre", "Coffre", "solde, comptage, historique", "shield"], ["poche", "Ma poche", "mon argent de poche", "cash"], ["dpaie", "Paiements demandés", "à valider", "receipt"],
-    ["caisses", "Argent des boutiques", "caisses et enveloppes", "store"], ["engag", "Échéances", "à venir", "file"], ["mohammed", "Mohammed", aValider.length ? aValider.length + " dépense(s) à valider" : "son compte", "users"],
-    ["objectif", "Objectif", "de l'année", "chart"], ["charges", "Charges", "qui reviennent", "package"],
-    ["depenses", "Dépenses du mois", "par catégorie", "receipt"], ["bilan", "Bilan", "par mois et catégorie", "chart"], ["mvts", "Mouvements", "historique", "book"], ["livr", "Livraisons et CCP", "colis payés à la réception", "cash"], ["reglages", "Réglages", "", "settings"]];
-  blocs.forEach((el, k) => { if (defs[k]) { el.dataset.tsec = defs[k][0]; el.style.display = "none"; } });
+  /* Chaque bloc de la page va dans une rubrique (plusieurs blocs peuvent partager la même rubrique). */
+  const sec = ["coffre", "poche", "dpaie", "caisses", "caisses", "charges", "mohammed", "objectif", "charges", "depenses", "depenses", "coffre", "livr"];
+  const defs = [["coffre", "Coffre", "solde, comptage, mouvements", "shield"], ["caisses", "Argent des boutiques", "caisses, clôtures, enveloppes", "store"],
+    ["depenses", "Dépenses", "du mois et par catégorie", "receipt"], ["charges", "Charges et échéances", "ce qui revient et ce qui arrive", "package"],
+    ["mohammed", "Mohammed", aValider.length ? aValider.length + " dépense(s) à valider" : "son compte", "users"], ["dpaie", "Paiements demandés", "à valider", "receipt"],
+    ["objectif", "Objectif", "de l'année", "chart"], ["poche", "Ma poche", "mon argent de poche", "cash"], ["livr", "Livraisons et CCP", "colis payés à la réception", "cash"]];
+  blocs.forEach((el, k) => { if (sec[k]) { el.dataset.tsec = sec[k]; el.style.display = "none"; } });
   const grille = document.createElement("div");
   grille.innerHTML = `<div class="duo" style="margin-bottom:10px"><button type="button" class="p" data-action="depense">+ Dépense</button><button type="button" data-action="avance">Avance Mohammed</button></div>
     <div class="tuiles">${defs.map(([k, t, v, i]) => `<button type="button" data-tuile="${k}"><span>${ic(i)}</span><b>${t}</b><i>${esc(v)}</i></button>`).join("")}</div>`;
@@ -968,15 +974,13 @@ async function vVentes() {
   const tot = (r) => Number(r.ventes) + Number(r.acomptes), max = Math.max(1, ...L.map(tot));
   $("#t-titre").textContent = "Ventes"; $("#t-sous").textContent = "Jour par jour et mois par mois";
   const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-  const VT = [["mois", "Mois par mois", "l'évolution", "t-sable"], ["vend", "Vendeuses", "aujourd'hui", "t-rose"], ["class", "Classement", "des vendeuses", "t-or"],
-    ["comp", "Comparer", "deux périodes", "t-taupe"], ["meil", "Meilleurs tissus", "ce mois", "t-olive"], ["evol", "Évolution de l'équipe", "6 derniers mois", "t-lin"]];
+  const VT = [["mois", "Mois par mois", "l'évolution", "t-sable"], ["comp", "Comparer", "deux périodes", "t-taupe"], ["meil", "Meilleurs tissus", "ce mois", "t-olive"], ["equipe", "Les vendeuses", "dans Équipe ›", "t-rose"]];
   $("#v-ventes").innerHTML = `<div id="vt-grille">
       <div class="bq-duo">${[["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([c, n]) => `<button type="button" class="carte carte-bq bq-tuile" data-jr="${c}|">
         <span class="bq-nom">${n}</span><span class="s">Ventes du jour, tickets et caisse ›</span>
         <span class="bq-hier" data-jr="${c}|${hier}">hier ›</span></button>`).join("")}</div>
       <div class="tuiles vt-tuiles">${VT.map(([k, t, v, c]) => `<button type="button" class="${c}" data-vsec="${k}"><b>${t}</b><i>${v}</i></button>`).join("")}</div></div>
     <button type="button" id="vt-retour" class="cache" style="margin-bottom:10px">← Toutes les rubriques</button>
-    <div class="carte" data-vs="evol" id="vt-evol"><div class="tag">Évolution de l'équipe · 6 derniers mois</div><p class="s">Chargement…</p></div>
     <div class="carte" data-vs="mois"><div class="tag">Mois par mois</div>${L.map((r) => {
       const p = L.find((x) => x.mois < r.mois); const e = p ? Math.round((tot(r) - tot(p)) / tot(p) * 100) : null;
       return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nomMois(r.mois))}</b><b>${da(tot(r))}</b></div>
@@ -984,12 +988,12 @@ async function vVentes() {
         <div class="s" style="display:flex;justify-content:space-between;gap:8px"><span>Rouiba ${da(r.rouiba)} · Alger ${da(r.lyre)}</span>${e != null && r.mois !== aujourdhui().slice(0, 7) ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</div></div>`; }).join("")}
     <p class="s">Ventes + acomptes encaissés.</p></div><div id="vt-plus"></div>`;
   document.querySelectorAll("#v-ventes [data-jr]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const [c, d] = b.dataset.jr.split("|"); ACTIONS.journee(c, d || null); });
-  const ouvrirV = (k) => { vVentes.sec = k; if (k === "evol") evolutionEquipe(); $("#vt-grille").style.display = k ? "none" : ""; $("#vt-retour").classList.toggle("cache", !k);
+  const ouvrirV = (k) => { if (k === "equipe") { vVentes.sec = null; return montrer("equipe"); } vVentes.sec = k; $("#vt-grille").style.display = k ? "none" : ""; $("#vt-retour").classList.toggle("cache", !k);
     document.querySelectorAll("#v-ventes [data-vs]").forEach((el) => { el.style.display = el.dataset.vs === k ? "" : "none"; }); window.scrollTo(0, 0); };
   document.querySelectorAll("#v-ventes [data-vsec]").forEach((b) => b.onclick = () => ouvrirV(b.dataset.vsec));
   $("#vt-retour").onclick = () => ouvrirV(null);
   ouvrirV(null);
-  ventesPlus(L).then(() => { const k = ["vend", "class", "comp", "meil"];
+  ventesPlus(L).then(() => { const k = ["comp", "meil"];
     [...($("#vt-plus") || { children: [] }).children].forEach((el, i) => { if (k[i]) el.dataset.vs = k[i]; });
     ouvrirV(VT.some((x) => x[0] === vVentes.sec) ? vVentes.sec : null); }).catch(() => {});
 }
@@ -2047,7 +2051,7 @@ async function vAccueil() {
     if ($("#acc-prog") && P) { const parB = {}; (P.boutiques || []).forEach((b) => { parB[b.boutique] = b; });
       const ko = ["rouiba", "lyre"].filter((b) => parB[b] && ["retour", "refusee", "erreur"].includes(parB[b].statut));
       const enRetard = ["rouiba", "lyre"].filter((b) => !parB[b] || parB[b].version !== P.derniere);
-      $("#acc-prog").innerHTML = `<details class="carte"${ko.length ? " open" : ""}><summary class="tag" style="cursor:pointer">Programme des boutiques · ${ko.length ? '<b class="rouge">problème</b>' : enRetard.length ? "mise à jour en attente" : "à jour"}</summary>
+      if (!ko.length && !enRetard.length) { $("#acc-prog").innerHTML = ""; } else $("#acc-prog").innerHTML = `<details class="carte"${ko.length ? " open" : ""}><summary class="tag" style="cursor:pointer">Programme des boutiques · ${ko.length ? '<b class="rouge">problème</b>' : enRetard.length ? "mise à jour en attente" : "à jour"}</summary>
         <div class="s">Dernière version publiée : ${esc(P.derniere || "—")}</div>${["rouiba", "lyre"].map((b) => { const x = parB[b];
           return `<div class="ligne"><div class="ligne-g">${esc(nb(b))}</div><div class="ligne-d"><span class="s">${x ? esc(x.version) + " · " + esc(x.statut) + " · " + esc(hm(x.le)) : "—"}</span></div></div>`; }).join("")}</details>`; }
   } catch (_) {}
@@ -2079,10 +2083,6 @@ async function vStock() {
       <div class="ligne"><div class="ligne-g">Valeur au prix d'achat${Number(b.sans_prix_achat) ? `<div class="s">incomplète : ${esc(b.sans_prix_achat)} tissu(s) sans prix d'achat</div>` : ""}</div><div class="ligne-d"><b>${da(b.valeur_achat)}</b></div></div>
       ${Number(b.negatifs) ? `<p class="s rouge">${esc(b.negatifs)} tissu(s) en stock négatif.</p>` : ""}
       <details><summary class="s" style="cursor:pointer;margin-top:6px">Mouvements d'aujourd'hui</summary>${((I.resume || []).filter((r) => r.boutique === b.boutique).map((r) => `<div class="ligne"><div class="ligne-g">${esc(TYPES[r.type] || r.type)} <span class="s">(${esc(r.n)})</span></div><div class="ligne-d"><b>${Number(r.qte) > 0 ? "+" : ""}${qte(r.qte)}</b></div></div>`).join("")) || `<p class="s">Aucun.</p>`}</details></div>`).join("")}
-    <div class="carte" id="st-promo"><div class="tag">Promotions</div>
-      ${act.length ? act.map((p) => `<div class="ligne"><div class="ligne-g"><b>${esc(p.libelle)}</b><div class="s">${p.boutique === "toutes" ? "Les deux boutiques" : esc(nb(p.boutique))}${p.cible === "texte" ? " · tous les tissus « " + esc(p.texte) + " »" : " · ce tissu seul"}${p.fin ? " · jusqu'au " + esc(p.fin) : ""}</div></div>
-        <div class="ligne-d"><b>${p.prix != null ? da(p.prix) : "−" + esc(p.pourcentage) + " %"}</b><button type="button" class="non petit" data-promostop="${esc(p.id)}" style="min-height:32px">Arrêter</button></div></div>`).join("") : `<p class="s">Aucune promotion en cours.</p>`}
-      <div class="duo"><button type="button" data-action="promonew">＋ Nouvelle promotion</button></div></div>
     <div class="carte"><div class="tag">Transferts en route</div>${er.length ? er.map((t) => `<div class="ligne"><div class="ligne-g">${esc(t.des)}<div class="s">${esc(nb(t.de))} → ${esc(nb(t.vers))} · ${esc(t.par || "")}</div></div><div class="ligne-d"><b>${qte(t.qte)} ${esc(t.unite || "m")}</b></div></div>`).join("") : `<p class="s">Aucun.</p>`}</div>
     <details class="carte"><summary class="tag" style="cursor:pointer">Détail des mouvements d'aujourd'hui</summary>${((I && I.mouvements) || []).map((m) => `<div class="ligne"><div class="ligne-g">${esc(m.heure)} · ${esc(m.des || "?")}<div class="s">${esc(nb(m.boutique))} · ${esc(TYPES[m.type] || m.type)} · ${esc(m.par || "")}</div></div><div class="ligne-d"><b class="${Number(m.qte) < 0 ? "rouge" : "vert"}">${Number(m.qte) > 0 ? "+" : ""}${qte(m.qte)} ${esc(m.unite || "m")}</b></div></div>`).join("") || `<p class="s">Aucun mouvement.</p>`}</details>`;
   carteReassort();
@@ -2130,6 +2130,7 @@ async function fenetreArticle(a) {
     <div class="duo"><div><label>N°</label><input id="ma-num" value="${esc(a.num || "")}"></div><div><label>Couleur</label><input id="ma-coul" value="${esc(a.coul || "")}"></div></div>
     <label>Famille</label><input id="ma-fam" value="${esc(a.fam || "")}">
     <div class="duo"><div><label>Prix de vente (DA)</label><input id="ma-vente" inputmode="decimal" value="${esc(a.vente ?? "")}"></div><div><label>Prix minimum (DA)</label><input id="ma-mini" inputmode="decimal" value="${esc(a.mini ?? "")}"></div></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="ma-deux" checked style="width:auto"> Même prix dans l'autre boutique</label>
     <label>Stock réel (${esc(a.unite || "m")}) <span class="s">· seulement si vous avez recompté</span></label><input id="ma-stock" inputmode="decimal" placeholder="${qte(a.stock)}">
     <label>Motif <span class="s">· facultatif</span></label><input id="ma-motif" placeholder="Ex. recompté en boutique">
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ma-actif" ${a.actif === false ? "" : "checked"} style="width:auto"> Article actif (visible à la caisse)</label>
@@ -2146,6 +2147,11 @@ async function fenetreArticle(a) {
     if (v("#ma-stock")) { const st = num(v("#ma-stock")); if (!(st >= 0)) throw new Error("Stock invalide."); if (st !== Number(a.stock)) { ch.stock = String(st); ch.motif = v("#ma-motif") || "Mesure réelle (direction)"; } }
     if (!Object.keys(ch).length) throw new Error("Rien n'a changé.");
     await app("article_modifier", { b: a.boutique, id: a.id, champs: ch });
+    if (ch.vente || ch.mini != null) {
+      const deux = $("#ma-deux").checked, r = await app("prix_manuel", { b: a.boutique, id: a.id, deux });
+      if (deux && r && r.jumeau) { const c2 = {}; if (ch.vente) c2.vente = ch.vente; if (ch.mini != null) c2.mini = ch.mini;
+        await app("article_modifier", { b: r.jumeau, id: r.id, champs: c2 }); await app("prix_manuel", { b: r.jumeau, id: r.id, deux: false }); }
+    }
   }, "Envoyer");
 }
 function fenetrePromo(art) {
@@ -2198,17 +2204,12 @@ async function ventesPlus(L) {
   const opt = (sel) => mois.map((m) => `<option value="${m}"${m === sel ? " selected" : ""}>${esc(nomMois(m))}</option>`).join("");
   const vm = T.vendeuses_mois || [], max = Math.max(1, ...vm.map((v) => Number(v.total)));
   el.innerHTML = `
-    <div class="carte"><div class="tag">Vendeuses aujourd'hui</div>${(T.vendeuses_jour || []).map((v) => `<div class="ligne"><div class="ligne-g">${esc(v.vendeur || "?")} <span class="s">${esc(nb(v.boutique))}</span></div><div class="ligne-d"><b>${da(v.total)}</b><span class="s">${esc(v.tickets)} ticket(s)</span></div></div>`).join("") || `<p class="s">Pas encore de vente aujourd'hui.</p>`}</div>
-    <div class="carte"><div class="tag">Classement du mois</div><select id="cl-m" style="margin:6px 0">${opt(cour)}</select><div id="cl-l"><p class="s">Chargement…</p></div></div>
     <div class="carte"><div class="tag">Comparer deux périodes</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Période A</label><select id="cp-a">${opt(cour)}</select></div><div><label>Comparée à</label><select id="cp-b">${opt(moisPlus(cour, -1))}</select></div></div>
       <label class="bascule"><input type="checkbox" id="cp-j" checked> <span>Même nombre de jours (mois en cours)</span></label>
       <div id="cp-r"></div></div>
     <div class="carte"><div class="tag">Meilleurs tissus ce mois</div>${(T.meilleurs_mois || []).map((b) => `<div class="ligne"><div class="ligne-g">${esc(b.des)}</div><div class="ligne-d"><b>${da(b.montant)}</b><span class="s">${qte(b.qte)}</span></div></div>`).join("") || `<p class="s">Rien.</p>`}
       ${Number(T.sous_mini_mois) ? `<p class="s">${esc(T.sous_mini_mois)} ligne(s) vendue(s) sous le prix minimum ce mois.</p>` : ""}</div>`;
-  const classement = async () => { const C = await app("classement_mois", { mois: $("#cl-m").value + "-01" }); const v = (C && C.vendeuses) || [], mx = Math.max(1, ...v.map((x) => Number(x.ventes) + Number(x.acomptes)));
-    $("#cl-l").innerHTML = v.map((x, i) => `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>${i + 1}.</b> ${esc(x.nom)} <span class="s">${esc((x.boutiques || "").split(",").map(nb).join(", "))}</span></span><b>${da(Number(x.ventes) + Number(x.acomptes))}</b></div>
-      <div class="barre"><i style="width:${((Number(x.ventes) + Number(x.acomptes)) / mx * 100).toFixed(1)}%"></i></div><div class="s">ventes ${da(x.ventes)} (${esc(x.tickets)} tickets) · acomptes ${da(x.acomptes)} · baisses ${da(x.baisses)}</div></div>`).join("") || `<p class="s">Aucune vente ce mois-là.</p>`; };
   const comparer = async () => {
     const a = $("#cp-a").value, b = $("#cp-b").value, n = $("#cp-j").checked && (a === cour || b === cour) ? Number(aujourdhui().slice(8, 10)) : null;
     const per = (m) => { const f = finMois(m); return [m + "-01", n ? `${m}-${String(Math.min(n, Number(f.slice(8)))).padStart(2, "0")}` : f]; };
@@ -2222,8 +2223,8 @@ async function ventesPlus(L) {
       ${lg("Chiffre total", tot(A), tot(B), da, true)}${lg("Ventes", A.ventes, B.ventes)}${lg("Acomptes", A.acomptes, B.acomptes)}${lg("Tickets", A.tickets, B.tickets, (x) => esc(x))}
       ${lg("Panier moyen", A.panier, B.panier)}${lg("Rouiba", bq(A, "rouiba"), bq(B, "rouiba"))}${lg("Alger", bq(A, "lyre"), bq(B, "lyre"))}
       ${noms.map((nm) => lg(esc(nm), ch(A, nm), ch(B, nm))).join("")}</table>`; };
-  $("#cl-m").onchange = classement; $("#cp-a").onchange = comparer; $("#cp-b").onchange = comparer; $("#cp-j").onchange = comparer;
-  classement().catch(() => {}); comparer().catch(() => { $("#cp-r").innerHTML = `<p class="s">Comparaison indisponible.</p>`; });
+  $("#cp-a").onchange = comparer; $("#cp-b").onchange = comparer; $("#cp-j").onchange = comparer;
+  comparer().catch(() => { $("#cp-r").innerHTML = `<p class="s">Comparaison indisponible.</p>`; });
 }
 
 /* ---------------------------------------------------------------- fournisseurs */
@@ -2234,7 +2235,7 @@ let FOS = [];
 /* ---------- Soldes : la liste de chaque vendeuse, et le prix en caisse que la direction change directement */
 let SOLB = "tout", SOLV = "toutes", SOLS = "avalider", SOLQ = "", SOLT = null;
 async function vSoldes() {
-  $("#t-titre").textContent = "Soldes"; $("#t-sous").textContent = "Prix en caisse · listes des vendeuses";
+  $("#t-titre").textContent = "Promotions et soldes"; $("#t-sous").textContent = "Prix en caisse · listes des vendeuses · site";
   SOLT = await app("formation_soldes_tout", {});
   dessinerSoldesDir();
 }
@@ -2255,6 +2256,7 @@ function dessinerSoldesDir() {
   $("#v-soldes").innerHTML = `
     <div class="carte"><div class="tag">En caisse maintenant</div>
       <p class="s"><b>${enSolde}</b> produits au prix soldé sur ${parB.length}. Chaque changement ici part tout de suite dans Navette. Les anciens prix reviennent seuls le 5 janvier à 8h.</p>
+      <div class="duo" style="margin-bottom:8px"><button type="button" id="sol-site">Offres affichées sur le site ›</button></div>
       ${row([["tout", "Les deux"], ["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([k, t]) => chip("data-solb", k, t, SOLB === k)).join(""))}
       ${row(chip("data-solv", "toutes", `Toutes (${parB.length})`, SOLV === "toutes") + vend.map((n) => chip("data-solv", n, `${esc(n)} (${parB.filter((x) => (x.par || "Non traité") === n).length})`, SOLV === n)).join(""))}
       ${row(STAT.map(([k, t]) => chip("data-sols", k, `${t} (${parV.filter((x) => filtre(x, k)).length})`, SOLS === k)).join(""))}
@@ -2279,6 +2281,7 @@ function dessinerSoldesDir() {
     for (const x of v) { try { await app("formation_solde_prix", { id: x.id, prix: x.apres }); x.caisse = Number(x.apres); n++; bt.textContent = `${n} / ${v.length}…`; } catch (e) { dire(e); break; } }
     dessinerSoldesDir();
   };
+  $("#sol-site").onclick = () => { sousSite = "offres"; montrer("site"); };
   const i = $("#sol-q"); i.oninput = () => { SOLQ = i.value; const p = i.selectionStart; dessinerSoldesDir(); const j = $("#sol-q"); j.focus(); j.setSelectionRange(p, p); };
   document.querySelectorAll("[data-sl]").forEach((el) => el.querySelectorAll("[data-sp]").forEach((b) => b.onclick = async () => {
     const x = SOLT.find((y) => y.id === Number(el.dataset.sl));
@@ -2345,7 +2348,8 @@ const plusJ = (j, n) => { const d = new Date(j + "T12:00:00"); d.setDate(d.getDa
 let SEMAINE = samediDe(new Date()), EQ_NAV = 0;
 async function vEquipe() {
   if (Date.now() - EQ_NAV > 600000) SEMAINE = samediDe(new Date());
-  const [E, T] = await Promise.all([app("semaine_equipe", { debut: SEMAINE }), TD ? Promise.resolve(TD) : app("tableau_direction", {})]);
+  const [E, T, EQRH] = await Promise.all([app("semaine_equipe", { debut: SEMAINE }), TD ? Promise.resolve(TD) : app("tableau_direction", {}), app("formation_rh_fiches", {}).catch(() => null)]);
+  vFormation.RH = EQRH;
   const S = E.semaine || {}, DEM = E.demandes || [], PTS = E.pointages || [], gens = S.gens || [];
   const att = DEM.filter((d) => d.statut === "en_attente");
   $("#t-titre").textContent = "Équipe"; $("#t-sous").textContent = att.length ? att.length + " demande(s) à décider" : "Semaine du " + jourC(SEMAINE);
@@ -2354,22 +2358,27 @@ async function vEquipe() {
     ${att.length ? `<div class="carte decider"><div class="tag">Demandes à décider · ${att.length}</div>${att.map((d) => `<div class="aval"><b>${esc(TDEM[d.type] || d.type)} · ${esc(d.nom)}</b> <span class="s">${esc(nb(d.boutique))}</span>
       ${d.type === "programme" ? (d.jours || []).map((j) => `<div class="s">${esc(jc(j.jour))} : ${esc(LIEUX[j.lieu] || j.lieu)}${j.note ? " · " + esc(j.note) : ""}</div>`).join("") : `<div class="s">${esc(d.du)}${d.au && d.au !== d.du ? " → " + esc(d.au) : ""}${d.motif ? " · " + esc(d.motif) : ""}</div>`}
       <div class="duo"><button type="button" class="ok" data-dem="acceptee|${esc(d.ref)}">Accepter</button><button type="button" class="non" data-dem="refusee|${esc(d.ref)}">Refuser</button></div></div>`).join("")}</div>` : ""}
-    <div class="carte"><div class="tag">Comptes des vendeuses (Navette)</div><div id="eq-comptes"><p class="s">Chargement…</p></div>
-      <div class="duo"><button type="button" class="p" data-action="cnouv">＋ Nouvelle vendeuse</button></div></div>
-    <div class="carte"><div class="tag">Code de facturation (Navette)</div><p class="s">La facturation sur la caisse est réservée à la direction. Pour qu'une vendeuse fasse une facture, une proforma ou un bon de livraison, donnez-lui un code : il marche seulement pendant la durée choisie.</p>
-      <div id="eq-factu"><p class="s">Chargement…</p></div>
-      <div class="duo"><button type="button" class="p" data-action="factunew">＋ Donner un code</button></div></div>
-    <div class="carte"><div class="tag">Où chaque vendeuse vend le mieux</div><div id="eq-ov"><p class="s">Calcul…</p></div></div>
-    <div class="carte"><div class="tag">Programme et pointages · semaine du ${esc(jc(SEMAINE))}</div>
+    <div class="carte"><div class="tag">Pointage · semaine du ${esc(jc(SEMAINE))}</div>
       <div class="duo" style="margin-top:4px"><button type="button" id="eq-prec">◀ Avant</button>${SEMAINE !== samediDe(new Date()) ? `<button type="button" id="eq-auj">Cette semaine</button>` : ""}<button type="button" id="eq-suiv">Après ▶</button></div>
       <p class="s">Prévu en haut, pointé en dessous (rouge = retard). Touchez une case pour changer le programme.</p>
       <div style="overflow-x:auto"><table style="min-width:620px;font-size:13px"><tr><td></td>${jours.map((j) => `<td class="s">${esc(jc(j))}</td>`).join("")}</tr>
         ${gens.map((g) => `<tr><td><b>${esc(g.nom)}</b><div class="s">${da(g.semaine)}${Number(g.retards) ? ` · <span class="rouge">${esc(g.retards)} retard(s)</span>` : ""}</div></td>${(g.jours || []).map((j) => `<td data-cell="${esc(g.nom)}|${esc(j.jour)}" style="cursor:pointer">
           <div>${j.prevu ? esc(LIEUX[j.prevu.lieu] || j.prevu.lieu) : '<span class="s">—</span>'}</div>${j.arrivee ? `<div class="${j.retard ? "rouge" : "vert"}">${esc(j.arrivee)}${j.depart ? "–" + esc(j.depart) : ""}</div>` : ""}${Number(j.vente) ? `<div class="s">${da(j.vente)}</div>` : ""}</td>`).join("")}</tr>`).join("")}</table></div>
-      <div class="duo"><button type="button" id="eq-copier">Reprendre le programme de la semaine d'avant</button></div></div>
-    <div class="carte"><div class="tag">Pointages · semaine du ${esc(jc(SEMAINE))}</div>${PTS.map((p) => `<div class="ligne"><div class="ligne-g">${esc(jc(p.jour))} ${esc(p.heure)} · ${esc(p.nom)}<div class="s">${p.type === "arrivee" ? "arrivée" : "départ"} · ${esc(nb(p.boutique))}${p.poste && p.poste !== p.nom ? ` · <span class="rouge">session de ${esc(p.poste)}</span>` : ""}</div></div>
-      <div class="ligne-d">${p.photo ? `<button type="button" class="petit" data-ptphoto="${esc(p.boutique)}|${esc(p.id)}" style="min-height:32px">Photo</button>` : '<span class="s">sans photo</span>'}</div></div>`).join("") || `<p class="s">Aucun pointage cette semaine.</p>`}</div>
-    <div class="carte"><div class="tag">Dernières clôtures de caisse</div>${(T.clotures || []).map((z) => `<div class="ligne"><div class="ligne-g">${esc(nb(z.boutique))} · ${esc(z.fin)}<div class="s">${esc(z.par || "")}${z.motif ? " — " + esc(z.motif) : ""}</div></div><div class="ligne-d"><b>${da(z.ca)}</b><span class="${Math.abs(Number(z.ecart)) >= 1000 ? "rouge" : "s"}">${Number(z.ecart) ? (Number(z.ecart) > 0 ? "+" : "") + da(z.ecart) : "juste"}</span></div></div>`).join("")}</div>
+      <div class="duo"><button type="button" id="eq-copier">Reprendre le programme de la semaine d'avant</button></div>
+      <div class="s" style="font-weight:600;margin-top:16px">Arrivées et départs</div>${PTS.map((p) => `<div class="ligne"><div class="ligne-g">${esc(jc(p.jour))} ${esc(p.heure)} · ${esc(p.nom)}<div class="s">${p.type === "arrivee" ? "arrivée" : "départ"} · ${esc(nb(p.boutique))}${p.poste && p.poste !== p.nom ? ` · <span class="rouge">session de ${esc(p.poste)}</span>` : ""}</div></div>
+      <div class="ligne-d">${p.photo ? `<button type="button" class="petit" data-ptphoto="${esc(p.boutique)}|${esc(p.id)}" style="min-height:32px">Photo</button>` : '<span class="s">sans photo</span>'}</div></div>`).join("") || `<p class="s">Aucun pointage cette semaine.</p>`}
+      <div class="s" style="font-weight:600;margin-top:16px">Photos du matin et des mannequins à valider</div><div id="rh-ph"><p class="s">Chargement…</p></div></div>
+    <div class="carte"><div class="tag">Vendeuses</div>
+      <div class="s" style="font-weight:600;margin-top:4px">Aujourd'hui</div>${(T.vendeuses_jour || []).map((v) => `<div class="ligne"><div class="ligne-g">${esc(v.vendeur || "?")} <span class="s">${esc(nb(v.boutique))}</span></div><div class="ligne-d"><b>${da(v.total)}</b><span class="s">${esc(v.tickets || "")} ticket(s)</span></div></div>`).join("") || `<p class="s">Pas encore de vente aujourd'hui.</p>`}
+      <div class="s" style="font-weight:600;margin-top:16px">Classement du mois</div><select id="eq-cl-m" style="margin:6px 0">${Array.from({ length: 6 }, (_, k) => moisPlus(aujourdhui().slice(0, 7), -k)).map((m) => `<option value="${m}">${esc(nomMois(m))}</option>`).join("")}</select><div id="eq-cl-l"><p class="s">Chargement…</p></div>
+      <div style="margin-top:16px" id="vt-evol"><p class="s">Chargement de l'évolution…</p></div>
+      <div class="s" style="font-weight:600;margin-top:16px">Où chaque vendeuse vend le mieux</div><div id="eq-ov"><p class="s">Calcul…</p></div></div>
+    ${EQRH ? htmlSuiviRH(EQRH) : ""}
+    <div class="carte"><div class="tag">Comptes et codes</div><div class="s" style="font-weight:600;margin-top:4px">Comptes des vendeuses sur la caisse</div><div id="eq-comptes"><p class="s">Chargement…</p></div>
+      <div class="duo"><button type="button" class="p" data-action="cnouv">＋ Nouvelle vendeuse</button></div>
+      <div class="s" style="font-weight:600;margin-top:16px">Code de facturation</div><p class="s">La facturation sur la caisse est réservée à la direction. Pour qu'une vendeuse fasse une facture, une proforma ou un bon de livraison, donnez-lui un code : il marche seulement pendant la durée choisie.</p>
+      <div id="eq-factu"><p class="s">Chargement…</p></div>
+      <div class="duo"><button type="button" class="p" data-action="factunew">＋ Donner un code</button></div></div>
     ${DEM.filter((d) => d.statut !== "en_attente").length ? `<details class="carte"><summary class="tag" style="cursor:pointer">Demandes déjà traitées</summary>${DEM.filter((d) => d.statut !== "en_attente").slice(0, 20).map((d) => `<div class="ligne"><div class="ligne-g">${esc(TDEM[d.type] || d.type)} · ${esc(d.nom)}<div class="s">${esc(d.du || "")}${d.reponse ? " · " + esc(d.reponse) : ""}</div></div><div class="ligne-d"><span class="pill ${d.statut === "acceptee" ? "ok" : "ko"}">${d.statut === "acceptee" ? "acceptée" : "refusée"}</span></div></div>`).join("")}</details>` : ""}`;
   $("#eq-prec").onclick = () => { EQ_NAV = Date.now(); SEMAINE = plusJ(SEMAINE, -7); rafraichir(); };
   $("#eq-suiv").onclick = () => { EQ_NAV = Date.now(); SEMAINE = plusJ(SEMAINE, 7); rafraichir(); };
@@ -2387,7 +2396,11 @@ async function vEquipe() {
     try { const r = await app("photo_pointage", { boutique: bq, id }); if (!r || !r.image) return dire(new Error("Photo introuvable."));
       $("#modal").innerHTML = `<div class="modal"><div class="boite"><img class="photo" alt="Photo du pointage" src="data:image/jpeg;base64,${r.image}"><div class="duo"><button type="button" id="m-x">Fermer</button></div></div></div>`;
       $("#m-x").onclick = () => { $("#modal").innerHTML = ""; }; } catch (e) { dire(e); } });
-  chargerComptes(); chargerFactu();
+  chargerComptes(); chargerFactu(); chargerPhotosRH($("#rh-ph")); chargerCagnotte(); evolutionEquipe();
+  const eqClasse = async () => { try { const C = await app("classement_mois", { mois: $("#eq-cl-m").value + "-01" }); const v = (C && C.vendeuses) || [], mx = Math.max(1, ...v.map((x) => Number(x.ventes) + Number(x.acomptes)));
+    $("#eq-cl-l").innerHTML = v.map((x, i) => `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>${i + 1}.</b> ${esc(x.nom)} <span class="s">${esc((x.boutiques || "").split(",").map(nb).join(", "))}</span></span><b>${da(Number(x.ventes) + Number(x.acomptes))}</b></div>
+      <div class="barre"><i style="width:${((Number(x.ventes) + Number(x.acomptes)) / mx * 100).toFixed(1)}%"></i></div><div class="s">ventes ${da(x.ventes)} (${esc(x.tickets)} tickets) · acomptes ${da(x.acomptes)} · baisses ${da(x.baisses)}</div></div>`).join("") || `<p class="s">Aucune vente.</p>`; } catch (e) { $("#eq-cl-l").innerHTML = `<p class="s">${esc(e.message)}</p>`; } };
+  $("#eq-cl-m").onchange = eqClasse; eqClasse();
   try {
     const cour = aujourdhui().slice(0, 7), OV = await app("vendeuses_par_boutique", { du: moisPlus(cour, -2) + "-01", au: aujourdhui() });
     $("#eq-ov").innerHTML = `<p class="s">3 derniers mois · chiffre par jour de présence</p>` + ((OV && OV.vendeuses) || []).map((x) => { const bs = x.boutiques || [], mx = Math.max(1, ...bs.map((b) => Number(b.par_jour) || 0));
@@ -2468,7 +2481,7 @@ async function vReassort() {
 /* ---------------------------------------------------------------- menu « Plus » */
 async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
-  const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["soldes", ic("tag"), "Soldes", "réponses des vendeuses, prix proposés"], ["equipe", ic("users"), "Équipe", "demandes, programme, pointages"], ["formation", ic("book"), "Formation des vendeuses", "fiches, quiz, qui a lu quoi"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
+  const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["soldes", ic("tag"), "Promotions et soldes", "prix en caisse, listes des vendeuses, offres du site"], ["equipe", ic("users"), "Équipe", "pointage, vendeuses, primes, comptes"], ["formation", ic("book"), "Formation", "fiches et quiz des vendeuses"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
     ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Navette Pro", "clients, abonnements, installations"]];
   $("#v-plus").innerHTML = `<div class="choix3 vt-tuiles">${it.map(([v, ic, t, s], k) => `<button type="button" class="${TEINTES[k % TEINTES.length]}" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
@@ -2894,13 +2907,12 @@ Object.assign(ACTIONS, {
 const LIEN_FORMATION = "direction.maison-selena.com/formation/";
 const RUB_F = { navette: "Navette", vente: "Vente", produits: "Tissus et métrage", maison: "La maison" };
 async function vFormation() {
-  $("#t-titre").textContent = "Formation"; $("#t-sous").textContent = "Le site de formation des vendeuses";
+  $("#t-titre").textContent = "Formation"; $("#t-sous").textContent = "Fiches et quiz des vendeuses · primes et pointage dans Équipe";
   const [S, Q, FI] = await Promise.all([app("formation_suivi", {}), app("formation_questions", {}), app("formation_fiches", {})]);
   const E = S.eleves || [], nb = Number(S.fiches) || 0;
   const quand = (d) => d ? new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "jamais";
   let RH = null; try { RH = await app("formation_rh_fiches", {}); } catch (_) {}
-  $("#v-formation").innerHTML = (RH ? htmlSuiviRH(RH) : "") + `<div class="carte"><div class="tag">Photos à valider</div><div id="rh-ph"><p class="s">Chargement…</p></div></div>
-    <div class="carte"><div class="tag">Le lien à envoyer</div><div style="font-weight:600;word-break:break-all">${esc(LIEN_FORMATION)}</div>
+  $("#v-formation").innerHTML = `<div class="carte"><div class="tag">Le lien à envoyer</div><div style="font-weight:600;word-break:break-all">${esc(LIEN_FORMATION)}</div>
       <p class="s">Chaque vendeuse entre avec son prénom et son propre code. Sans compte, on ne voit rien.</p>
       <div class="duo"><button type="button" class="p" data-action="fnouv">＋ Ajouter une vendeuse</button></div></div>
     <div class="carte"><div class="tag">Les vendeuses · ${nb} fiches publiées</div>
@@ -2918,14 +2930,13 @@ async function vFormation() {
           <div class="ligne-d"><button type="button" class="petit" data-action="ffiche" data-id="${x.id}">Modifier</button></div></div>`).join("") : ""; }).join("")}
       <div class="duo"><button type="button" data-action="ffiche" data-id="">＋ Nouvelle fiche</button></div></div>`;
   vFormation.FI = FI; vFormation.RH = RH;
-  chargerPhotosRH($("#rh-ph")); chargerCagnotte();
 }
 /* Fiche de suivi et primes : ventes 50, sérieux 20, tâches 15, formation 15 (recrues : formation 30). */
 const moisF = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 const jaugeRH = (t, c) => `<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span class="s" style="width:86px">${t}</span><div class="barre" style="flex:1;margin:0"><i style="width:${Math.min(100, c.points / c.max * 100)}%"></i></div><span class="s" style="width:52px;text-align:right">${Math.round(c.points)}/${c.max}</span></div>`;
 function htmlSuiviRH(RH) {
   const F = RH.fiches || [], P = RH.params || {};
-  return `<div class="carte"><div class="tag">Suivi et primes · ${esc(moisF((F[0] || {}).mois || new Date().toISOString().slice(0, 7)))}</div>
+  return `<div class="carte"><div class="tag">Primes et objectifs · ${esc(moisF((F[0] || {}).mois || new Date().toISOString().slice(0, 7)))}</div>
     <p class="s">Prime maximum ${da(P.prime_max)} par vendeuse. Le mois en cours est calculé à ce jour.</p>
     ${F.map((x) => `<div data-action="rhfiche" data-id="${x.eleve}" style="cursor:pointer;margin:12px 0;padding-bottom:10px;border-bottom:1px solid var(--line)">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(x.nom)}${x.recrue ? ' <span class="s">· recrue</span>' : ""}</b><span><b style="font-size:18px">${Math.round(x.total)}</b><span class="s">/100 · </span><b class="${x.bloque ? "rouge" : ""}">${da(x.prime)}</b></span></div>
@@ -3509,6 +3520,7 @@ async function vReglages() {
     ${MOI.personne === "direction" && window.PublicKeyCredential ? `<div class="carte"><div class="tag">Face ID</div>${faceLocal() && faceLocal().personne === MOI.personne
       ? `<p class="vert" style="font-size:16px">Face ID est activé sur ce téléphone.</p><p class="s">L'appli s'ouvre avec votre visage. Votre code à 6 chiffres reste valable en secours.</p><div class="duo"><button type="button" class="non" id="fid-off">Désactiver Face ID</button></div>`
       : `<p class="s">Ouvrez l'appli avec votre visage au lieu du code. Votre visage reste dans l'iPhone : rien n'est envoyé.</p><div class="duo"><button type="button" class="p" id="fid-on">Activer Face ID sur ce téléphone</button></div>`}</div>` : ""}
+    ${MOI.personne === "direction" ? `<div class="carte"><div class="tag">Trésorerie</div><p class="s">Objectif de l'année, marge, jours d'ouverture et catégories de dépenses.</p><div class="duo"><button type="button" data-action="reglages">Réglages de la trésorerie</button></div></div>` : ""}
     ${acces}
     ${MOI.personne === "direction" ? `<div class="carte"><div class="tag">Logo des bons de paiement</div>
       <div style="display:flex;gap:14px;align-items:center"><img id="lg-ap" src="${esc(await logoBon())}" alt="Logo" style="width:72px;height:72px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff">
