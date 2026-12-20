@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1505";
+  const ici = "12-20-1720";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -469,7 +469,7 @@ function verrouiller(texte) {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) cacheDepuis = Date.now();
   else if (JETON && cacheDepuis && Date.now() - cacheDepuis > 3 * 60e3) verrouiller();
-  else if (JETON && !document.hidden) rafraichir();
+  else if (JETON && !document.hidden && vueActive !== "fiche") rafraichir();
 });
 
 /* ------------------------------------------------------------ navigation par role */
@@ -528,7 +528,7 @@ function ongletVoisin(sens) {
 }
 (() => { let x0 = null, y0 = 0, t0 = 0, bord = 0, bloque = false;
   document.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1) { x0 = null; return; }
+    if (e.touches.length !== 1 || (e.target.closest && e.target.closest(".fi-et"))) { x0 = null; return; }
     const t = e.touches[0], w = window.innerWidth;
     bloque = !!(e.target.closest && e.target.closest("input, textarea, select, .puces, table, [data-defile]"));
     x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); bord = t.clientX < 36 ? -1 : t.clientX > w - 36 ? 1 : 0;
@@ -551,7 +551,7 @@ async function rafraichir() {
   catch (e) { dire(e); }
   occupe = false;
 }
-setInterval(() => { if (!document.hidden) rafraichir(); }, 90000);
+setInterval(() => { if (!document.hidden && vueActive !== "fiche") rafraichir(); }, 90000);
 
 /* ------------------------------------------------------------ Navette Pro : les clients */
 const NP_ETAT = { essai: "Essai gratuit", actif: "Abonné", suspendu: "Suspendu" };
@@ -2433,13 +2433,19 @@ async function vFiche() {
         ${e.remarque ? `<p style="white-space:pre-line;font-size:14px">${esc(e.remarque)}</p>` : ""}
         <button type="button" class="petit" data-evx="${e.id}" style="min-height:30px">Supprimer</button></details>`).join("") || `<p class="s">Aucune évaluation encore.</p>`}</div>
   </div>`;
-  const notes = {};
-  document.querySelectorAll(".fi-et").forEach((r) => r.onclick = (e) => { const s = e.target.closest("[data-v]"); if (!s) return;
-    const c = r.dataset.c, v = Number(s.dataset.v); notes[c] = v;
-    r.querySelectorAll("span").forEach((x) => x.classList.toggle("on", Number(x.dataset.v) <= v));
-    r.className = "fi-et " + (v >= 7 ? "hi" : v >= 5 ? "mid" : "lo"); $("#fv-" + c).textContent = v + "/10"; });
+  /* Brouillon gardé sur le téléphone : rien ne se perd si l'écran se recharge. */
+  const CLE = "selena.eval." + n.toLowerCase();
+  let B = {}; try { B = JSON.parse(localStorage.getItem(CLE) || "{}"); } catch (_) {}
+  const notes = B.notes || {};
+  const garder = () => { try { localStorage.setItem(CLE, JSON.stringify({ notes, rem: $("#fi-rem").value })); } catch (_) {} };
+  const peindre = (r, v) => { r.querySelectorAll("span").forEach((x) => x.classList.toggle("on", Number(x.dataset.v) <= v));
+    r.className = "fi-et " + (v >= 7 ? "hi" : v >= 5 ? "mid" : "lo"); $("#fv-" + r.dataset.c).textContent = v + "/10"; };
+  document.querySelectorAll(".fi-et").forEach((r) => { if (notes[r.dataset.c]) peindre(r, notes[r.dataset.c]);
+    r.onclick = (e) => { const s = e.target.closest("[data-v]"); if (!s) return; notes[r.dataset.c] = Number(s.dataset.v); peindre(r, notes[r.dataset.c]); garder(); }; });
+  if (B.rem) $("#fi-rem").value = B.rem;
+  $("#fi-rem").oninput = garder;
   $("#fi-ok").onclick = async () => { if (!Object.keys(notes).length) return dire(new Error("Donnez au moins une note."));
-    try { await app("evaluation_ajouter", { nom: n, notes, remarque: $("#fi-rem").value }); rafraichir(); } catch (e) { dire(e); } };
+    try { await app("evaluation_ajouter", { nom: n, notes, remarque: $("#fi-rem").value }); try { localStorage.removeItem(CLE); } catch (_) {} rafraichir(); } catch (e) { dire(e); } };
   document.querySelectorAll("[data-evx]").forEach((b) => b.onclick = async () => { if (!confirm("Supprimer cette évaluation ?")) return;
     try { await app("evaluation_suppr", { id: Number(b.dataset.evx) }); rafraichir(); } catch (e) { dire(e); } });
 }
