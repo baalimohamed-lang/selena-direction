@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1235";
+  const ici = "12-20-1242";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -337,7 +337,7 @@ function majVerrou() {
   $("#v-texte").textContent = modeActiv ? "Entrez le code d'activation reçu, puis choisissez votre code à 6 chiffres." : "Entrez votre code à 6 chiffres.";
   $("#v-ok").textContent = modeActiv ? "Activer" : "Ouvrir";
   $("#v-lien").textContent = modeActiv ? "J'ai déjà mon code" : "Première fois ? J'ai un code d'activation";
-  if (typeof majFaceBtn === "function") majFaceBtn();
+  if (typeof majFaceBtn === "function" && majFaceBtn()) prechargerFace();
 }
 /* ---------- Face ID (WebAuthn) : le visage reste dans l'iPhone, le serveur vérifie seulement la signature */
 const b64uEnc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -355,12 +355,24 @@ function majFaceBtn() {
   void f2;
   return ok;
 }
+/* Le défi est demandé AVANT le toucher : l'iPhone lance alors Face ID tout de suite, sans fenêtre « Use Passkey ». */
+let FID_DEFI = null;
+async function prechargerFace() {
+  const qui = $("#v-qui").value;
+  try { const D = await rpc("faceid_defi", { o: ORG, personne: qui }); FID_DEFI = D && D.ok ? { D, qui, t: Date.now() } : null;
+    if (D && !D.ok) { localStorage.removeItem("selena.faceid"); majFaceBtn(); } } catch (_) { FID_DEFI = null; }
+}
+setInterval(() => { if (!JETON && !$("#v-fid").classList.contains("cache")) prechargerFace(); }, 120000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !JETON && !$("#v-fid").classList.contains("cache")) prechargerFace(); });
 async function ouvrirFaceID() {
   const qui = $("#v-qui").value, msg = (t) => { $("#v-msg").textContent = t; };
-  msg(""); $("#v-fid").disabled = true;
+  msg("");
   try {
-    const D = await rpc("faceid_defi", { o: ORG, personne: qui });
+    let D;
+    if (FID_DEFI && FID_DEFI.qui === qui && Date.now() - FID_DEFI.t < 150000) { D = FID_DEFI.D; FID_DEFI = null; }
+    else { D = await rpc("faceid_defi", { o: ORG, personne: qui }); }
     if (!D || !D.ok) { localStorage.removeItem("selena.faceid"); majFaceBtn(); throw new Error("Face ID n'est plus actif : entrez votre code, puis réactivez-le dans Réglages."); }
+    $("#v-fid").disabled = true;
     const c = await navigator.credentials.get({ publicKey: { challenge: b64uDec(D.defi), rpId: location.hostname, userVerification: "required", timeout: 60000,
       allowCredentials: (D.ids || []).map((id) => ({ type: "public-key", id: b64uDec(id), transports: ["internal", "hybrid"] })) } });
     const R = c.response;
@@ -374,6 +386,7 @@ async function ouvrirFaceID() {
     demarrer();
   } catch (e) { if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") msg(e.message); }
   $("#v-fid").disabled = false;
+  if (!JETON) prechargerFace();
 }
 $("#v-fid").onclick = ouvrirFaceID;
 document.addEventListener("click", async (e) => {
