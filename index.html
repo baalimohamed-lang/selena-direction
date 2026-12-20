@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1135";
+  const ici = "12-20-1140";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2139,7 +2139,7 @@ const mtD = (n, d) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString(
 let FOS = [];
 
 /* ---------- Soldes : la liste de chaque vendeuse, et le prix en caisse que la direction change directement */
-let SOLB = "tout", SOLV = "toutes", SOLS = "tout", SOLQ = "", SOLT = null;
+let SOLB = "tout", SOLV = "toutes", SOLS = "avalider", SOLQ = "", SOLT = null;
 async function vSoldes() {
   $("#t-titre").textContent = "Soldes"; $("#t-sous").textContent = "Prix en caisse · listes des vendeuses";
   SOLT = await app("formation_soldes_tout", {});
@@ -2152,9 +2152,10 @@ function dessinerSoldesDir() {
   const vend = [...new Set(parB.map((x) => x.par || "Non traité"))];
   if (SOLV !== "toutes" && !vend.includes(SOLV)) SOLV = "toutes";
   const parV = parB.filter((x) => SOLV === "toutes" || (x.par || "Non traité") === SOLV);
-  const STAT = [["tout", "Tout"], ["revoir", "Prix proposés"], ["retirer", "Retirés"], ["ok", "OK"]];
+  const STAT = [["avalider", "À valider"], ["tout", "Tout"], ["solde", "En solde"], ["revoir", "Prix proposés"], ["retirer", "Retirés"]];
+  const filtre = (x, k) => k === "tout" || (k === "avalider" ? x.val === "ok" && x.caisse == null : k === "solde" ? x.caisse != null : x.val === k);
   const q = SOLQ.trim().toLowerCase();
-  const v = parV.filter((x) => (SOLS === "tout" || x.val === SOLS) && (!q || `${x.des} ${x.num || ""} ${x.coul || ""}`.toLowerCase().includes(q)));
+  const v = parV.filter((x) => filtre(x, SOLS) && (!q || `${x.des} ${x.num || ""} ${x.coul || ""}`.toLowerCase().includes(q)));
   const enSolde = parB.filter((x) => x.caisse != null).length;
   const chip = (attr, k, t, on) => `<button type="button" ${attr}="${esc(k)}" class="${on ? "p" : ""}" style="min-height:38px;padding:0 12px;white-space:nowrap">${t}</button>`;
   const row = (h) => `<div style="display:flex;gap:6px;overflow-x:auto;margin:0 0 8px">${h}</div>`;
@@ -2163,8 +2164,9 @@ function dessinerSoldesDir() {
       <p class="s"><b>${enSolde}</b> produits au prix soldé sur ${parB.length}. Chaque changement ici part tout de suite dans Navette. Les anciens prix reviennent seuls le 5 janvier à 8h.</p>
       ${row([["tout", "Les deux"], ["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([k, t]) => chip("data-solb", k, t, SOLB === k)).join(""))}
       ${row(chip("data-solv", "toutes", `Toutes (${parB.length})`, SOLV === "toutes") + vend.map((n) => chip("data-solv", n, `${esc(n)} (${parB.filter((x) => (x.par || "Non traité") === n).length})`, SOLV === n)).join(""))}
-      ${row(STAT.map(([k, t]) => chip("data-sols", k, `${t} (${parV.filter((x) => k === "tout" || x.val === k).length})`, SOLS === k)).join(""))}
-      <input id="sol-q" placeholder="Chercher un tissu, un N°…" value="${esc(SOLQ)}" style="width:100%"></div>
+      ${row(STAT.map(([k, t]) => chip("data-sols", k, `${t} (${parV.filter((x) => filtre(x, k)).length})`, SOLS === k)).join(""))}
+      <input id="sol-q" placeholder="Chercher un tissu, un N°…" value="${esc(SOLQ)}" style="width:100%">
+      ${SOLS === "avalider" && v.length ? `<p class="s" style="margin-top:8px">Validés par la vendeuse, pas encore par vous : ils sont au prix normal en caisse.</p><div class="duo"><button type="button" class="p" id="sol-tous">Solder les ${v.length} affichés au prix proposé</button></div>` : ""}</div>
     ${v.slice(0, 100).map((x) => `<div class="carte" data-sl="${x.id}" style="padding:12px 14px">
       <b>${nom(x)}</b>
       <div class="s">${esc(nb(x.b))} · ${esc(x.cat)} · ${x.val === "ok" ? "OK" : x.val === "retirer" ? "<span class=rouge>à retirer</span>" : x.val === "revoir" ? "autre prix proposé" : "non traité"}${x.par ? " par " + esc(x.par) : ""}${x.rem ? ` · « ${esc(x.rem)} »` : ""}</div>
@@ -2178,6 +2180,12 @@ function dessinerSoldesDir() {
   document.querySelectorAll("[data-solb]").forEach((b) => b.onclick = () => { SOLB = b.dataset.solb; dessinerSoldesDir(); });
   document.querySelectorAll("[data-solv]").forEach((b) => b.onclick = () => { SOLV = b.dataset.solv; dessinerSoldesDir(); });
   document.querySelectorAll("[data-sols]").forEach((b) => b.onclick = () => { SOLS = b.dataset.sols; dessinerSoldesDir(); });
+  if ($("#sol-tous")) $("#sol-tous").onclick = async () => {
+    if (!confirm(`Mettre ${v.length} produits au prix soldé dans la caisse ?`)) return;
+    const bt = $("#sol-tous"); let n = 0;
+    for (const x of v) { try { await app("formation_solde_prix", { id: x.id, prix: x.apres }); x.caisse = Number(x.apres); n++; bt.textContent = `${n} / ${v.length}…`; } catch (e) { dire(e); break; } }
+    dessinerSoldesDir();
+  };
   const i = $("#sol-q"); i.oninput = () => { SOLQ = i.value; const p = i.selectionStart; dessinerSoldesDir(); const j = $("#sol-q"); j.focus(); j.setSelectionRange(p, p); };
   document.querySelectorAll("[data-sl]").forEach((el) => el.querySelectorAll("[data-sp]").forEach((b) => b.onclick = async () => {
     const x = SOLT.find((y) => y.id === Number(el.dataset.sl));
