@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1350";
+  const ici = "12-20-1410";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2575,14 +2575,14 @@ async function vSite() {
       ${aFaire ? `<p><b class="rouge">${aFaire} paiement${aFaire > 1 ? "s" : ""} à valider</b></p>` : ""}</div>` +
       (C.length ? C.map((c) => { const [lib, cl] = ST_SITE[c.statut] || [c.statut, ""];
         return `<div class="carte"${c.statut === "preuve" ? ' style="border-color:var(--red)"' : ""}>
-        <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.numero)}</b><b class="${cl}">${esc(lib)}</b></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(c.numero)}</b><span style="display:flex;gap:10px;align-items:center"><b class="${cl}">${esc(lib)}</b><button type="button" data-action="ssuppr" data-id="${c.id}" aria-label="Supprimer la commande" style="min-height:32px;width:32px;padding:0;border-radius:50%;font-size:15px">✕</button></span></div>
         <div class="s">${esc(new Date(c.cree).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${esc(c.nom)}${c.compte ? " · " + esc(TYPES_C[c.compte.type] || "") : ""} · <a href="tel:${esc(c.tel)}">${esc(c.tel)}</a></div>
         <div class="s">${esc(RECEP[c.reception] || "")}${c.reception === "livraison" ? " · " + esc([c.wilaya, c.adresse].filter(Boolean).join(", ")) : ""} · ${c.paiement === "baridimob" ? "BaridiMob" : "Paiement à la réception"}${c.boutique ? " · prépare : " + esc(BQ[c.boutique] || c.boutique) : ""}</div>
         <table style="margin:8px 0">${c.lignes.map((l) => `<tr><td>${esc(l.titre)}${l.couleur && l.couleur !== "Unique" ? " · " + esc(l.couleur) : ""}<div class="s">${esc(qteS(l))} × ${esc(daN(l.pu))}</div></td><td class="r">${l.pu == null ? "—" : da(l.montant)}</td></tr>`).join("")}
           ${c.avoir_utilise > 0 ? `<tr><td class="s">Avoir utilisé</td><td class="r">−${da(c.avoir_utilise)}</td></tr>` : ""}<tr><td><b>Total</b></td><td class="r"><b>${da(c.total)}</b></td></tr></table>
         <div class="duo" style="flex-wrap:wrap">
           ${c.preuves.map((p, i) => `<button type="button" data-action="spreuve" data-id="${p}">Capture ${c.preuves.length > 1 ? i + 1 : ""}</button>`).join("")}
-          ${["nouvelle", "preuve"].includes(c.statut) ? `<button type="button" class="p" data-action="spayer" data-id="${c.id}">Valider le paiement</button>` : ""}
+          ${["nouvelle", "preuve"].includes(c.statut) ? `<button type="button" class="p" data-action="spayer" data-id="${c.id}">${c.paiement === "baridimob" ? "Valider le paiement et envoyer en boutique" : "Envoyer en boutique"}</button>` : ""}
           ${c.statut === "payee" ? `<button type="button" class="p" data-action="sstat" data-id="${c.id}" data-st="preparation">Passer en préparation</button>` : ""}
           ${c.statut === "preparation" ? `<button type="button" class="p" data-action="sstat" data-id="${c.id}" data-st="prete">Prête</button>` : ""}
           ${c.statut === "prete" ? `<button type="button" class="p" data-action="sstat" data-id="${c.id}" data-st="livree">Remise à la cliente</button>` : ""}
@@ -2663,11 +2663,17 @@ Object.assign(ACTIONS, {
   spreuve: async (b) => { try { const p = await app("site_preuve", { id: Number(b.dataset.id) });
     $("#modal").innerHTML = `<div class="modal"><div class="boite"><img class="photo" alt="Capture" src="data:${esc(p.mime)};base64,${p.data}"><div class="duo"><button id="m-x">Fermer</button></div></div></div>`;
     $("#m-x").onclick = () => { $("#modal").innerHTML = ""; }; } catch (e) { dire(e); } },
-  spayer: (b) => { const c = SITE.commandes.find((x) => x.id === Number(b.dataset.id));
-    fenSite("Valider le paiement · " + c.numero, `<p>${esc(c.nom)} · <b>${da(c.total)}</b></p>
-      <p class="s">${c.preuves.length ? "Vérifiez la capture : montant, date et RIP." : "Aucune capture envoyée : ne validez que si vous avez vu le paiement."}</p>
-      <label>Boutique qui prépare</label><select id="m-bq"><option value="rouiba"${c.boutique === "rouiba" ? " selected" : ""}>Rouiba</option><option value="lyre"${c.boutique === "lyre" ? " selected" : ""}>Alger</option></select>`,
-      async () => { await app("site_commande_statut", { id: c.id, statut: "payee", boutique: $("#m-bq").value }); }, "Paiement reçu"); },
+  spayer: async (b) => { const c = SITE.commandes.find((x) => x.id === Number(b.dataset.id)), bari = c.paiement === "baridimob";
+    let D = {}; try { D = await app("site_dispo", { id: c.id }) || {}; } catch (_) {}
+    const okB = (k) => D[k] && D[k].ok, choix = c.boutique || (okB("lyre") && !okB("rouiba") ? "lyre" : okB("rouiba") ? "rouiba" : okB("lyre") ? "lyre" : "rouiba");
+    const etat = (k) => !D[k] ? "" : D[k].ok ? " · tout en stock ✓" : ` · manque ${D[k].manque} article${D[k].manque > 1 ? "s" : ""}`;
+    fenSite((bari ? "Valider le paiement · " : "Envoyer en boutique · ") + c.numero, `<p>${esc(c.nom)} · <b>${da(c.total)}</b> · ${bari ? "BaridiMob" : "paiement à la réception"}</p>
+      ${bari ? `<p class="s">${c.preuves.length ? "Vérifiez la capture : montant, date et RIP." : "Aucune capture envoyée : ne validez que si vous avez vu le paiement."}</p>` : ""}
+      <label>Boutique qui prépare et envoie</label><select id="m-bq"><option value="rouiba"${choix === "rouiba" ? " selected" : ""}>Rouiba${etat("rouiba")}</option><option value="lyre"${choix === "lyre" ? " selected" : ""}>Alger${etat("lyre")}</option></select>
+      <p class="s">La commande arrive tout de suite sur la caisse de la boutique choisie, dans l'onglet Commandes, avec l'étiquette d'envoi à imprimer.</p>`,
+      async () => { await app("site_commande_statut", { id: c.id, statut: bari ? "payee" : "preparation", boutique: $("#m-bq").value }); }, bari ? "Paiement reçu · envoyer" : "Envoyer en boutique"); },
+  ssuppr: async (b) => { if (!confirm("Supprimer définitivement cette commande ? Elle disparaît de la liste et de la caisse.")) return;
+    try { await app("site_commande_supprimer", { id: Number(b.dataset.id) }); rafraichir(); } catch (e) { dire(e); } },
   sstat: async (b) => { try { await app("site_commande_statut", { id: Number(b.dataset.id), statut: b.dataset.st }); rafraichir(); } catch (e) { dire(e); } },
   sannuler: (b) => fenSite("Annuler la commande", `<label>Motif (montré à la cliente)</label><input id="m-mot" placeholder="Ex. tissu épuisé">
       <p class="s">Si un avoir a été utilisé, il est rendu au compte.</p>`, async () => { await app("site_commande_statut", { id: Number(b.dataset.id), statut: "annulee", motif: $("#m-mot").value }); }, "Annuler la commande"),
