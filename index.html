@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-19-2335";
+  const ici = "12-20-1120";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2154,10 +2154,32 @@ async function vSoldes() {
       ${rv.map((x) => `<div class="ligne" style="display:block"><b>${nom(x)}</b> <span class="s">${esc(nb(x.b))} · stock ${Number(x.reel ?? x.stock).toLocaleString("fr-FR")}${u(x)}</span>
         <div class="s"><s>${da(x.avant)}</s> · votre prix <b>${da(x.apres)}</b> · ${esc(x.par || "vendeuse")} propose <b class="rouge">${da(x.propose)}</b>${x.rem ? ` · « ${esc(x.rem)} »` : ""}</div>
         <div class="duo" style="margin-top:6px"><button type="button" data-sdec="${x.id}|mien" class="${x.decision === "mien" ? "p" : ""}">Mon prix ${da(x.apres)}</button><button type="button" data-sdec="${x.id}|vendeuse" class="${x.decision === "vendeuse" ? "p" : ""}">Son prix ${da(x.propose)}</button></div></div>`).join("") || `<p class="s">Aucun prix proposé.</p>`}</div>
+    <div class="carte"><div class="tag">Liste complète par vendeuse</div><p class="s">Tous les produits de la liste, avec qui les a validés et le prix en caisse.</p>
+      <div class="duo"><button type="button" class="p" id="sol-tout">Voir la liste complète</button></div><div id="sol-tl"></div></div>
     <div class="carte"><div class="tag">À retirer des soldes · ${re.length}</div><p class="s">Les vendeuses proposent de ne pas solder ces produits (abîmé, plus en stock, réservé…). Par défaut on les retire.</p>
       ${re.map((x) => `<div class="ligne"><div class="ligne-g">${nom(x)}<div class="s">${esc(nb(x.b))} · <s>${da(x.avant)}</s> → ${da(x.apres)}${x.reel != null ? ` · stock réel ${x.reel}${u(x)}` : ""}${x.rem ? ` · « ${esc(x.rem)} »` : ""} · ${esc(x.par || "")}</div></div>
         <div class="ligne-d"><button type="button" class="petit${x.decision === "garder" ? " p" : ""}" data-sdec="${x.id}|${x.decision === "garder" ? "" : "garder"}" style="min-height:32px">${x.decision === "garder" ? "Gardé ✓" : "Garder"}</button></div></div>`).join("") || `<p class="s">Aucun.</p>`}</div>`;
   document.querySelectorAll("[data-solb]").forEach((b) => b.onclick = () => { SOLB = b.dataset.solb; rafraichir(); });
+  $("#sol-tout").onclick = async () => {
+    const box = $("#sol-tl"); box.innerHTML = `<p class="s">Chargement…</p>`;
+    try {
+      const T = (await app("formation_soldes_tout", {})).filter((x) => SOLB === "tout" || x.b === SOLB);
+      const qui = [...new Set(T.map((x) => x.par || "—"))];
+      let f = qui[0] || "", q = "";
+      const des = () => {
+        const v = T.filter((x) => (x.par || "—") === f && (!q || `${x.des} ${x.num || ""} ${x.coul || ""}`.toLowerCase().includes(q)));
+        box.innerHTML = `<div class="duo" style="margin:8px 0;flex-wrap:wrap">${qui.map((n) => `<button type="button" data-solq="${esc(n)}" class="${n === f ? "p" : ""}">${esc(n)} (${T.filter((x) => (x.par || "—") === n).length})</button>`).join("")}</div>
+          <input id="sol-q" placeholder="Chercher un tissu…" value="${esc(q)}" style="width:100%;margin-bottom:8px">
+          ${v.slice(0, 150).map((x) => `<div class="ligne"><div class="ligne-g">${nom(x)}<div class="s">${esc(nb(x.b))} · ${esc(x.cat)} · ${x.val === "ok" ? "OK" : x.val === "retirer" ? "retiré" : x.val === "revoir" ? "autre prix " + da(x.propose) : "non traité"}</div></div>
+            <div class="ligne-d"><s class="s">${da(x.avant)}</s><div><b>${x.caisse != null ? da(x.caisse) : "prix normal"}</b></div></div></div>`).join("")}
+          ${v.length > 150 ? `<p class="s">${v.length - 150} autres : cherchez un tissu.</p>` : ""}`;
+        box.querySelectorAll("[data-solq]").forEach((b) => b.onclick = () => { f = b.dataset.solq; des(); });
+        const i = $("#sol-q"); i.oninput = () => { q = i.value.trim().toLowerCase(); const p = i.selectionStart; des(); const j = $("#sol-q"); j.focus(); j.setSelectionRange(p, p); };
+      };
+      des();
+    } catch (e) { box.innerHTML = ""; dire(e); }
+  };
+
   document.querySelectorAll("[data-sdec]").forEach((b) => b.onclick = async () => {
     const [id, decision] = b.dataset.sdec.split("|"); b.disabled = true;
     try { await app("formation_solde_decider", { id: Number(id), decision }); const y = scrollY; await vSoldes(); scrollTo(0, y); } catch (e) { dire(e); b.disabled = false; }
