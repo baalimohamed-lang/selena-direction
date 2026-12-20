@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1242";
+  const ici = "12-20-1315";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2103,7 +2103,7 @@ async function vStock() {
       if (tour !== stTour || !$("#st-res")) return;
       stR = R;
       $("#st-res").innerHTML = R.length ? R.map((a, k) => `<div class="ligne" data-stk="${k}" style="cursor:pointer${a.actif === false ? ";opacity:.5" : ""}"><div class="ligne-g"><b>${esc(a.des)}</b>${a.num || a.coul ? `<div style="font-weight:600">${a.num ? "N°" + esc(a.num) : ""}${a.num && a.coul ? " · " : ""}${a.coul ? esc(a.coul) : ""}</div>` : ""}<div class="s">${esc(nb(a.boutique))} · code ${esc(a.code || "—")}${Number(a.achat) ? " · achat " + da(a.achat) : ""}</div></div>
-        <div class="ligne-d"><b class="${Number(a.stock) < 0 ? "rouge" : ""}">${qte(a.stock)} ${esc(a.unite || "m")}</b><span class="s">${da(a.vente)}</span><a href="#" class="s" data-promoart="${esc(a.boutique)}|${esc(a.id)}" data-lib="${esc(a.des)}">Promo</a></div></div>`).join("") : `<p class="s">Aucun tissu trouvé.</p>`;
+        <div class="ligne-d" style="text-align:right"><b style="font-size:17px;${a.normal ? "color:#6b1d2a" : ""}">${da(a.vente)}</b>${a.normal ? `<div class="s"><s>${da(a.normal)}</s> · soldé</div>` : ""}${a.mini ? `<div class="s">mini ${da(a.mini)}</div>` : ""}<div class="${Number(a.stock) < 0 ? "rouge" : "s"}" style="font-weight:600">${qte(a.stock)} ${esc(a.unite || "m")} en stock</div></div></div>`).join("") : `<p class="s">Aucun tissu trouvé.</p>`;
       if (ST_B !== "toutes") $("#st-res").insertAdjacentHTML("afterbegin", `<p class="s" style="margin:8px 0">${R.total} tissus en stock à ${esc(nb(ST_B))}${t ? " pour « " + esc(t) + " »" : ""}</p>`);
       if (R.total > R.length) { $("#st-res").insertAdjacentHTML("beforeend", `<div class="duo"><button type="button" id="st-plus">Voir plus (${R.total - R.length} autres)</button></div>`); $("#st-plus").onclick = () => { stMax += 300; stChercher(); }; }
       $("#st-res").querySelectorAll("[data-promoart]").forEach((x) => x.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); const [b, id] = x.dataset.promoart.split("|"); fenetrePromo({ boutique: b, article: id, lib: x.dataset.lib }); });
