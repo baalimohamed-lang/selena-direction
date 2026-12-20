@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1225";
+  const ici = "12-20-1240";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -1835,37 +1835,45 @@ ACTIONS.journee = async (b, jour) => {
   const fond = K && K.ouverte ? Number(K.fond) : C.length ? Number(C[C.length - 1].fond) : null;
   const aEsp = A.filter((a) => /esp/i.test(a.mode || "")).reduce((t, a) => t + Number(a.montant), 0);
   const veille = new Date(new Date(j + "T12:00:00").getTime() - 864e5).toISOString().slice(0, 10), lendemain = new Date(new Date(j + "T12:00:00").getTime() + 864e5).toISOString().slice(0, 10);
+  const nq = (x) => (Math.round(Number(x) * 100) / 100).toLocaleString("fr-FR");
+  const T2 = (t, extra) => `<div style="font-size:19px;font-weight:700;margin:0 0 10px;font-family:Georgia,serif">${t}${extra ? `<span class="s" style="font-family:inherit;font-weight:500;font-size:15px"> · ${extra}</span>` : ""}</div>`;
+  const tuile = (lab, val, cls) => `<div style="background:var(--card,#fffdf8);border:1px solid var(--line,#e7dfd2);border-radius:16px;padding:12px 10px;text-align:center"><div class="s" style="font-size:13px">${lab}</div><div style="font-size:19px;font-weight:700;margin-top:4px" class="${cls || ""}">${val}</div></div>`;
+  const bt = ((typeof TD !== "undefined" && TD && TD.boutiques) || []).find((x) => x.code === code);
+  const attendu = fond != null ? fond + esp + aEsp - ts : null;
+  const ag = {}; V.forEach((v) => (v.lignes || []).forEach((l) => { const k = l.des || "?"; ag[k] = ag[k] || { q: 0, m: 0, u: l.unite || "" }; ag[k].q += Number(l.qte) || 0; ag[k].m += (Number(l.qte) || 0) * (Number(l.pu) || 0); }));
+  const AG = Object.entries(ag).sort((x, y) => y[1].m - x[1].m);
   panneau(esc(nb(code)) + " · " + esc(new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })), `
     <div style="display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center"><button type="button" id="jr-av" aria-label="Veille" style="font-size:22px;padding:0">‹</button>
       <input type="date" id="jr-d" value="${j}" max="${aujourdhui()}" style="text-align:center;font-weight:600;min-height:48px">
       <button type="button" id="jr-ap" aria-label="Lendemain" style="font-size:22px;padding:0" ${j < aujourdhui() ? "" : "disabled"}>›</button></div>
-    <div class="s" style="text-align:center;margin:6px 0 2px">Touchez la date pour choisir un jour${j < aujourdhui() ? ` · <a href="#" id="jr-auj">revenir à aujourd'hui</a>` : ""}</div>
-    <div class="carte"><div class="tag">Résumé</div>
-      <div class="ligne"><div class="ligne-g">Ventes (${V.length} ticket${V.length > 1 ? "s" : ""})</div><div class="ligne-d"><b>${da(tv)}</b></div></div>
-      ${A.length ? `<div class="ligne"><div class="ligne-g">Versements des commandes (${A.length})</div><div class="ligne-d"><b>${da(ta)}</b></div></div>
-        <div class="ligne"><div class="ligne-g"><b>Total encaissé</b></div><div class="ligne-d"><b>${da(tv + ta)}</b></div></div>` : ""}
-      <div class="ligne"><div class="ligne-g">Sorties de caisse</div><div class="ligne-d"><b class="${ts ? "rouge" : ""}">${ts ? "− " + da(ts) : "0 DA"}</b></div></div>
-      ${(() => { const bt = ((typeof TD !== "undefined" && TD && TD.boutiques) || []).find((x) => x.code === code); return bt ? `<div class="ligne"><div class="ligne-g">Ventes du mois en cours</div><div class="ligne-d"><b>${da(bt.mois)}</b></div></div>` : ""; })()}
-      ${fond != null ? `<div class="ligne"><div class="ligne-g">Espèces attendues dans la caisse<div class="s">fond ${da(fond)} + ventes espèces ${da(esp)}${aEsp ? " + acomptes espèces " + da(aEsp) : ""} − sorties</div></div><div class="ligne-d"><b>${da(fond + esp + aEsp - ts)}</b></div></div>` : ""}
-      ${K && K.ouverte && j === aujourdhui() ? `<p class="s">Caisse ouverte par ${esc(K.par || "?")} à ${esc(h(K.debut))} · mis à jour ${esc(h(J.caisse_maj))}</p>` : ""}</div>
-    ${sorties.length ? `<div class="carte"><div class="tag">Sorties de caisse</div>${sorties.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(x.motif || "")}</b><div class="s">${esc(h(x.heure))} · ${esc(x.par || "")}</div></div><div class="ligne-d"><b class="rouge">− ${da(x.montant)}</b></div></div>`).join("")}</div>` : ""}
-    ${C.map((c) => `<div class="carte"><div class="tag">Clôture de ${esc(h(c.fin))} par ${esc(c.par || "?")}</div>
-      <div class="ligne"><div class="ligne-g">Espèces comptées</div><div class="ligne-d"><b>${da(c.comptees)}</b></div></div>
-      <div class="ligne"><div class="ligne-g">Enveloppe (sans le fond)</div><div class="ligne-d"><b>${da(Number(c.comptees) - Number(c.fond || 0))}</b></div></div>
-      <div class="ligne"><div class="ligne-g">Écart</div><div class="ligne-d"><b class="${Number(c.ecart) ? "rouge" : "vert"}">${Number(c.ecart) ? da(c.ecart) : "juste"}</b></div></div>
-      ${c.motif ? `<p class="s">« ${esc(c.motif)} »</p>` : ""}</div>`).join("")}
-    ${A.length ? `<div class="carte"><div class="tag">Versements des commandes</div>${A.map((a) => `<div class="ligne"><div class="ligne-g"><b>N° ${esc(a.no)} · ${esc(a.cliente || "")}</b>
+    ${j < aujourdhui() ? `<div class="s" style="text-align:center;margin:6px 0 2px"><a href="#" id="jr-auj">Revenir à aujourd'hui</a></div>` : ""}
+    <div style="text-align:center;padding:22px 10px 16px">
+      <div class="s" style="font-size:15px">${A.length ? "Total encaissé" : "Ventes de la journée"}</div>
+      <div style="font-family:Georgia,serif;font-size:44px;font-weight:700;line-height:1.1;margin-top:4px">${da(tv + ta)}</div>
+      ${bt ? `<div class="s" style="font-size:15px;margin-top:6px">Mois en cours : <b>${da(bt.mois)}</b></div>` : ""}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
+      ${tuile("Tickets", V.length)}${tuile("Espèces en caisse", attendu != null ? da(attendu) : "—")}${tuile("Sorties", ts ? "− " + da(ts) : "0", ts ? "rouge" : "")}
+    </div>
+    ${K && K.ouverte && j === aujourdhui() ? `<p class="s" style="text-align:center;margin:0 0 14px">Caisse ouverte par ${esc(K.par || "?")} à ${esc(h(K.debut))}${fond != null ? ` · fond ${da(fond)}` : ""}</p>` : ""}
+    <div class="carte">${T2("Tickets", V.length ? V.length + " vente" + (V.length > 1 ? "s" : "") : "")}
+      ${V.map((v, k) => `<div style="${k ? "border-top:1px solid var(--line,#e7dfd2);" : ""}padding:12px 0">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div style="font-size:17px"><b>${esc(h(v.heure))}</b> · ${esc(v.vendeur || "")}</div><div style="font-size:20px;font-weight:700">${da(v.total)}</div></div>
+        <div class="s" style="margin-top:2px">Ticket N° ${esc(v.no || "")} · ${esc(v.mode || "")}${v.cliente ? " · " + esc(v.cliente) : ""}</div>
+        ${(v.lignes || []).map((l) => `<div style="background:var(--fond,#f6f1e8);border-radius:12px;padding:10px 12px;margin-top:8px"><div style="font-size:16px;font-weight:600">${esc(l.des)}</div>
+          <div style="display:flex;justify-content:space-between;margin-top:2px"><span class="s" style="font-size:15px">${nq(l.qte)} ${esc(l.unite || "")} × ${da(l.pu)}</span><span style="font-size:15px">${da((Number(l.qte) || 0) * (Number(l.pu) || 0))}</span></div></div>`).join("")}
+        ${Number(v.remise) ? `<div class="s" style="text-align:right;margin-top:6px">Remise − ${da(v.remise)}</div>` : ""}</div>`).join("") || `<p class="s">Aucune vente ce jour-là.</p>`}</div>
+    ${sorties.length ? `<div class="carte">${T2("Sorties de caisse")}${sorties.map((x) => `<div class="ligne"><div class="ligne-g" style="font-size:16px"><b>${esc(x.motif || "")}</b><div class="s">${esc(h(x.heure))} · ${esc(x.par || "")}</div></div><div class="ligne-d"><b class="rouge" style="font-size:17px">− ${da(x.montant)}</b></div></div>`).join("")}</div>` : ""}
+    ${A.length ? `<div class="carte">${T2("Versements des commandes", da(ta))}${A.map((a) => `<div class="ligne"><div class="ligne-g" style="font-size:16px"><b>N° ${esc(a.no)} · ${esc(a.cliente || "")}</b>
         <div class="s">${esc(h(a.heure))} · ${esc(a.agent || "")} · ${esc(a.mode || "")}${a.designation ? " · " + esc(a.designation) : ""}</div>
         <div class="s">Commande ${da(a.total)} · ${Number(a.reste_apres) <= 0 ? '<b class="vert">soldée ✓</b>' : "reste " + da(a.reste_apres)}</div></div>
-        <div class="ligne-d"><b>${da(a.montant)}</b></div></div>`).join("")}</div>` : ""}
-    ${(() => { const ag = {}; V.forEach((v) => (v.lignes || []).forEach((l) => { const k = l.des || "?"; ag[k] = ag[k] || { q: 0, m: 0, u: l.unite || "" }; ag[k].q += Number(l.qte) || 0; ag[k].m += (Number(l.qte) || 0) * (Number(l.pu) || 0); }));
-      const L = Object.entries(ag).sort((a, b) => b[1].m - a[1].m);
-      return L.length ? `<div class="carte"><div class="tag">Articles vendus · ${L.length}</div>${L.map(([d, x]) => `<div class="ligne"><div class="ligne-g">${esc(d)}<div class="s">${esc(Math.round(x.q * 100) / 100)} ${esc(x.u)}</div></div><div class="ligne-d"><b>${da(x.m)}</b></div></div>`).join("")}<p class="s">Montants avant remise.</p></div>` : ""; })()}
-    <div class="carte"><div class="tag">Tickets · ${V.length}</div>${V.map((v) => `<div style="border-top:1px solid var(--ligne,#e5ded3);padding:10px 0">
-        <div style="display:flex;justify-content:space-between;gap:8px"><span><b>N° ${esc(v.no || "")}</b> · ${esc(h(v.heure))} · ${esc(v.vendeur || "")}</span><b>${da(v.total)}</b></div>
-        <div class="s">${esc(v.mode || "")}${v.cliente ? " · cliente : " + esc(v.cliente) : ""}</div>
-        ${(v.lignes || []).map((l) => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:3px"><span>${esc(l.des)}<span class="s"> · ${esc(l.qte)} ${esc(l.unite || "")} × ${da(l.pu)}</span></span><span>${da((Number(l.qte) || 0) * (Number(l.pu) || 0))}</span></div>`).join("")}
-        ${Number(v.remise) ? `<div class="s" style="text-align:right">remise − ${da(v.remise)}</div>` : ""}</div>`).join("") || `<p class="s">Aucun ticket.</p>`}</div>
+        <div class="ligne-d"><b style="font-size:17px">${da(a.montant)}</b></div></div>`).join("")}</div>` : ""}
+    ${C.map((c) => `<div class="carte">${T2("Clôture de " + esc(h(c.fin)), esc(c.par || ""))}
+      <div class="ligne"><div class="ligne-g" style="font-size:16px">Espèces comptées</div><div class="ligne-d"><b>${da(c.comptees)}</b></div></div>
+      <div class="ligne"><div class="ligne-g" style="font-size:16px">Enveloppe (sans le fond)</div><div class="ligne-d"><b>${da(Number(c.comptees) - Number(c.fond || 0))}</b></div></div>
+      <div class="ligne"><div class="ligne-g" style="font-size:16px">Écart</div><div class="ligne-d"><b class="${Number(c.ecart) ? "rouge" : "vert"}">${Number(c.ecart) ? da(c.ecart) : "juste ✓"}</b></div></div>
+      ${c.motif ? `<p class="s">« ${esc(c.motif)} »</p>` : ""}</div>`).join("")}
+    ${AG.length > 1 ? `<details class="carte"><summary style="font-size:17px;font-weight:700;cursor:pointer">Total par tissu · ${AG.length}</summary>${AG.map(([d, x]) => `<div class="ligne"><div class="ligne-g" style="font-size:15px">${esc(d)}<div class="s">${nq(x.q)} ${esc(x.u)}</div></div><div class="ligne-d"><b>${da(x.m)}</b></div></div>`).join("")}</details>` : ""}
 `);
   $("#jr-av").onclick = () => ACTIONS.journee(code, veille);
   $("#jr-ap").onclick = () => { if (j < aujourdhui()) ACTIONS.journee(code, lendemain); };
