@@ -2131,7 +2131,15 @@ async function vStock() {
 /* Modifier un article depuis le téléphone : la demande part au PC de la boutique (environ une minute). */
 async function fenetreArticle(a) {
   if (!a) return;
-  let H = []; try { H = await app("article_modifs", { b: a.boutique, id: a.id }) || []; } catch (_) {}
+  let H = [], G = null;
+  await Promise.all([app("article_modifs", { b: a.boutique, id: a.id }).then((r) => { H = r || []; }).catch(() => {}),
+    app("gamme_liste", { b: a.boutique, id: a.id }).then((r) => { G = r; }).catch(() => {})]);
+  const autres = ((G && G.articles) || []).filter((x) => !(x.b === a.boutique && x.id === a.id));
+  /* cochées d'office : les couleurs au même prix ; celles à un autre prix restent à cocher soi-même */
+  const ligneG = (x, k) => `<label data-gb="${esc(x.b)}" style="display:flex;gap:10px;align-items:center;margin:0;padding:9px 0;border-top:1px solid rgba(128,128,128,.25);text-transform:none;letter-spacing:0">
+      <input type="checkbox" data-gk="${k}" ${Number(x.vente) === Number(a.vente) ? "checked" : ""} style="width:auto;flex:none">
+      <span style="flex:1;min-width:0">${esc([x.num ? "N°" + x.num : "", x.coul].filter(Boolean).join(" · ") || x.des)}<span class="s" style="display:block">${esc(nb(x.b))} · ${esc(x.des)}</span></span><b style="white-space:nowrap">${da(x.vente)}</b></label>`;
+  const soldesOuverts = new Date() < new Date("2027-01-05T00:00:00+01:00");
   const att = H.filter((h) => !h.applique);
   const quand = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   fenetre("Modifier l'article", `<p class="s">${esc(nb(a.boutique))} · code ${esc(a.code || "—")} · stock actuel <b>${qte(a.stock)} ${esc(a.unite || "m")}</b></p>
@@ -2141,6 +2149,9 @@ async function fenetreArticle(a) {
     <label>Famille</label><input id="ma-fam" value="${esc(a.fam || "")}">
     <div class="duo"><div><label>Prix de vente (DA)</label><input id="ma-vente" inputmode="decimal" value="${esc(a.vente ?? "")}"></div><div><label>Prix minimum (DA)</label><input id="ma-mini" inputmode="decimal" value="${esc(a.mini ?? "")}"></div></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="ma-deux" checked style="width:auto"> Même prix dans l'autre boutique</label>
+    ${autres.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="ma-gamme" style="width:auto"> Même prix pour toute la gamme de couleurs</label>
+    <div id="ma-gl" hidden><p class="s" id="ma-gn" style="margin:6px 0"></p><div style="max-height:260px;overflow:auto">${autres.map(ligneG).join("")}</div></div>` : ""}
+    ${soldesOuverts ? `<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="ma-solde" ${a.normal ? "checked" : ""} style="width:auto"> Prix soldé : retour au prix normal le 5 janvier</label>` : ""}
     <label>Stock réel (${esc(a.unite || "m")}) <span class="s">· seulement si vous avez recompté</span></label><input id="ma-stock" inputmode="decimal" placeholder="${qte(a.stock)}">
     <label>Motif <span class="s">· facultatif</span></label><input id="ma-motif" placeholder="Ex. recompté en boutique">
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ma-actif" ${a.actif === false ? "" : "checked"} style="width:auto"> Article actif (visible à la caisse)</label>
@@ -2156,13 +2167,24 @@ async function fenetreArticle(a) {
     if ($("#ma-actif").checked !== (a.actif !== false)) ch.actif = $("#ma-actif").checked;
     if (v("#ma-stock")) { const st = num(v("#ma-stock")); if (!(st >= 0)) throw new Error("Stock invalide."); if (st !== Number(a.stock)) { ch.stock = String(st); ch.motif = v("#ma-motif") || "Mesure réelle (direction)"; } }
     if (!Object.keys(ch).length) throw new Error("Rien n'a changé.");
-    await app("article_modifier", { b: a.boutique, id: a.id, champs: ch });
-    if (ch.vente || ch.mini != null) {
-      const deux = $("#ma-deux").checked, r = await app("prix_manuel", { b: a.boutique, id: a.id, deux });
-      if (deux && r && r.jumeau) { const c2 = {}; if (ch.vente) c2.vente = ch.vente; if (ch.mini != null) c2.mini = ch.mini;
-        await app("article_modifier", { b: r.jumeau, id: r.id, champs: c2 }); await app("prix_manuel", { b: r.jumeau, id: r.id, deux: false }); }
+    const prix = {}; if (ch.vente) prix.vente = ch.vente; if (ch.mini != null) prix.mini = ch.mini || "0";
+    if (Object.keys(prix).length) {
+      if (!G) throw new Error("La gamme n'a pas pu être chargée. Fermez et rouvrez l'article.");
+      const deux = $("#ma-deux").checked, gamme = $("#ma-gamme") && $("#ma-gamme").checked;
+      const cibles = [{ b: a.boutique, id: a.id }];
+      if (gamme) document.querySelectorAll("[data-gk]").forEach((c) => { const x = autres[Number(c.dataset.gk)]; if (c.checked && (deux || x.b === a.boutique)) cibles.push({ b: x.b, id: x.id }); });
+      else if (deux && G.jumeau) cibles.push({ b: a.boutique === "rouiba" ? "lyre" : "rouiba", id: G.jumeau });
+      await app("prix_gamme", { ...prix, cibles, solde: !!($("#ma-solde") && $("#ma-solde").checked) });
+      delete ch.vente; delete ch.mini;
     }
+    if (Object.keys(ch).length) await app("article_modifier", { b: a.boutique, id: a.id, champs: ch });
   }, "Envoyer");
+  const majG = () => { if (!$("#ma-gamme")) return;
+    const deux = $("#ma-deux").checked; let n = 1, autre = 0; $("#ma-gl").hidden = !$("#ma-gamme").checked;
+    document.querySelectorAll("[data-gk]").forEach((c) => { const x = autres[Number(c.dataset.gk)], vu = deux || x.b === a.boutique;
+      c.closest("label").style.display = vu ? "flex" : "none"; if (vu && c.checked) n++; if (vu && Number(x.vente) !== Number(a.vente)) autre++; });
+    $("#ma-gn").textContent = `${n} article${n > 1 ? "s" : ""} au total, celui-ci compris.` + (autre ? ` ${autre} à un autre prix : à cocher si vous voulez aussi les changer.` : ""); };
+  if ($("#ma-gamme")) { $("#ma-gamme").onchange = majG; $("#ma-deux").onchange = majG; document.querySelectorAll("[data-gk]").forEach((c) => c.onchange = majG); majG(); }
 }
 function fenetrePromo(art) {
   fenetre(art ? "Promotion · " + art.lib : "Nouvelle promotion", `
