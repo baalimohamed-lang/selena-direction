@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-22-0125";
+  const ici = "12-22-1115";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -676,7 +676,8 @@ function fenetre(titre, html, onOk, bouton = "Enregistrer") {
 }
 /* Photo du recu : reduite sur le telephone avant l'envoi. */
 async function lirePhoto(input) {
-  const f = input.files && input.files[0]; if (!f) return null;
+  const cam = input && input.id ? document.getElementById(input.id + "-cam") : null;
+  const f = (input.files && input.files[0]) || (cam && cam.files && cam.files[0]); if (!f) return null;
   const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(f); });
   const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
   const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
@@ -684,7 +685,15 @@ async function lirePhoto(input) {
   const url = c.toDataURL("image/jpeg", 0.7);
   return { mime: "image/jpeg", data: url.split(",")[1] };
 }
-const champPhoto = (oblig) => `<label>Photo du reçu${oblig ? " (obligatoire)" : " (facultatif)"}</label><input type="file" id="m-photo" accept="image/*" capture="environment">`;
+/* Deux boutons pour toute photo : Galerie (bon recu sur WhatsApp, capture) ou appareil photo. */
+const CACHE_F = "position:absolute;opacity:0;width:1px;height:1px;left:0;top:0";
+const BTN_F = "flex:1;position:relative;text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer";
+const deuxPhotos = (id) => `<div style="display:flex;gap:8px;margin-top:6px"><label class="petit" style="${BTN_F}">Galerie<input type="file" id="${id}" accept="image/*" style="${CACHE_F}"></label><label class="petit" style="${BTN_F}">Prendre une photo<input type="file" id="${id}-cam" accept="image/*" capture="environment" style="${CACHE_F}"></label></div><p class="s" id="${id}-nom" style="margin:4px 0 0"></p>`;
+document.addEventListener("change", (e) => { const t = e.target; if (!t || t.type !== "file" || !t.id) return;
+  const base = t.id.replace(/-cam$/, ""), n = document.getElementById(base + "-nom"); if (!n) return;
+  const autre = document.getElementById(t.id === base ? base + "-cam" : base);
+  if (t.files && t.files[0]) { if (autre) autre.value = ""; n.textContent = "Photo choisie ✓"; } else if (!(autre && autre.files && autre.files[0])) n.textContent = ""; });
+const champPhoto = (oblig) => `<label>Photo du reçu${oblig ? " (obligatoire)" : " (facultatif)"}</label>${deuxPhotos("m-photo")}`;
 async function voirPhoto(id) {
   const p = await app("photo", { id });
   if (!p) return dire("Photo introuvable.");
@@ -3510,7 +3519,7 @@ async function chargerDemandesPaiement(role) {
           await envoi({ quoi: "valider", ok: true, montant: nombre($("#m-mt").value), ou: $("#m-ou").value, note: $("#m-not").value }); }, "Valider");
       if (k === "bon") return imprimerBon(d);
       if (k === "retour") return fenetre("Bon signé revenu · " + d.fournisseur, `<p>Le bon de <b>${da(d.a_payer)}</b> est revenu signé par le fournisseur ?</p>
-          <label>Photo du bon signé (conseillé)</label><input type="file" id="m-photo" accept="image/*" capture="environment">
+          <label>Photo du bon signé (conseillé)</label>${deuxPhotos("m-photo")}
           <p class="s">Gardez le papier avec les autres bons.</p>`, async () => { const photo = await lirePhoto($("#m-photo")); await envoi({ quoi: "paye", photo }); }, "Confirmer");
       if (k === "recup") { if (!confirm(`${d.fournisseur} a bien récupéré ${da(d.a_payer)} à la boutique de ${nb(d.ou)} ?`)) return; await envoi({ quoi: "paye" }); }
       if (k === "non") return fenetre("Refuser", `<label>Pourquoi ? (Mohammed le verra)</label><input id="m-not">`, async () => { await envoi({ quoi: "valider", ok: false, note: $("#m-not").value }); }, "Refuser");
@@ -3577,7 +3586,7 @@ function recuSigne(d, enregistrer) {
       <div class="s" style="display:flex;justify-content:space-between;align-items:end"><span>Signature :</span><button type="button" class="petit" id="r-eff" style="min-height:30px">Effacer</button></div>
       <canvas id="r-sig" class="sig"></canvas></div>
     <p class="s">Faites signer la personne avec le doigt dans le cadre. Vous pouvez aussi ajouter une photo (billets comptés, tampon…).</p>
-    <label>Photo en plus (facultatif)</label><input type="file" id="r-photo" accept="image/*" capture="environment">
+    <label>Photo en plus (facultatif)</label>${deuxPhotos("r-photo")}
     <div id="r-err"></div>
     <div class="duo"><button type="button" class="p" id="r-ok">Enregistrer le reçu signé</button></div></div></div>`;
   $("#r-x").onclick = () => { $("#modal").innerHTML = ""; };
@@ -3624,7 +3633,7 @@ ACTIONS.dpnouv = async () => {
     <label>Quel fournisseur ?</label><select id="m-four" required><option value="">— choisir —</option>${FOURN.map((f) => `<option value="${esc(f.id)}">${esc(f.nom)}</option>`).join("")}</select>
     <label>Montant à payer (DA)</label><input id="m-mt" inputmode="decimal" required>
     <label>Pour quoi ?</label><input id="m-not" placeholder="Ex. tissus pris le 8 décembre, solde novembre">
-    <label>Photo (facultatif : bon, facture, marchandise…)</label><input type="file" id="m-photo" accept="image/*" capture="environment">
+    <label>Photo (facultatif : bon, facture, marchandise…)</label>${deuxPhotos("m-photo")}
     <p class="s">Jack valide, puis l'argent vous est remis du coffre. Au moment de payer, l'appli prépare un reçu que la personne signe sur le téléphone.</p>`, async () => {
     const photo = await lirePhoto($("#m-photo"));
     const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide."); if (!$("#m-four").value) throw new Error("Choisissez le fournisseur.");
