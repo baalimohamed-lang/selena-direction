@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-22-1520";
+  const ici = "12-22-1535";
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
   try {
@@ -315,6 +315,11 @@ html:has(#verrou:not(.cache)),html:has(#verrou:not(.cache)) body{background:#0F1
 .ecran input,.ecran select,html.sombre .ecran input{background:rgba(255,255,255,.09);color:#F3EEE4;border:1px solid rgba(255,255,255,.18)}
 .ecran select option{color:#1C1B19}
 .ecran button.p,html.sombre .ecran button.p{background:#D9BC82;color:#1C1B19;border:0;font-weight:600}
+.tk-l{background:#E4E1DA;color:#1C1B19;border-radius:10px;padding:7px 12px;margin-top:6px}
+.tk-n{font-size:15px;font-weight:600;color:#1C1B19}.tk-d{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:#45413B}.tk-d b{color:#1C1B19}
+.barre.duo{display:flex;height:10px;overflow:hidden}.barre.duo i{border-radius:0}.barre i.br-r{background:var(--sauge)}.barre i.br-a{background:var(--bleu)}
+div[style*="overflow-x:auto"]>button{flex:none;white-space:nowrap}
+.pt-b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px}.pt-r{background:var(--sauge)}.pt-a{background:var(--bleu)}
 </style></head><body>
 
 <div class="ecran" id="verrou"><svg class="ecran-deco" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ed-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient><linearGradient id="ed-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9BC82" stop-opacity=".30"/><stop offset="1" stop-color="#D9BC82" stop-opacity="0"/></linearGradient></defs>
@@ -1194,8 +1199,8 @@ async function vVentes() {
     <div class="carte" data-vs="mois"><div class="tag">Mois par mois</div>${L.map((r) => {
       const p = L.find((x) => x.mois < r.mois); const e = p ? Math.round((tot(r) - tot(p)) / tot(p) * 100) : null;
       return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nomMois(r.mois))}</b><b>${da(tot(r))}</b></div>
-        <div class="barre"><i style="width:${(tot(r) / max * 100).toFixed(1)}%"></i></div>
-        <div class="s" style="display:flex;justify-content:space-between;gap:8px"><span>Rouiba ${da(r.rouiba)} · Alger ${da(r.lyre)}</span>${e != null && r.mois !== aujourdhui().slice(0, 7) ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</div></div>`; }).join("")}
+        <div class="barre duo"><i class="br-r" style="width:${(tot(r) / max * 100 * (Number(r.rouiba) || 0) / Math.max(1, (Number(r.rouiba) || 0) + (Number(r.lyre) || 0))).toFixed(1)}%"></i><i class="br-a" style="width:${(tot(r) / max * 100 * (Number(r.lyre) || 0) / Math.max(1, (Number(r.rouiba) || 0) + (Number(r.lyre) || 0))).toFixed(1)}%"></i></div>
+        <div class="s" style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span><span class="pt-b pt-r"></span>Rouiba ${da(r.rouiba)} &nbsp; <span class="pt-b pt-a"></span>Alger ${da(r.lyre)}</span>${e != null && r.mois !== aujourdhui().slice(0, 7) ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</div></div>`; }).join("")}
     <p class="s">Ventes + acomptes encaissés.</p></div><div id="vt-plus"></div>`;
   document.querySelectorAll("#v-ventes [data-jr]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const [c, d] = b.dataset.jr.split("|"); ACTIONS.journee(c, d || null); });
   const ouvrirV = (k) => { if (k === "equipe") { vVentes.sec = null; return montrer("equipe"); } vVentes.sec = k; $("#vt-grille").style.display = k ? "none" : ""; $("#vt-retour").classList.toggle("cache", !k);
@@ -2143,8 +2148,8 @@ ACTIONS.journee = async (b, jour) => {
       ${V.map((v, k) => `<div style="${k ? "border-top:1px solid var(--line,#e7dfd2);" : ""}padding:12px 0">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div style="font-size:17px"><b>${esc(h(v.heure))}</b> · ${esc(v.vendeur || "")}</div><div style="font-size:20px;font-weight:700">${da(v.total)}</div></div>
         <div class="s" style="margin-top:2px">Ticket N° ${esc(v.no || "")} · ${esc(v.mode || "")}${v.cliente ? " · " + esc(v.cliente) : ""}</div>
-        ${(v.lignes || []).map((l) => `<div style="background:var(--fond,#f6f1e8);border-radius:12px;padding:10px 12px;margin-top:8px"><div style="font-size:16px;font-weight:600">${esc(l.des)}</div>
-          <div style="display:flex;justify-content:space-between;margin-top:2px"><span class="s" style="font-size:15px">${nq(l.qte)} ${esc(l.unite || "")} × ${da(l.pu)}</span><span style="font-size:15px">${da((Number(l.qte) || 0) * (Number(l.pu) || 0))}</span></div></div>`).join("")}
+        ${(v.lignes || []).map((l) => `<div class="tk-l"><div class="tk-n">${esc(l.des)}</div>
+          <div class="tk-d"><span>${nq(l.qte)} ${esc(l.unite || "")} × ${da(l.pu)}</span><b>${da((Number(l.qte) || 0) * (Number(l.pu) || 0))}</b></div></div>`).join("")}
         ${Number(v.remise) ? `<div class="s" style="text-align:right;margin-top:6px">Remise − ${da(v.remise)}</div>` : ""}</div>`).join("") || `<p class="s">Aucune vente ce jour-là.</p>`}</div>
     ${sorties.length ? `<div class="carte">${T2("Sorties de caisse")}${sorties.map((x) => `<div class="ligne"><div class="ligne-g" style="font-size:16px"><b>${esc(x.motif || "")}</b><div class="s">${esc(h(x.heure))} · ${esc(x.par || "")}</div></div><div class="ligne-d"><b class="rouge" style="font-size:17px">− ${da(x.montant)}</b></div></div>`).join("")}</div>` : ""}
     ${A.length ? `<div class="carte">${T2("Versements des commandes", da(ta))}${A.map((a) => `<div class="ligne"><div class="ligne-g" style="font-size:16px"><b>N° ${esc(a.no)} · ${esc(a.cliente || "")}</b>
@@ -2483,7 +2488,7 @@ function dessinerSoldesDir() {
   const q = SOLQ.trim().toLowerCase();
   const v = parV.filter((x) => filtre(x, SOLS) && (!q || `${x.des} ${x.num || ""} ${x.coul || ""}`.toLowerCase().includes(q)));
   const enSolde = parB.filter((x) => x.caisse != null).length;
-  const chip = (attr, k, t, on) => `<button type="button" ${attr}="${esc(k)}" class="${on ? "p" : ""}" style="min-height:38px;padding:0 12px;white-space:nowrap">${t}</button>`;
+  const chip = (attr, k, t, on) => `<button type="button" ${attr}="${esc(k)}" class="${on ? "p" : ""}" style="min-height:38px;padding:0 12px;white-space:nowrap;flex:none">${t}</button>`;
   const row = (h) => `<div style="display:flex;gap:6px;overflow-x:auto;margin:0 0 8px">${h}</div>`;
   $("#v-soldes").innerHTML = `
     <div class="carte"><div class="tag">En caisse maintenant</div>
