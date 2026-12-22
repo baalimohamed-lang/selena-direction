@@ -3,14 +3,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Selena Direction</title>
-<meta name="theme-color" content="#1C1B19">
+<meta name="theme-color" content="#121820">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest" id="manif">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-22-1435";
+  const ici = "12-22-1520";
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
   try {
@@ -38,7 +38,7 @@
 })();
 </script>
 <script>try{document.documentElement.classList.toggle("sombre",localStorage.getItem("selena.theme")!=="clair")}catch(_){document.documentElement.classList.add("sombre")}</script>
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&display=swap">
 <style>
 :root{color-scheme:light;--bg:#F7F5F0;--card:#FFFDFA;--ink:#1C1B19;--soft:#8A7F72;--line:#E4DCCF;--plum:#1C1B19;--cu:#B8975A;--ok:#3F7D58;--red:#B4443A;--sauge:#5E8068;--sauge-f:#E3ECE4;--bleu:#5B7691;--bleu-f:#E1E8EF;--argile:#A4675B;--argile-f:#F2E1DC;--lilas:#7A6A93;--lilas-f:#E8E3EE;--or-f:#F3EAD6}
@@ -304,9 +304,23 @@ html.sombre .barre{background:rgba(255,255,255,.12)}html.sombre button.art-l{bac
 html.sombre .faits i,html.sombre .prix-fixe{background:rgba(255,255,255,.07)}
 html.sombre .sig{background:#F7F5F0}
 html.sombre img.photo{background:#fff}
+/* Ecran du code : meme verre sombre que l'interieur ; le graphique du fond est un decor, sans aucun chiffre reel */
+.ecran,html.sombre .ecran{background:radial-gradient(75% 45% at 90% 78%,rgba(217,188,130,.36),transparent 70%),radial-gradient(60% 40% at 0% 0%,rgba(110,140,180,.24),transparent 70%),linear-gradient(#1C2531,#0F151C);color:#F3EEE4;overflow:hidden}
+html:has(#verrou:not(.cache)),html:has(#verrou:not(.cache)) body{background:#0F151C!important}
+.ecran-deco{position:absolute;left:0;right:0;bottom:0;width:100%;height:34vh;opacity:.55;pointer-events:none}
+.ecran .boite{position:relative;z-index:1;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.17);border-radius:28px;padding:26px 20px 18px;backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.ecran .logo-s{position:static;margin:0 auto 12px;width:64px;height:64px;border-radius:18px;background:#0C1016;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.ecran .logo-s svg{width:40px;height:40px}
+.ecran h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:40px;letter-spacing:.5px;color:#F3EEE4}
+.ecran p{color:#B9C0CA}.ecran a{color:#D9BC82}
+.ecran input,.ecran select,html.sombre .ecran input{background:rgba(255,255,255,.09);color:#F3EEE4;border:1px solid rgba(255,255,255,.18)}
+.ecran select option{color:#1C1B19}
+.ecran button.p,html.sombre .ecran button.p{background:#D9BC82;color:#1C1B19;border:0;font-weight:600}
 </style></head><body>
 
-<div class="ecran" id="verrou"><form class="boite" id="f-code" autocomplete="off">
+<div class="ecran" id="verrou"><svg class="ecran-deco" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ed-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient><linearGradient id="ed-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9BC82" stop-opacity=".30"/><stop offset="1" stop-color="#D9BC82" stop-opacity="0"/></linearGradient></defs>
+<path d="M0 170 C40 150 70 160 105 135 S170 120 205 96 S270 110 300 70 S360 60 390 30 V220 H0Z" fill="url(#ed-c)"/><path d="M0 170 C40 150 70 160 105 135 S170 120 205 96 S270 110 300 70 S360 60 390 30" fill="none" stroke="#D9BC82" stroke-opacity=".55" stroke-width="1.5"/>
+<g fill="url(#ed-b)"><rect x="24" y="150" width="26" height="70" rx="6"/><rect x="74" y="120" width="26" height="100" rx="6"/><rect x="124" y="136" width="26" height="84" rx="6"/><rect x="174" y="92" width="26" height="128" rx="6"/><rect x="224" y="110" width="26" height="110" rx="6"/><rect x="274" y="70" width="26" height="150" rx="6"/><rect x="324" y="88" width="26" height="132" rx="6"/></g></svg><form class="boite" id="f-code" autocomplete="off">
+  <span class="logo-s" aria-hidden="true"><svg viewBox="158 262 376 432"><path d="M143 680 C204 644 285 633 366 642 C399 646 437 648 461 645 C472 644 475 640 466 626 C440 586 375 540 331 492 C295 453 273 408 276 366 C279 317 314 273 366 275 C421 276 472 328 492 402 C498 426 489 443 479 431 C470 422 464 389 447 362 C428 327 400 299 365 299 C327 299 302 328 300 365 C296 434 367 494 411 534 C455 574 493 607 490 640 C488 660 474 669 444 669 C400 669 334 657 268 659 C219 660 177 669 145 681Z" fill="#D9BC82"/></svg></span>
   <h1>Selena</h1>
   <p id="v-texte">Chargement…</p>
   <select id="v-qui"></select>
