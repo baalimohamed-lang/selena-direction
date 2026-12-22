@@ -251,6 +251,41 @@ async function accueil(garderDefil) {
   $("#h-prog").textContent = `${lues} fiche${lues > 1 ? "s" : ""} lue${lues > 1 ? "s" : ""} sur ${F.length}`;
   $("#h-barre").style.width = (F.length ? lues / F.length * 100 : 0) + "%";
   liste(); if (!garderDefil) scrollTo(0, 0);
+  paieASigner();
+}
+/* ---------- salaire recu : la vendeuse voit le montant, signe, et tout disparait. Aucun historique ici. */
+async function paieASigner() {
+  let L = []; try { L = await f("paie_a_signer") || []; } catch (_) { return; }
+  const vieux = document.getElementById("paie-sig"); if (vieux) vieux.remove();
+  if (!L.length) return;
+  const x = L[0], el = document.createElement("div"); el.id = "paie-sig";
+  el.style.cssText = "position:fixed;inset:0;z-index:50;background:rgba(28,27,25,.55);display:flex;align-items:flex-end;justify-content:center";
+  el.innerHTML = `<div style="background:#fffdfa;width:min(560px,100%);border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))">
+    <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#8a7f72">Selena</div>
+    <h2 style="margin:4px 0 6px;font-family:Georgia,serif">${x.type === "avance" ? "Avance reçue" : "Salaire reçu"}</h2>
+    <p style="margin:0 0 4px">Je reconnais avoir reçu de Selena la somme de</p>
+    <div style="font:600 34px Georgia,serif;margin:0 0 8px">${Math.round(Number(x.montant)).toLocaleString("fr-FR")} DA</div>
+    <div style="display:flex;justify-content:space-between;align-items:end;font-size:13.5px;color:#8a7f72"><span>Signez avec le doigt dans le cadre :</span><button type="button" id="ps-eff" style="border:1px solid #e4dccf;background:#fff;border-radius:10px;padding:6px 12px;font:inherit">Effacer</button></div>
+    <canvas id="ps-pad" style="width:100%;height:180px;border:1.5px dashed #1c1b19;border-radius:12px;touch-action:none;background:#fff;margin-top:6px;display:block"></canvas>
+    <div id="ps-err" style="color:#b4443a;min-height:22px;margin-top:6px"></div>
+    <button type="button" id="ps-ok" style="width:100%;min-height:54px;border:0;border-radius:12px;background:#1c1b19;color:#f7f5f0;font:600 17px system-ui,sans-serif">Je signe</button></div>`;
+  document.body.appendChild(el);
+  const c = el.querySelector("#ps-pad"), b = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; c.width = b.width * dpr; c.height = b.height * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr); g.lineWidth = 2.4; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#1c1b19"; let trace = false, signe = false;
+  const pt = (e) => { const q = c.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; };
+  c.onpointerdown = (e) => { trace = true; signe = true; c.setPointerCapture(e.pointerId); g.beginPath(); g.moveTo(...pt(e)); e.preventDefault(); };
+  c.onpointermove = (e) => { if (!trace) return; g.lineTo(...pt(e)); g.stroke(); e.preventDefault(); };
+  c.onpointerup = c.onpointercancel = () => { trace = false; };
+  el.querySelector("#ps-eff").onclick = () => { g.clearRect(0, 0, c.width, c.height); signe = false; };
+  el.querySelector("#ps-ok").onclick = async () => { const err = el.querySelector("#ps-err"), ok = el.querySelector("#ps-ok");
+    if (!signe) { err.textContent = "Signez d'abord dans le cadre."; return; }
+    ok.disabled = true;
+    try { const W = 900, H = 460, im = document.createElement("canvas"); im.width = W; im.height = H; const k = im.getContext("2d");
+      k.fillStyle = "#fff"; k.fillRect(0, 0, W, H); k.fillStyle = "#1c1b19"; k.font = "bold 28px Georgia, serif"; k.fillText("SELENA · REÇU DE " + (x.type === "avance" ? "L'AVANCE" : "SALAIRE"), 30, 48);
+      k.font = "22px system-ui, sans-serif"; k.fillText(`${(SOM && SOM.nom) || ""} reconnaît avoir reçu ${Math.round(Number(x.montant)).toLocaleString("fr-FR")} DA`, 30, 96); k.fillText("le " + new Date().toLocaleString("fr-FR"), 30, 128);
+      k.drawImage(c, 30, 150, 840, 290);
+      await f("paie_signer", { id: x.id, signature: im.toDataURL("image/png") }); el.remove(); paieASigner(); }
+    catch (e) { err.textContent = (e && e.message) || "La signature n'est pas partie. Réessayez."; ok.disabled = false; } };
 }
 function liste() {
   const F = SOM.fiches || [], q = ($("#q") && $("#q").value || "").trim().toLowerCase();

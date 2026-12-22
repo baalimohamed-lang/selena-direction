@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-22-1300";
+  const ici = "12-22-1345";
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
   try {
@@ -244,6 +244,17 @@ nav button .ico{width:23px;height:23px;margin:0;stroke-width:1.4}nav button.on{c
 .err,.notif.rouge{background:var(--argile-f)}
 .barre i{background:var(--cu)}
 .choix3 span{background:var(--or-f);border-radius:50%}
+/* Salaires : calendrier de presence */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}
+.cal i{font-style:normal;text-align:center;font-size:11px;color:var(--soft);letter-spacing:1px}
+.cal button{min-height:42px;padding:0;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:14px;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.cal button small{font-size:9px;opacity:.8}
+.cal button.tr{background:var(--sauge-f);border-color:#C9DACC;color:var(--ok);font-weight:600}
+.cal button.ab{background:var(--argile-f);border-color:#E3C6BE;color:var(--red);font-weight:600}
+.cal button.auj{box-shadow:0 0 0 2px var(--cu)}.cal button:disabled{opacity:.35}
+.cal-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--soft)}.cal-leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px;border:1px solid var(--line)}
+.cal-leg .l-tr::before{background:var(--sauge-f);border-color:#C9DACC}.cal-leg .l-ab::before{background:var(--argile-f);border-color:#E3C6BE}
+.sal-gros{font-family:"Cormorant Garamond",Georgia,serif;font-size:36px;font-weight:600;line-height:1.1}
 </style></head><body>
 
 <div class="ecran" id="verrou"><form class="boite" id="f-code" autocomplete="off">
@@ -286,6 +297,7 @@ nav button .ico{width:23px;height:23px;margin:0;stroke-width:1.4}nav button.on{c
   <section class="vue" id="v-formation"></section>
   <section class="vue" id="v-clientes"></section>
   <section class="vue" id="v-site"></section>
+  <section class="vue" id="v-salaires"></section>
 </main>
 <nav id="nav"></nav>
 <div id="modal"></div>
@@ -644,7 +656,7 @@ async function rafraichir() {
   occupe = true;
   $("#t-date").textContent = "Selena · " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   majCloche();
-  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, soldes: vSoldes, equipe: vEquipe, fiche: vFiche, plus: vPlus, formation: vFormation, clientes: vClientes, site: vSite, pro: vPro, reassort: vReassort }[vueActive])();
+  try { await ({ accueil: vAccueil, tresor: vTresor, ventes: vVentes, bilan: vBilan, atelier: vAtelier, atelier_moi: vAtelierMoi, coffre: vCoffre, avance: vAvance, reglages: vReglages, stock: vStock, fourn: vFourn, soldes: vSoldes, equipe: vEquipe, fiche: vFiche, plus: vPlus, formation: vFormation, clientes: vClientes, site: vSite, salaires: vSalaires, pro: vPro, reassort: vReassort }[vueActive])();
     if (MOI && MOI.personne === "direction" && ["stock", "equipe", "reassort", "site", "formation", "reglages", "soldes"].includes(vueActive)) enCarres(vueActive); }
   catch (e) { dire(e); }
   occupe = false;
@@ -2716,10 +2728,101 @@ async function vReassort() {
   document.querySelectorAll("#v-reassort [data-ravue]").forEach((b) => b.onclick = () => { RA.vue = b.dataset.ravue; rafraichir(); });
 }
 
+
+/* ---------------------------------------------------------------- Salaires
+   Pour chaque personne : un salaire de base, divise par 26 ou par 30, multiplie par les jours travailles
+   (pointage, corrige a la main si besoin), moins ce qui a deja ete verse. La personne signe la reception. */
+const SAL = { nom: null, mois: null };
+const salTaux = (p) => Number(p.base) / Number(p.diviseur || 26);
+const salJour = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+async function vSalaires() {
+  const L = await app("paie_liste", {}) || [];
+  if (SAL.nom && !L.some((p) => p.nom === SAL.nom)) SAL.nom = null;
+  if (!SAL.nom) {
+    $("#t-titre").textContent = "Salaires"; $("#t-sous").textContent = "Présence, calcul et paiements";
+    $("#v-salaires").innerHTML = `<div class="sb-cap">Touchez une personne</div><div class="sb-liste">${L.map((p) => {
+      const r = Number(p.reste);
+      return `<div class="lg" data-sal="${esc(p.nom)}">${ic("users")}<div class="lg-t"><b>${esc(p.nom)}${Number(p.a_signer) ? ' <span class="pill att">signature en attente</span>' : ""}</b>
+        <div class="s">${p.regle ? `${esc(p.jours)} jour(s) travaillé(s) · base ${da(p.base)} sur ${esc(p.diviseur)}` : "Salaire de base à régler"}${Number(p.absences_mois) ? ` · <b class="rouge">${esc(p.absences_mois)} absence(s) ce mois</b>` : ""}</div>
+        ${p.regle ? `<div class="s">${r > 0 ? `Reste à payer <b>${da(r)}</b>` : r < 0 ? `Payé d'avance <b>${da(-r)}</b>` : "À jour"}</div>` : ""}</div></div>`; }).join("") || `<p class="s">Aucune personne dans l'équipe.</p>`}</div>
+      <p class="s" style="margin-top:14px">Calcul : salaire de base ÷ 26 ou 30 × jours travaillés, moins ce qui a déjà été versé.</p>`;
+    document.querySelectorAll("#v-salaires [data-sal]").forEach((b) => b.onclick = () => { SAL.nom = b.dataset.sal; SAL.mois = null; window.scrollTo(0, 0); rafraichir(); });
+    return;
+  }
+  const p = L.find((x) => x.nom === SAL.nom), C = await app("paie_calendrier", { nom: SAL.nom, mois: SAL.mois || "" });
+  SAL.mois = C.mois;
+  $("#t-titre").textContent = p.nom; $("#t-sous").textContent = "Salaire et présence";
+  const r = Number(p.reste), J = C.jours || [], auj = C.aujourdhui, decal = (new Date(J[0].jour + "T12:00:00").getDay() + 6) % 7;
+  const absent = (j) => !j.travaille && (j.manuel === "absent" || j.absence_notee || (j.prevu && j.jour < auj));
+  const nbT = J.filter((j) => j.travaille).length, nbA = J.filter(absent).length;
+  const moisAv = (k) => { const d = new Date(C.mois + "-15T12:00:00"); d.setMonth(d.getMonth() + k); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+  $("#v-salaires").innerHTML = `<button type="button" id="sal-retour" style="margin-bottom:10px">← Toutes les personnes</button>
+    <div class="carte">${p.regle ? `<div class="s">${r >= 0 ? "Reste à payer" : "Payé d'avance"}</div><div class="sal-gros">${da(Math.abs(r))}</div>
+        <div class="ligne"><div class="ligne-g">Jours travaillés depuis le ${esc(new Date(p.depuis + "T12:00:00").toLocaleDateString("fr-FR"))}</div><div class="ligne-d"><b>${esc(p.jours)}</b></div></div>
+        <div class="ligne"><div class="ligne-g">Salaire de base ÷ ${esc(p.diviseur)}<div class="s">${da(p.base)} par mois, soit ${da(Math.round(salTaux(p)))} par jour</div></div><div class="ligne-d"><b>${da(p.gagne)}</b><span class="s">gagné</span></div></div>
+        <div class="ligne"><div class="ligne-g">Déjà versé</div><div class="ligne-d"><b>${da(p.verse)}</b></div></div>
+        <div class="duo"><button type="button" class="p" data-salp="salaire">Payer le salaire</button><button type="button" data-salp="avance">Donner une avance</button></div>`
+      : `<p>Indiquez le salaire de base de ${esc(p.nom)} pour que l'appli calcule ce que vous lui devez.</p>`}
+      <div class="duo"><button type="button" id="sal-regler">${p.regle ? "Modifier le salaire de base" : "Régler le salaire de base"}</button></div></div>
+    <div class="carte"><div style="display:flex;justify-content:space-between;align-items:center"><button type="button" class="rond" id="sal-av" aria-label="Mois précédent">‹</button><div class="tag" style="margin:0;text-transform:capitalize">${esc(nomMois(C.mois))}</div><button type="button" class="rond" id="sal-ap" aria-label="Mois suivant">›</button></div>
+      <div class="cal">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<i>${x}</i>`).join("")}${"<span></span>".repeat(decal)}${J.map((j) => `<button type="button" data-salj="${esc(j.jour)}" class="${j.travaille ? "tr" : absent(j) ? "ab" : ""}${j.jour === auj ? " auj" : ""}" ${j.jour > auj ? "disabled" : ""}>${Number(j.jour.slice(8))}${j.arrivee ? `<small>${esc(j.arrivee)}</small>` : j.manuel ? `<small>à la main</small>` : ""}</button>`).join("")}</div>
+      <div class="cal-leg"><span class="l-tr">travaillé · ${nbT}</span><span class="l-ab">absence · ${nbA}</span><span>repos ou rien</span></div>
+      <p class="s">Vert : elle a pointé ce jour-là. Touchez un jour pour le corriger si elle a oublié de pointer.</p></div>
+    <div class="carte"><div class="tag">Paiements</div>${(C.paiements || []).map((x) => `<div class="ligne" style="${x.annule ? "opacity:.5" : ""}"><div class="ligne-g"><b>${x.type === "avance" ? "Avance" : "Salaire"}</b> · ${esc(new Date(x.date + "T12:00:00").toLocaleDateString("fr-FR"))}
+          <div class="s">${x.annule ? "annulé" : x.signature ? `<button type="button" class="lien-btn" data-photo="${esc(x.signature)}">signé ✓ · voir la signature</button>` : x.a_signer ? "signature en attente dans son espace" : `<button type="button" class="lien-btn" data-salsig="${x.id}">pas signé · demander la signature</button>`}${x.note ? " · " + esc(x.note) : ""}</div></div>
+        <div class="ligne-d"><b>${da(x.montant)}</b>${x.annule ? "" : `<button type="button" class="lien-btn s" data-salx="${x.id}">annuler</button>`}</div></div>`).join("") || `<p class="s">Aucun paiement enregistré.</p>`}</div>`;
+  $("#sal-retour").onclick = () => { SAL.nom = null; window.scrollTo(0, 0); rafraichir(); };
+  $("#sal-av").onclick = () => { SAL.mois = moisAv(-1); rafraichir(); };
+  $("#sal-ap").onclick = () => { SAL.mois = moisAv(1); rafraichir(); };
+  $("#sal-regler").onclick = () => fenetre("Salaire de " + p.nom, `
+    <label>Salaire de base par mois (DA)</label><input id="m-base" inputmode="decimal" value="${p.regle ? Math.round(p.base) : ""}" required>
+    <label>Divisé par</label><select id="m-div"><option value="26" ${Number(p.diviseur) === 30 ? "" : "selected"}>26 jours</option><option value="30" ${Number(p.diviseur) === 30 ? "selected" : ""}>30 jours</option></select>
+    <label>Compter les jours et les paiements à partir du</label><input id="m-dep" type="date" value="${esc(p.depuis)}" required>
+    <p class="s">Tout ce qui est avant cette date est considéré comme déjà réglé.</p>`, async () => {
+    const b = nombre($("#m-base").value); if (!(b > 0)) throw new Error("Salaire de base invalide.");
+    await app("paie_personne_ecrire", { nom: p.nom, base: b, diviseur: Number($("#m-div").value), depuis: $("#m-dep").value }); });
+  document.querySelectorAll("#v-salaires [data-salj]").forEach((b) => b.onclick = () => { const j = J.find((x) => x.jour === b.dataset.salj);
+    fenetre(salJour(j.jour), `<p class="s">${j.arrivee ? "Pointage d'arrivée à " + esc(j.arrivee) + "." : "Aucun pointage ce jour-là."}${j.manuel ? " Corrigé à la main : " + (j.manuel === "absent" ? "absent" : "travaillé") + "." : ""}</p>
+      <label>Ce jour-là, ${esc(p.nom)}</label><select id="m-etat"><option value="travaille" ${j.travaille ? "selected" : ""}>a travaillé</option><option value="absent" ${j.manuel === "absent" ? "selected" : ""}>était absente</option><option value="auto">selon le pointage (retirer la correction)</option></select>`,
+      async () => { await app("paie_jour_ecrire", { nom: p.nom, jour: j.jour, etat: $("#m-etat").value }); }); });
+  document.querySelectorAll("#v-salaires [data-salx]").forEach((b) => b.onclick = () => fenetre("Annuler ce paiement", `<label>Pourquoi ?</label><input id="m-mot" required placeholder="Ex. erreur de montant"><p class="s">La dépense inscrite avec ce paiement est annulée aussi.</p>`,
+    async () => { await app("paie_annuler", { id: Number(b.dataset.salx), motif: $("#m-mot").value }); }, "Annuler le paiement"));
+  document.querySelectorAll("#v-salaires [data-salsig]").forEach((b) => b.onclick = async () => { try { await app("paie_signature_demander", { id: Number(b.dataset.salsig) }); await rafraichir(); } catch (e) { dire(e); } });
+  document.querySelectorAll("#v-salaires [data-salp]").forEach((b) => b.onclick = () => fenetrePaie(p, b.dataset.salp));
+}
+function fenetrePaie(p, type) {
+  const r = Number(p.reste); let pad = null;
+  fenetre((type === "avance" ? "Avance à " : "Salaire de ") + p.nom, `
+    <label>Montant (DA)</label><input id="m-mt" inputmode="decimal" value="${type === "salaire" && r > 0 ? Math.round(r) : ""}" required>
+    <label>Date</label><input id="m-date" type="date" value="${aujourdhui()}">
+    <label>D'où sort l'argent ?</label><select id="m-via"><option value="coffre">Du coffre (inscrit en dépense « salaires »)</option><option value="poche">De ma poche (inscrit en dépense « salaires »)</option><option value="aucune">Ne pas inscrire en dépense</option></select>
+    <label>Pour quelle boutique ?</label><select id="m-por"><option value="selena">Selena (général)</option><option value="rouiba">Rouiba</option><option value="lyre">Alger</option><option value="atelier">Atelier</option></select>
+    <label>Signature</label><select id="m-sig"><option value="espace">Elle signera dans son espace, sur son téléphone</option><option value="ici">Elle signe ici, maintenant</option><option value="non">Pas de signature</option></select>
+    <div id="m-sigz" class="cache"><div class="s" style="display:flex;justify-content:space-between;align-items:end;margin-top:8px"><span>${esc(p.nom)} signe dans le cadre :</span><button type="button" class="petit" id="m-eff" style="min-height:30px">Effacer</button></div><canvas id="m-pad" class="sig"></canvas></div>
+    <label>Note (facultatif)</label><input id="m-not" placeholder="Ex. solde de décembre">`, async () => {
+    const m = nombre($("#m-mt").value); if (!(m > 0)) throw new Error("Montant invalide.");
+    const mode = $("#m-sig").value; let signature = null;
+    if (mode === "ici") { if (!pad || !pad.signe) throw new Error(p.nom + " doit signer dans le cadre.");
+      const W = 900, H = 460, im = document.createElement("canvas"); im.width = W; im.height = H; const x = im.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#1C1B19"; x.font = "bold 28px Georgia, serif"; x.fillText("SELENA · REÇU DE " + (type === "avance" ? "L'AVANCE" : "SALAIRE"), 30, 48);
+      x.font = "22px system-ui, sans-serif"; x.fillText(`${p.nom} reconnaît avoir reçu ${Math.round(m).toLocaleString("fr-FR")} DA`, 30, 96); x.fillText("le " + new Date().toLocaleString("fr-FR"), 30, 128);
+      x.drawImage(pad.c, 30, 150, 840, 290); signature = { mime: "image/png", data: im.toDataURL("image/png").split(",")[1] }; }
+    await app("paie_payer", { nom: p.nom, montant: m, type, date: $("#m-date").value, sortie: $("#m-via").value, portee: $("#m-por").value, note: $("#m-not").value, a_signer: mode === "espace", signature });
+  }, "Enregistrer le paiement");
+  $("#m-sig").onchange = () => { const ici = $("#m-sig").value === "ici"; $("#m-sigz").classList.toggle("cache", !ici); if (!ici || pad) return;
+    const c = $("#m-pad"), b = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; c.width = b.width * dpr; c.height = b.height * dpr;
+    const g = c.getContext("2d"); g.scale(dpr, dpr); g.lineWidth = 2.4; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#1C1B19"; pad = { c, signe: false }; let trace = false;
+    const pt = (e) => { const q = c.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; };
+    c.onpointerdown = (e) => { trace = true; pad.signe = true; c.setPointerCapture(e.pointerId); g.beginPath(); g.moveTo(...pt(e)); e.preventDefault(); };
+    c.onpointermove = (e) => { if (!trace) return; g.lineTo(...pt(e)); g.stroke(); e.preventDefault(); };
+    c.onpointerup = c.onpointercancel = () => { trace = false; };
+    $("#m-eff").onclick = () => { g.clearRect(0, 0, c.width, c.height); pad.signe = false; }; };
+}
+
 /* ---------------------------------------------------------------- menu « Plus » */
 async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
-  const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["soldes", ic("tag"), "Promotions et soldes", "prix en caisse, listes des vendeuses, offres du site"], ["equipe", ic("users"), "Équipe", "pointage, vendeuses, primes, comptes"], ["formation", ic("book"), "Formation", "fiches et quiz des vendeuses"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
+  const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["soldes", ic("tag"), "Promotions et soldes", "prix en caisse, listes des vendeuses, offres du site"], ["equipe", ic("users"), "Équipe", "pointage, vendeuses, primes, comptes"], ["salaires", ic("cash"), "Salaires", "présence, calcul, paiements signés"], ["formation", ic("book"), "Formation", "fiches et quiz des vendeuses"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
     ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Navette Pro", "clients, abonnements, installations"]];
   $("#v-plus").innerHTML = `<div class="choix3 vt-tuiles">${it.map(([v, ic, t, s], k) => `<button type="button" class="${TEINTES[k % TEINTES.length]}" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
