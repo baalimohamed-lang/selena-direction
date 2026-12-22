@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-22-1345";
+  const ici = "12-22-1415";
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
   try {
@@ -37,6 +37,7 @@
   }
 })();
 </script>
+<script>try{document.documentElement.classList.toggle("sombre",localStorage.getItem("selena.theme")!=="clair")}catch(_){document.documentElement.classList.add("sombre")}</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&display=swap">
 <style>
@@ -169,7 +170,7 @@ html[dir=rtl] b,html[dir=rtl] .solde-n{unicode-bidi:isolate}html[dir=rtl] .vue{f
 .carte-bq .tag>span:first-child{font-size:21px;font-weight:700;letter-spacing:.01em;text-transform:none}
 .carte-bq .s{color:#6E5157}
 .bq-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
-.bq-tuile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:118px;margin:0;font:inherit;color:inherit;cursor:pointer;position:relative}
+.bq-tuile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:176px;margin:0;font:inherit;color:inherit;cursor:pointer;position:relative}
 .bq-nom{font-size:21px;font-weight:700;color:#7A2E3A}
 .bq-hier{margin-top:auto;font-size:13px;font-weight:600;color:#7A2E3A;background:rgba(255,255,255,.6);border-radius:999px;padding:3px 10px}
 .vt-tuiles button{border:1px solid var(--line)}
@@ -215,20 +216,10 @@ html[dir=rtl] .sb-cap{letter-spacing:0}
 .lg>.ico{width:22px;height:22px;color:var(--cu);stroke-width:1.3;flex:none;margin:0}
 .lg[data-b="rouiba"]>.ico{color:var(--sauge)}.lg[data-b="lyre"]>.ico{color:var(--bleu)}
 .lg-t{flex:1;display:flex;flex-direction:column}.lg-t>b{font-weight:500;font-size:17px}.lg-t .s{font-size:13px}
-.lg::after,.vt-tuiles button::after{content:"→";color:var(--cu);font-size:19px;flex:none}
-html[dir=rtl] .lg::after,html[dir=rtl] .vt-tuiles button::after,html[dir=rtl] #b-micro.sb-noir i{transform:scaleX(-1);display:inline-block}
+.lg::after{content:"→";color:var(--cu);font-size:19px;flex:none}
+html[dir=rtl] .lg::after,html[dir=rtl] #b-micro.sb-noir i{transform:scaleX(-1);display:inline-block}
 .bandeau-notif,.bandeau-notif.rouge{background:transparent;border:1px solid var(--cu);border-radius:3px;min-height:54px;margin-bottom:14px}
 .bandeau-notif.rouge{border-color:var(--red)}.bandeau-notif .ic .ico{stroke-width:1.3}
-/* Menus en lignes, comme l'accueil */
-.vt-tuiles,.choix3.vt-tuiles{display:block!important;margin-top:6px}
-.vt-tuiles button,.choix3.vt-tuiles button{display:grid!important;grid-template-columns:1fr 22px;grid-template-rows:auto auto;column-gap:12px;align-items:center!important;width:100%;min-height:66px!important;padding:11px 2px!important;margin:0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;text-align:start;box-shadow:none}
-.choix3.vt-tuiles button{grid-template-columns:26px 1fr 22px;column-gap:14px}
-.vt-tuiles button>b{grid-column:1;grid-row:1;font-weight:500;font-size:17px;align-self:end!important}
-.vt-tuiles button>i{grid-column:1;grid-row:2;display:block!important;font-style:normal;font-size:13px;color:var(--soft);align-self:start!important}
-.choix3.vt-tuiles button>b,.choix3.vt-tuiles button>i{grid-column:2}
-.choix3.vt-tuiles button>span{grid-column:1;grid-row:1/3;align-self:center!important;width:auto!important;height:auto!important;background:none!important;color:var(--cu)!important;font-size:22px;border-radius:0}
-.choix3.vt-tuiles button>span .ico{stroke-width:1.3;margin:0}
-.vt-tuiles button::after{grid-column:2;grid-row:1/3;justify-self:end}.choix3.vt-tuiles button::after{grid-column:3}
 /* Mode discret : les montants sont floutes jusqu'au toucher */
 body.discret .mt:not(.vu){filter:blur(7px);-webkit-user-select:none;user-select:none;cursor:pointer}
 span.mt{display:inline-block}
@@ -255,6 +246,64 @@ nav button .ico{width:23px;height:23px;margin:0;stroke-width:1.4}nav button.on{c
 .cal-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--soft)}.cal-leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px;border:1px solid var(--line)}
 .cal-leg .l-tr::before{background:var(--sauge-f);border-color:#C9DACC}.cal-leg .l-ab::before{background:var(--argile-f);border-color:#E3C6BE}
 .sal-gros{font-family:"Cormorant Garamond",Georgia,serif;font-size:36px;font-weight:600;line-height:1.1}
+/* ---- Verre : cartes en verre depoli, titres fins, lueur doree. Sombre par defaut, clair au choix (Plus > Apparence). ---- */
+:root{--verre:rgba(255,255,255,.6);--verre-b:rgba(255,255,255,.95);--ombre:0 8px 24px rgba(90,70,40,.08);--grille:rgba(28,27,25,.1)}
+html{background:#EFE7DA}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(70% 45% at 85% 75%,rgba(217,188,130,.30),transparent 70%),radial-gradient(60% 35% at 0% 0%,rgba(255,255,255,.8),transparent 70%),linear-gradient(#F6F1E8,#EADFCF)}
+html.sombre{color-scheme:dark;background:#121820;--bg:#161D27;--card:#212A36;--ink:#F3EEE4;--soft:#A7AFBA;--line:rgba(255,255,255,.13);--plum:#D9BC82;--cu:#D9BC82;--ok:#7FC79A;--red:#EB9486;
+  --sauge:#8FC6A3;--sauge-f:rgba(127,199,154,.17);--bleu:#93B8E0;--bleu-f:rgba(147,184,224,.17);--argile:#EB9486;--argile-f:rgba(235,148,134,.17);--lilas:#BBA9DC;--lilas-f:rgba(187,169,220,.17);--or-f:rgba(217,188,130,.17);
+  --verre:rgba(255,255,255,.075);--verre-b:rgba(255,255,255,.16);--ombre:0 10px 30px rgba(0,0,0,.28);--grille:rgba(255,255,255,.14)}
+html.sombre body::before{background:radial-gradient(75% 45% at 90% 72%,rgba(217,188,130,.34),transparent 70%),radial-gradient(60% 40% at 0% 0%,rgba(110,140,180,.22),transparent 70%),linear-gradient(#1C2531,#0F151C)}
+h1,h2,.grand,.solde-n,.total-barre b,.recu-t,.sal-gros,.carte-bq .tag>span:first-child{font-weight:500;letter-spacing:.2px}
+.carte,.carte-bq,button.bq-tuile,.lg,.vt-tuiles button,.bandeau-notif,.bandeau-notif.rouge,.fi-carte,.recu,.trav{background:var(--verre);border:1px solid var(--verre-b);border-radius:22px;box-shadow:var(--ombre);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+.bandeau-notif.rouge{border-color:var(--argile)}
+.tete{background:var(--verre);border:1px solid var(--verre-b);border-top:0;border-radius:0 0 24px 24px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+html.sombre .tete::before{display:none}
+.tete .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:1.2px}
+#cloche,#oeil{background:var(--verre);border-color:var(--verre-b)}
+.lg{margin:0 0 10px;padding:14px 16px;border-bottom:1px solid var(--verre-b)}
+#b-micro.sb-noir{border-radius:999px;min-height:74px;border:1.5px solid var(--cu);box-shadow:0 10px 26px rgba(0,0,0,.25);margin-bottom:14px}
+html.sombre #b-micro.sb-noir{background:rgba(12,16,22,.72)}
+nav{background:var(--verre);border-top:1px solid var(--verre-b);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+html.sombre nav{background:rgba(20,26,35,.72)}
+nav button.on{background:var(--verre);border-radius:14px;box-shadow:inset 0 0 0 1px var(--verre-b)}
+/* Menus : tuiles de verre, deux par ligne */
+.vt-tuiles,.choix3.vt-tuiles{display:grid!important;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.vt-tuiles button,.choix3.vt-tuiles button{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-start;gap:6px;min-height:112px;padding:16px!important;margin:0!important;text-align:start;color:var(--ink)}
+.vt-tuiles button>*{align-self:flex-start!important;margin:0!important;text-align:start!important}
+.vt-tuiles button>span,.choix3.vt-tuiles button>span{width:auto!important;height:auto!important;background:none!important;color:var(--cu)!important;font-size:24px;border-radius:0}
+.vt-tuiles button>span .ico{stroke-width:1.3;margin:0}
+.vt-tuiles button>b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:22px;line-height:1.1;color:var(--ink)}
+.vt-tuiles button>i{display:block!important;font-style:normal;font-size:13px;color:var(--soft);line-height:1.3}
+.bq-nom{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:24px}
+/* Graphiques */
+.gr-titre{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:30px;line-height:1;margin:0 0 2px}
+.gr-leg{display:flex;gap:14px;font-size:12px;color:var(--soft);margin-top:6px}.gr-leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:5px}
+.gr-leg .g-r::before{background:var(--sauge)}.gr-leg .g-a::before{background:var(--bleu)}
+.mini{display:flex;align-items:flex-end;gap:5px;height:54px;margin-top:auto;width:100%}.mini i{flex:1;border-radius:4px 4px 2px 2px;background:var(--cu);opacity:.45;min-height:3px}.mini i:last-child{opacity:1}
+[data-jr^="rouiba"] .mini i{background:var(--sauge)}[data-jr^="lyre"] .mini i{background:var(--bleu)}
+/* Sombre : ce qui etait ecrit en dur pour le clair */
+html.sombre button{color:var(--ink);background:rgba(255,255,255,.07);border-color:var(--verre-b)}
+html.sombre button.p,html.sombre a.bouton.p,html.sombre .ava,html.sombre .pas-tete button.rond,html.sombre .puce.on,html.sombre .ecran button.p{background:var(--cu);color:#1C1B19;border-color:transparent}
+html.sombre button.ok{background:var(--ok);color:#10221A}html.sombre button.non{background:transparent;color:var(--red);border-color:var(--red)}
+html.sombre nav button,html.sombre .lien-btn,html.sombre .vt-tuiles button,html.sombre button.art-l.plus{background:none}
+html.sombre nav button.on,html.sombre .vt-tuiles button,html.sombre button.bq-tuile{background:var(--verre)}
+html.sombre #b-micro.sb-noir{color:#F3EEE4}
+html.sombre input,html.sombre select,html.sombre textarea{background:rgba(255,255,255,.07);color:var(--ink);border-color:var(--verre-b)}
+html.sombre input::placeholder,html.sombre textarea::placeholder{color:#7F8894}
+html.sombre .fiche{background:transparent}html.sombre .fi-crit{border-color:var(--line)}html.sombre .fi-et{color:rgba(255,255,255,.22)}
+html.sombre .modal{background:rgba(5,8,12,.6)}html.sombre .modal .boite,html.sombre .pas-tete,html.sombre .total-barre{background:#1F2833}
+html.sombre .ecran,html.sombre:has(#verrou:not(.cache)),html.sombre:has(#verrou:not(.cache)) body{background:#121820;color:#F3EEE4}
+html.sombre .ecran input{background:rgba(255,255,255,.1);color:#F3EEE4}
+html.sombre .solde{background:rgba(255,255,255,.09);border:1px solid var(--verre-b)}
+html.sombre .pill{background:rgba(255,255,255,.1);color:var(--soft)}html.sombre .pill.att,html.sombre .bq-hier{background:var(--or-f);color:var(--cu)}html.sombre .pill.ok{background:var(--sauge-f);color:var(--ok)}html.sombre .pill.ko{background:var(--argile-f);color:var(--red)}
+html.sombre .cal button.tr,html.sombre .cal button.ab{border-color:transparent}
+html.sombre .logo-s{background:#0C1016;box-shadow:inset 0 0 0 1px var(--verre-b)}
+html.sombre .barre{background:rgba(255,255,255,.12)}html.sombre button.art-l{background:rgba(255,255,255,.06)}
+html.sombre .faits i,html.sombre .prix-fixe{background:rgba(255,255,255,.07)}
+html.sombre .sig{background:#F7F5F0}
+html.sombre img.photo{background:#fff}
 </style></head><body>
 
 <div class="ecran" id="verrou"><form class="boite" id="f-code" autocomplete="off">
@@ -1100,6 +1149,21 @@ function tableMouvements(M, direction) {
 }
 
 /* ------------------------------------------------------------ direction : ventes */
+/* Barres groupees par mois : Rouiba et Alger cote a cote, axe en milliers, rien de decoratif. */
+function grapheMois(L) {
+  const M = L.slice(0, 7).reverse(); if (M.length < 2) return "";
+  const W = 340, H = 170, G = 34, B = 24, mx = Math.max(1, ...M.flatMap((r) => [Number(r.rouiba) || 0, Number(r.lyre) || 0]));
+  const pas = Math.pow(10, Math.floor(Math.log10(mx))), haut = Math.ceil(mx / pas) * pas, y = (v) => H - B - (v / haut) * (H - B - 10), lw = (W - G) / M.length, bw = Math.min(16, lw / 2 - 4);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:8px" role="img" aria-label="Ventes par mois, Rouiba et Alger">
+    <defs><linearGradient id="gv-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sauge)"/><stop offset="1" stop-color="var(--sauge)" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="gv-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--bleu)"/><stop offset="1" stop-color="var(--bleu)" stop-opacity=".35"/></linearGradient></defs>
+    ${[0, 0.5, 1].map((f) => `<line x1="${G}" x2="${W}" y1="${y(haut * f)}" y2="${y(haut * f)}" stroke="var(--grille)" stroke-width="1"/><text x="${G - 6}" y="${y(haut * f) + 3.5}" font-size="10" fill="var(--soft)" text-anchor="end">${f ? kda(haut * f) : "0"}</text>`).join("")}
+    ${M.map((r, i) => { const cx = G + lw * i + lw / 2, a = Number(r.rouiba) || 0, b = Number(r.lyre) || 0;
+      return `<rect x="${cx - bw - 1.5}" y="${y(a)}" width="${bw}" height="${Math.max(1, H - B - y(a))}" rx="4" fill="url(#gv-r)"/><rect x="${cx + 1.5}" y="${y(b)}" width="${bw}" height="${Math.max(1, H - B - y(b))}" rx="4" fill="url(#gv-a)"/>
+        <text x="${cx}" y="${H - 7}" font-size="10" fill="var(--soft)" text-anchor="middle">${esc(new Date(r.mois + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "short" }))}</text>`; }).join("")}</svg>
+    <div class="gr-leg"><span class="g-r">Rouiba</span><span class="g-a">Alger</span></div>`;
+}
+const miniBarres = (L, c) => { const M = L.slice(0, 6).reverse(), mx = Math.max(1, ...M.map((r) => Number(r[c]) || 0)); return M.length < 2 ? "" : `<span class="mini" aria-hidden="true">${M.map((r) => `<i style="height:${Math.max(6, (Number(r[c]) || 0) / mx * 100)}%"></i>`).join("")}</span>`; };
 async function vVentes() {
   const L = await app("ventes_mois_liste", {}) || [];
   const tot = (r) => Number(r.ventes) + Number(r.acomptes), max = Math.max(1, ...L.map(tot));
@@ -1109,7 +1173,8 @@ async function vVentes() {
   $("#v-ventes").innerHTML = `<div id="vt-grille">
       <div class="bq-duo">${[["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([c, n]) => `<button type="button" class="carte carte-bq bq-tuile" data-jr="${c}|">
         <span class="bq-nom">${n}</span><span class="s">Ventes du jour, tickets et caisse ›</span>
-        <span class="bq-hier" data-jr="${c}|${hier}">hier ›</span></button>`).join("")}</div>
+        <span class="bq-hier" data-jr="${c}|${hier}">hier ›</span>${miniBarres(L, c)}</button>`).join("")}</div>
+      ${L.length > 1 ? `<div class="carte" data-vsec="mois" style="cursor:pointer"><div class="gr-titre">Ventes</div><div class="s">par mois · touchez pour le détail</div>${grapheMois(L)}</div>` : ""}
       <div class="tuiles vt-tuiles">${VT.map(([k, t, v, c]) => `<button type="button" class="${c}" data-vsec="${k}"><b>${t}</b><i>${v}</i></button>`).join("")}</div></div>
     <button type="button" id="vt-retour" class="cache" style="margin-bottom:10px">← Toutes les rubriques</button>
     <div class="carte" data-vs="mois"><div class="tag">Mois par mois</div>${L.map((r) => {
@@ -2825,6 +2890,8 @@ async function vPlus() {
   const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["soldes", ic("tag"), "Promotions et soldes", "prix en caisse, listes des vendeuses, offres du site"], ["equipe", ic("users"), "Équipe", "pointage, vendeuses, primes, comptes"], ["salaires", ic("cash"), "Salaires", "présence, calcul, paiements signés"], ["formation", ic("book"), "Formation", "fiches et quiz des vendeuses"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
     ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Navette Pro", "clients, abonnements, installations"]];
   $("#v-plus").innerHTML = `<div class="choix3 vt-tuiles">${it.map(([v, ic, t, s], k) => `<button type="button" class="${TEINTES[k % TEINTES.length]}" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
+  $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="tag" style="margin:0">Apparence</div><div class="s">${document.documentElement.classList.contains("sombre") ? "Sombre, verre dépoli" : "Claire"}</div></div><button type="button" id="b-theme">${document.documentElement.classList.contains("sombre") ? "Passer en clair" : "Passer en sombre"}</button></div>`);
+  $("#b-theme").onclick = () => { const sombre = !document.documentElement.classList.contains("sombre"); document.documentElement.classList.toggle("sombre", sombre); try { localStorage.setItem("selena.theme", sombre ? "sombre" : "clair"); } catch (_) {} vPlus(); };
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
 }
 
