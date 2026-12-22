@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-20-1720";
+  const ici = "12-22-0125";
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
       t = (t || "").trim();
@@ -2846,7 +2846,10 @@ Object.assign(ACTIONS, {
       <div class="tag" style="margin-top:14px">Couleurs (de Navette)</div>
       ${p.variantes.map((v, i) => `<div class="s">${esc(v.couleur)} · stock ${esc(String((p.stocks || [])[i] ?? 0).replace(".", ","))}</div>`).join("")}
       <div class="tag" style="margin-top:14px">Photos</div><div id="m-photos" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
-      <input type="file" id="m-ph" accept="image/*" multiple style="margin-top:8px">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <label class="petit" style="flex:1;position:relative;text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer">Galerie<input type="file" id="m-ph" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px;left:0;top:0"></label>
+        <label class="petit" style="flex:1;position:relative;text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer">Prendre une photo<input type="file" id="m-ph-cam" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;left:0;top:0"></label>
+      </div>
       <div class="tag" style="margin-top:14px">Vidéos</div><div id="m-vids"></div>
       <input type="file" id="m-vd" accept="video/*" style="margin-top:8px"><p class="s">Une vidéo courte (30 secondes environ, 50 Mo au plus), filmée au téléphone.</p>
       <button type="button" class="non petit" id="m-sup" style="margin-top:14px;width:100%">Retirer ce produit du site</button>`,
@@ -2863,7 +2866,9 @@ Object.assign(ACTIONS, {
     videos();
     $("#m-vd").onchange = async () => { const f = $("#m-vd").files[0]; if (!f) return; $("#m-vids").innerHTML = `<p class="s">Envoi de la vidéo… ne fermez pas cette fenêtre.</p>`;
       try { const r = await envoyerVideo(p.id, f); p.videos = [...(p.videos || []), r]; } catch (e) { dire(e); } $("#m-vd").value = ""; videos(); };
-    $("#m-ph").onchange = async () => { for (const f of $("#m-ph").files) { try { const img = await photoProduit(f); const r = await app("site_photo_ajouter", { produit: p.id, ...img }); p.photos.push(r.id); } catch (e) { dire(e); } } $("#m-ph").value = ""; photos(); };
+    const ajouterPhotos = async (entree) => { for (const f of entree.files) { try { const img = await photoProduit(f); const r = await app("site_photo_ajouter", { produit: p.id, ...img }); p.photos.push(r.id); } catch (e) { dire(e); } } entree.value = ""; photos(); };
+    $("#m-ph").onchange = () => ajouterPhotos($("#m-ph"));
+    $("#m-ph-cam").onchange = () => ajouterPhotos($("#m-ph-cam"));
     $("#m-sup").onclick = async () => { if (!confirm("Retirer ce produit du site ? (Rien ne change dans Navette.)")) return; await app("site_produit_ecrire", { id: p.id, supprimer: true }); $("#modal").innerHTML = ""; rafraichir(); };
   },
   scompte: (b) => { const c = (SITE.comptes || []).find((x) => String(x.id) === b.dataset.id) || { type: "couturiere", nom: "", tel: "", remise_pct: 0, actif: true };
