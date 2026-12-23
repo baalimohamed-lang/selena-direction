@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-22-1535";
+  const ici = "12-23-0315";
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
   try {
@@ -322,6 +322,7 @@ div[style*="overflow-x:auto"]>button{flex:none;white-space:nowrap}
 .pt-b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px}.pt-r{background:var(--sauge)}.pt-a{background:var(--bleu)}
 </style></head><body>
 
+<script src="i18n.js?v=12-23-0315"></script>
 <div class="ecran" id="verrou"><svg class="ecran-deco" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ed-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient><linearGradient id="ed-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9BC82" stop-opacity=".30"/><stop offset="1" stop-color="#D9BC82" stop-opacity="0"/></linearGradient></defs>
 <path d="M0 170 C40 150 70 160 105 135 S170 120 205 96 S270 110 300 70 S360 60 390 30 V220 H0Z" fill="url(#ed-c)"/><path d="M0 170 C40 150 70 160 105 135 S170 120 205 96 S270 110 300 70 S360 60 390 30" fill="none" stroke="#D9BC82" stroke-opacity=".55" stroke-width="1.5"/>
 <g fill="url(#ed-b)"><rect x="24" y="150" width="26" height="70" rx="6"/><rect x="74" y="120" width="26" height="100" rx="6"/><rect x="124" y="136" width="26" height="84" rx="6"/><rect x="174" y="92" width="26" height="128" rx="6"/><rect x="224" y="110" width="26" height="110" rx="6"/><rect x="274" y="70" width="26" height="150" rx="6"/><rect x="324" y="88" width="26" height="132" rx="6"/></g></svg><form class="boite" id="f-code" autocomplete="off">
@@ -659,7 +660,7 @@ function discretDemarrer() {
 let vueActive = null;
 function demarrer() {
   const o = ONGLETS[MOI.personne] || (/^at\d+$/.test(MOI.personne) ? [["atelier_moi", "Mon atelier"], ["reglages", "Réglages"]] : []);
-  appliquerLangue(); discretDemarrer();
+  appliquerLangue(); if (window.LANGUES) LANGUES.sens(); discretDemarrer();
   $("#nav").innerHTML = o.map(([v, t]) => `<button data-v="${v}">${NAV_IC[v] ? ic(NAV_IC[v]) : ""}<span>${tr(t)}</span></button>`).join("");
   let der = null; try { der = JSON.parse(localStorage.getItem("selena.onglet") || "null"); } catch (_) {}
   montrer(der && der.qui === MOI.personne && Date.now() - der.t < 12 * 3600e3 && o.some((x) => x[0] === der.v) ? der.v : o[0][0]);
@@ -2910,6 +2911,8 @@ async function vPlus() {
     ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Navette Pro", "clients, abonnements, installations"]];
   $("#v-plus").innerHTML = `<div class="choix3 vt-tuiles">${it.map(([v, ic, t, s], k) => `<button type="button" class="${TEINTES[k % TEINTES.length]}" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="tag" style="margin:0">Apparence</div><div class="s">${document.documentElement.classList.contains("sombre") ? "Sombre, verre dépoli" : "Claire"}</div></div><button type="button" id="b-theme">${document.documentElement.classList.contains("sombre") ? "Passer en clair" : "Passer en sombre"}</button></div>`);
+  $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:12px"><div class="tag" style="margin:0 0 8px">Langue</div><div style="display:flex;gap:8px" dir="ltr">${[["fr", "Français"], ["ar", "العربية"], ["en", "English"]].map(([k, n]) => `<button type="button" data-langue="${k}" style="flex:1;${(window.LANGUES && LANGUES.lire()) === k ? "border:1.5px solid var(--cu);font-weight:600" : ""}">${n}</button>`).join("")}</div></div>`);
+  document.querySelectorAll("#v-plus [data-langue]").forEach((b) => { b.onclick = () => LANGUES.choisir(b.dataset.langue); });
   $("#b-theme").onclick = () => { const sombre = !document.documentElement.classList.contains("sombre"); document.documentElement.classList.toggle("sombre", sombre); try { localStorage.setItem("selena.theme", sombre ? "sombre" : "clair"); } catch (_) {} vPlus(); };
   document.querySelectorAll("[data-aller]").forEach((b) => b.onclick = () => b.dataset.aller === "codes" ? ACTIONS.codes() : montrer(b.dataset.aller));
 }
