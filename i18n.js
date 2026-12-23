@@ -206,6 +206,9 @@ const fait = new WeakMap();
 function noeud(n) {
   if (n.nodeType === 3) {
     if (fait.get(n) === n.nodeValue) return;
+    /* une option sans "value" envoie son texte : on fige la valeur francaise avant de traduire */
+    const p = n.parentElement;
+    if (p && p.tagName === "OPTION" && !p.hasAttribute("value") && un(n.nodeValue) != null) p.setAttribute("value", p.textContent);
     const r = un(n.nodeValue); if (r != null) { fait.set(n, r); n.nodeValue = r; }
     return;
   }
