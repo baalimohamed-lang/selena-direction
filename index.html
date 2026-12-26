@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-26-1215";
+  const ici = "12-26-1630";
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
   try {
@@ -322,8 +322,8 @@ div[style*="overflow-x:auto"]>button{flex:none;white-space:nowrap}
 .pt-b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px}.pt-r{background:var(--sauge)}.pt-a{background:var(--bleu)}
 </style></head><body>
 
-<script src="i18n.js?v=12-26-1215"></script>
-<script src="horsligne.js?v=12-26-1215"></script>
+<script src="i18n.js?v=12-26-1630"></script>
+<script src="horsligne.js?v=12-26-1630"></script>
 <div class="ecran" id="verrou"><svg class="ecran-deco" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ed-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient><linearGradient id="ed-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9BC82" stop-opacity=".30"/><stop offset="1" stop-color="#D9BC82" stop-opacity="0"/></linearGradient></defs>
 <path d="M0 170 C40 150 70 160 105 135 S170 120 205 96 S270 110 300 70 S360 60 390 30 V220 H0Z" fill="url(#ed-c)"/><path d="M0 170 C40 150 70 160 105 135 S170 120 205 96 S270 110 300 70 S360 60 390 30" fill="none" stroke="#D9BC82" stroke-opacity=".55" stroke-width="1.5"/>
 <g fill="url(#ed-b)"><rect x="24" y="150" width="26" height="70" rx="6"/><rect x="74" y="120" width="26" height="100" rx="6"/><rect x="124" y="136" width="26" height="84" rx="6"/><rect x="174" y="92" width="26" height="128" rx="6"/><rect x="224" y="110" width="26" height="110" rx="6"/><rect x="274" y="70" width="26" height="150" rx="6"/><rect x="324" y="88" width="26" height="132" rx="6"/></g></svg><form class="boite" id="f-code" autocomplete="off">
@@ -493,6 +493,27 @@ async function reconnecter() {
 window.addEventListener("online", reconnecter);
 setInterval(() => { if (HL.hors) reconnecter(); else if (JETON && navigator.onLine) bandeau(false); }, 15000);
 window.addEventListener("offline", () => { if (JETON) bandeau(true); });
+/* Entré par Face ID sans copie sur le téléphone : l'appli demande elle-même le code, une seule fois. */
+function pret(texte) {
+  const t = document.createElement("div"); t.textContent = texte; document.body.appendChild(t);
+  t.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 124px);z-index:60;background:#d9bc83;color:#14181f;font-size:13px;font-weight:600;padding:8px 16px;border-radius:99px;white-space:nowrap";
+  setTimeout(() => t.remove(), 5000);
+}
+function proposerHorsLigne() {
+  if (!MOI || HL.hors) return;
+  const p = MOI.personne, nom = MOI.nom;
+  fenetre("Activer le mode hors ligne", `<p class="s">Une seule fois : entrez votre code à 6 chiffres. Vous pourrez ensuite consulter l'application sans Internet.</p>
+    <input id="hl-code" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]*" aria-label="Code à 6 chiffres">`, async () => {
+    const c = $("#hl-code").value.trim();
+    if (!/^\d{6}$/.test(c)) throw new Error("Le code fait 6 chiffres.");
+    const r = await rpc("app_connexion", { o: ORG, personne: p, h: await hCode(p, c) });
+    if (!r || !r.jeton) throw new Error((r && r.raison) || "Code incorrect.");
+    JETON = r.jeton;
+    await HL.ouvrir(p, c, nom); await precharger(); await HL.ecrire();
+    if (!HL.liste().includes(p)) throw new Error("Ce téléphone refuse d'enregistrer la copie.");
+    pret("Hors ligne prêt ✓");
+  }, "Activer");
+}
 /* Après la connexion, on lit d'avance les écrans principaux pour les avoir sans réseau. */
 async function precharger() {
   if (!MOI || HL.hors) return;
@@ -531,6 +552,7 @@ async function chargerVerrou() {
     $("#v-re").classList.remove("cache");
     let connus = []; try { connus = JSON.parse(localStorage.getItem("selena.personnes") || "[]"); } catch (_) {}
     const dispo = connus.filter((p) => HL.liste().includes(p.id) && (!FIXE || p.id === FIXE));
+    if (!dispo.length) $("#v-texte").textContent = "Pas de connexion Internet. Le mode hors ligne s'active en entrant une fois votre code avec Internet.";
     if (dispo.length) {
       if (!$("#v-qui").options.length) { const d = localStorage.getItem("selena.qui");
         $("#v-qui").innerHTML = dispo.map((p) => `<option value="${esc(p.id)}"${p.id === d ? " selected" : ""}>${esc(p.nom)}</option>`).join(""); $("#v-qui").classList.toggle("cache", !!FIXE); }
@@ -609,6 +631,7 @@ async function ouvrirFaceID() {
     await HL.reprendre(r.personne, r.nom);
     $("#verrou").classList.add("cache");
     demarrer(); precharger();
+    if (!HL.liste().includes(r.personne)) proposerHorsLigne();
   } catch (e) { if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") msg(e.message); }
   $("#v-fid").disabled = false;
   if (!JETON) prechargerFace();
@@ -665,7 +688,7 @@ $("#f-code").onsubmit = async (e) => {
         const g = await HL.deverrouiller(qui, c);
         HL.hors = true; HL.h = h; r = { jeton: "hors-ligne", personne: qui, nom: g.nom };
       }
-      if (r && r.jeton && !HL.hors) await HL.ouvrir(qui, c, r.nom);
+      if (r && r.jeton && !HL.hors) { const neuf = !HL.liste().includes(qui); await HL.ouvrir(qui, c, r.nom); if (neuf) setTimeout(async () => { await precharger(); await HL.ecrire().catch(() => {}); if (HL.liste().includes(qui)) pret("Hors ligne prêt ✓"); }, 0); }
     }
     if (!r || !r.jeton) {
       if (r && r.bloque_jusqua) throw new Error("Trop d'essais : réessayez après " + new Date(r.bloque_jusqua).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".");
