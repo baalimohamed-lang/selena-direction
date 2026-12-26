@@ -48,6 +48,7 @@ OK|حسنًا|OK
 Chargement…|جارٍ التحميل…|Loading…
 Calcul…|جارٍ الحساب…|Calculating…
 Ouvrir|فتح|Open
+Réessayer|إعادة المحاولة|Try again
 Ouvrir avec Face ID|الفتح ببصمة الوجه|Unlock with Face ID
 Première fois ? J'ai un code d'activation|أول مرة؟ لديّ رمز تفعيل|First time? I have an activation code
 Notifications|التنبيهات|Notifications
