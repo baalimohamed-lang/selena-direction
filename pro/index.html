@@ -527,6 +527,11 @@ async function vAnalyse(SO) {
 let PLUS = null, CARTE_L = null;
 async function vPlus() {
   const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes des employés"], ["invest", "Investisseurs", "accès en lecture seule"], ["reglages", "Réglages", "abonnement, code, thème"]];
+  if (PLUS === "site") {
+    $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div class="carte"><div class="tag"><span>Site internet</span><span>sur option</span></div>
+      <p>Vos produits de la caisse sur votre site de vente en ligne, avec le même stock.</p><p class="s">Option non activée. Contactez Navette Pro pour relier votre site.</p></div>`;
+    $("#p-ret").onclick = () => { PLUS = null; vPlus(); }; return;
+  }
   if (PLUS === "invest") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
     $("#p-ret").onclick = () => { PLUS = null; vPlus(); }; return vInvest();
@@ -539,10 +544,11 @@ async function vPlus() {
   /* La carte n'existe que pour les commerces qui ont un site ou une borne de commande. */
   if (CARTE_L === null) { try { CARTE_L = await rpc("np_carte_liste", { j: JETON }); } catch (_) { if (!JETON) return; } if (vue !== "plus" || PLUS) return; }
   if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["commandes", "Commandes", "site et borne", CMD.L && CMD.L.some((x) => x.etat === "nouv")], ["carte", "Carte et photos", "photos, vidéos et GIF du site"], ["prix", "Prix et ruptures", "prix, suppléments, épuisé"], ["horaires", "Horaires", "ouverture, fermeture, pause"], ["contacts", "Téléphone et WhatsApp", "numéros de chaque boutique"]);
+  else if (!O.some((x) => x[0] === "site")) O.splice(O.length - 1, 0, ["site", "Site internet", "sur option"]);
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
   $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
   document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
-    const k = b.dataset.pl; if (k === "invest" || k === "equipe" || k === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(k)) { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+    const k = b.dataset.pl; if (k === "site" || k === "invest" || k === "equipe" || k === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(k)) { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
 }
 
 /* ------------------------------------------------------------ investisseurs : voient tout, ne touchent à rien */
@@ -895,18 +901,65 @@ async function vStock() {
 }
 async function stArticles() {
   $("#s-z").innerHTML = `<input type="search" id="s-q" placeholder="Chercher : nom, numéro, couleur, code…" autocomplete="off" style="margin-bottom:10px">
-    ${BQ.length > 1 ? puces([["", "Toutes"], ...BQ.map((b) => [b.code, b.nom])], STOCK.b || "", "data-sb") : ""}<div id="s-liste"></div>`;
+    ${BQ.length > 1 ? puces([["", "Toutes"], ...BQ.map((b) => [b.code, b.nom])], STOCK.b || "", "data-sb") : ""}
+    <button type="button" class="btn" id="s-ajout" style="width:100%;margin-bottom:10px">＋ Ajouter un produit</button><div id="s-attente"></div><div id="s-liste"></div>`;
+  $("#s-ajout").onclick = () => ficheProduit(null);
   $("#s-q").value = STOCK.q;
   let t = null; $("#s-q").oninput = (e) => { clearTimeout(t); t = setTimeout(() => { STOCK.q = e.target.value.trim(); chargerStock(); }, 300); };
   document.querySelectorAll("[data-sb]").forEach((b) => b.onclick = () => { STOCK.b = b.dataset.sb || null; stArticles(); });
+  chargerAttente();
   await chargerStock();
+}
+/* Ce qui est parti du téléphone et que la caisse n'a pas encore pris (ou a refusé). */
+async function chargerAttente() {
+  let L = []; try { L = await app("article_attente") || []; } catch (_) {}
+  const z = $("#s-attente"); if (!z) return;
+  z.innerHTML = L.length ? `<div class="carte"><div class="tag"><span>En route vers la caisse</span><span>${L.length}</span></div>${L.map((m) => { const c = m.champs || {};
+    return `<div class="ligne"><div class="ligne-g"><b>${esc(c.des || "Modification")}</b><div class="s${m.erreur ? " rouge" : ""}">${esc(m.erreur ? "refusé : " + m.erreur : c.creer ? "nouveau produit · " + da(c.vente) : "modification")}</div></div></div>`; }).join("")}
+    <p class="s">La caisse les prend en une minute environ, dès qu'elle est allumée avec Internet.</p></div>` : "";
+}
+/* Fiche d'un produit : ajout (x = null) ou modification, envoyée à la caisse de la boutique. */
+function ficheProduit(x) {
+  const n = (v) => v == null ? "" : String(Number(v)).replace(".", ",");
+  const champ = (id, t, v, num) => `<label class="s" style="display:block;margin:8px 0 3px">${t}</label><input type="text" id="${id}"${num ? ' inputmode="decimal"' : ""} value="${esc(v)}" autocomplete="off">`;
+  fenetre(`<h2>${x ? "Modifier le produit" : "Nouveau produit"}</h2>
+    ${!x && BQ.length > 1 ? `<label class="s" style="display:block;margin:8px 0 3px">Boutique</label><select id="f-b">${BQ.map((b) => `<option value="${esc(b.code)}">${esc(b.nom)}</option>`).join("")}</select>` : ""}
+    ${champ("f-des", "Nom", x ? x.des : "")}
+    ${x ? "" : champ("f-coul", "Couleur ou taille (facultatif)", "")}
+    ${champ("f-vente", "Prix de vente (DA)", x ? n(x.vente) : "", true)}
+    ${champ("f-achat", "Prix d'achat (DA, facultatif)", x && x.achat ? n(x.achat) : "", true)}
+    ${champ("f-stock", x ? "Quantité en stock" : "Quantité en stock (pièces)", x ? n(x.stock) : "", true)}
+    <div id="f-e" class="s rouge" style="margin-top:6px"></div>
+    <div class="duo"><button type="button" class="btn" id="f-x">Fermer</button><button type="button" class="p" id="f-ok">${x ? "Enregistrer" : "Ajouter"}</button></div>`);
+  $("#f-x").onclick = fermer;
+  $("#f-ok").onclick = async () => {
+    const v = (id) => $("#" + id).value.trim(), nb = (id) => v(id).replace(/\s/g, "").replace(",", ".");
+    $("#f-ok").disabled = true; $("#f-e").textContent = "";
+    try {
+      if (!x) {
+        await app("article_creer", { b: $("#f-b") ? v("f-b") : (BQ[0] || {}).code, des: v("f-des"), coul: v("f-coul"), vente: nb("f-vente"), achat: nb("f-achat"), stock: nb("f-stock") });
+      } else {
+        const champs = {};
+        if (v("f-des") !== x.des) champs.des = v("f-des");
+        if (Number(nb("f-vente")) !== Number(x.vente)) champs.vente = nb("f-vente");
+        if (nb("f-stock") !== "" && Number(nb("f-stock")) !== Number(x.stock)) { champs.stock = nb("f-stock"); champs.motif = "recomptage par le gérant"; }
+        const achat = nb("f-achat"), neufAchat = achat !== "" && Number(achat) !== Number(x.achat || 0);
+        if (neufAchat && !Object.keys(champs).length) champs.des = x.des;
+        if (!Object.keys(champs).length) { fermer(); return; }
+        await app("article_modifier", { b: x.boutique, id: x.id, champs, achat: neufAchat ? achat : "" });
+      }
+      fermer(); chargerAttente();
+    } catch (e) { if ($("#f-e")) { $("#f-e").textContent = e.message; $("#f-ok").disabled = false; } }
+  };
 }
 async function chargerStock() {
   const L = await app("stock", { q: STOCK.q, boutique: STOCK.b });
   const val = L.reduce((s, x) => s + Math.max(0, Number(x.stock) || 0) * (Number(x.achat) || 0), 0);
+  if (!$("#s-liste")) return;
   $("#s-liste").innerHTML = `<div class="carte"><div class="tag"><span>${L.length >= 300 ? "300 premiers articles" : L.length + " article" + (L.length > 1 ? "s" : "")}</span><span>${val ? "valeur d'achat " + da(val) : ""}</span></div>
-    ${L.map((x) => `<div class="ligne"><div class="ligne-g"><b>${esc(art(x))}</b><div class="s">${BQ.length > 1 ? esc(nomBq(x.boutique)) + " · " : ""}${esc(x.fam || "")} · vente ${da(x.vente)}${x.achat != null ? " · achat " + da(x.achat) : ""}</div></div>
+    ${L.map((x, i) => `<div class="ligne" data-art="${i}" style="cursor:pointer"><div class="ligne-g"><b>${esc(art(x))}</b><div class="s">${BQ.length > 1 ? esc(nomBq(x.boutique)) + " · " : ""}${esc(x.fam || "")} · vente ${da(x.vente)}${x.achat != null ? " · achat " + da(x.achat) : ""}</div></div>
         <div class="ligne-d"><b class="${Number(x.stock) < 0 ? "rouge" : ""}">${esc(qte(x.stock, x.unite))}</b></div></div>`).join("") || `<p class="vide">${STOCK.q ? "Aucun article trouvé." : "Aucun article pour l'instant."}</p>`}</div>`;
+  $("#s-liste").querySelectorAll("[data-art]").forEach((b) => b.onclick = () => ficheProduit(L[Number(b.dataset.art)]));
 }
 let RUPT_FAM = "";
 async function stRupture() {
