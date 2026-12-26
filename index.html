@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-26-1155";
+  const ici = "12-26-1215";
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
   try {
@@ -322,7 +322,8 @@ div[style*="overflow-x:auto"]>button{flex:none;white-space:nowrap}
 .pt-b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px}.pt-r{background:var(--sauge)}.pt-a{background:var(--bleu)}
 </style></head><body>
 
-<script src="i18n.js?v=12-26-1155"></script>
+<script src="i18n.js?v=12-26-1215"></script>
+<script src="horsligne.js?v=12-26-1215"></script>
 <div class="ecran" id="verrou"><svg class="ecran-deco" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ed-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient><linearGradient id="ed-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9BC82" stop-opacity=".30"/><stop offset="1" stop-color="#D9BC82" stop-opacity="0"/></linearGradient></defs>
 <path d="M0 170 C40 150 70 160 105 135 S170 120 205 96 S270 110 300 70 S360 60 390 30 V220 H0Z" fill="url(#ed-c)"/><path d="M0 170 C40 150 70 160 105 135 S170 120 205 96 S270 110 300 70 S360 60 390 30" fill="none" stroke="#D9BC82" stroke-opacity=".55" stroke-width="1.5"/>
 <g fill="url(#ed-b)"><rect x="24" y="150" width="26" height="70" rx="6"/><rect x="74" y="120" width="26" height="100" rx="6"/><rect x="124" y="136" width="26" height="84" rx="6"/><rect x="174" y="92" width="26" height="128" rx="6"/><rect x="224" y="110" width="26" height="110" rx="6"/><rect x="274" y="70" width="26" height="150" rx="6"/><rect x="324" y="88" width="26" height="132" rx="6"/></g></svg><form class="boite" id="f-code" autocomplete="off">
@@ -461,7 +462,46 @@ async function rpc(nom, corps) {
   }
   return typeof d === "string" ? JSON.parse(d) : d;
 }
-const app = (fn, a = {}) => rpc("app", { j: JETON, fn, a });
+async function app(fn, a = {}) {
+  if (HL.hors) return HL.lire(fn, a);
+  try { const r = await rpc("app", { j: JETON, fn, a }); HL.garder(fn, a, r); return r; }
+  catch (e) {
+    if (e instanceof TypeError && HL.estLecture(fn)) { const v = HL.lire(fn, a); bandeau(true); return v; }
+    throw e;
+  }
+}
+/* ---------- hors ligne */
+function bandeau(on) {
+  let b = document.getElementById("hl-bandeau");
+  if (!on) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "hl-bandeau"; document.body.appendChild(b);
+    b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:50;background:#d9bc83;color:#14181f;font-size:12px;font-weight:600;padding:6px 14px;border-radius:99px;white-space:nowrap;pointer-events:none"; }
+  b.textContent = "Hors ligne" + (HL.maj ? " · données du " + new Date(HL.maj).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+}
+/* Tant qu'on est hors ligne, on retente la vraie connexion ; puis les dépenses en attente partent. */
+let reconnexionEnCours = false;
+async function reconnecter() {
+  if (!HL.hors || !HL.h || reconnexionEnCours || document.hidden) return;
+  reconnexionEnCours = true;
+  try {
+    const h = HL.h, r = await rpc("app_connexion", { o: ORG, personne: MOI.personne, h });
+    if (!HL.hors || HL.h !== h) return;
+    if (r && r.jeton) { JETON = r.jeton; HL.hors = false; bandeau(false); if (MOI.personne === "direction") envoyerAttente(); await rafraichir(); precharger(); }
+    else { if (r && /retir/i.test(r.raison || "")) await HL.effacer(MOI.personne); verrouiller((r && r.raison) || "Entrez votre code."); }
+  } catch (_) {} finally { reconnexionEnCours = false; }
+}
+window.addEventListener("online", reconnecter);
+setInterval(() => { if (HL.hors) reconnecter(); else if (JETON && navigator.onLine) bandeau(false); }, 15000);
+window.addEventListener("offline", () => { if (JETON) bandeau(true); });
+/* Après la connexion, on lit d'avance les écrans principaux pour les avoir sans réseau. */
+async function precharger() {
+  if (!MOI || HL.hors) return;
+  try { const c = await caches.open("selena-pages-v1"); await c.addAll([location.pathname, ...[...document.scripts].map((s) => s.getAttribute("src")).filter(Boolean)]); } catch (_) {}
+  const L = MOI.personne === "direction" ? [["tableau_direction"], ["ventes_mois_liste"], ["inventaire_jour"], ["promos"], ["tresor_tableau"], ["tresor_mouvements", { lim: 40 }], ["tresor_mouvements", { lim: 60 }],
+      ["stock_boutique", { b: "rouiba" }], ["stock_boutique", { b: "lyre" }], ["formation_soldes_tout"], ["fournisseurs_soldes"], ["fournisseurs_noms"]]
+    : [["tresor_mouvements", { lim: 60 }], ...(MOI.personne === "mohammed" ? [["reassort", { jours: RA.jours }]] : [])];
+  for (const [fn, a] of L) { if (!JETON || HL.hors) return; try { await app(fn, a); } catch (_) {} }
+}
 async function empreinte(texte) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texte));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -489,10 +529,19 @@ async function chargerVerrou() {
     verrouPanne = true;
     $("#v-texte").textContent = "Pas de connexion Internet.";
     $("#v-re").classList.remove("cache");
+    let connus = []; try { connus = JSON.parse(localStorage.getItem("selena.personnes") || "[]"); } catch (_) {}
+    const dispo = connus.filter((p) => HL.liste().includes(p.id) && (!FIXE || p.id === FIXE));
+    if (dispo.length) {
+      if (!$("#v-qui").options.length) { const d = localStorage.getItem("selena.qui");
+        $("#v-qui").innerHTML = dispo.map((p) => `<option value="${esc(p.id)}"${p.id === d ? " selected" : ""}>${esc(p.nom)}</option>`).join(""); $("#v-qui").classList.toggle("cache", !!FIXE); }
+      modeActiv = false; $("#v-activ").classList.add("cache"); $("#v-code").classList.remove("cache"); $("#v-fid").classList.add("cache");
+      $("#v-texte").textContent = "Hors ligne : entrez votre code pour consulter.";
+    }
     verrouMinuteur = setTimeout(preparerVerrou, [2000, 4000, 8000, 15000][Math.min(verrouEssai++, 3)]);
     return;
   }
   verrouPanne = false; verrouEssai = 0;
+  try { localStorage.setItem("selena.personnes", JSON.stringify(PERSONNES.map((p) => ({ id: p.id, nom: p.nom })))); } catch (_) {}
   $("#v-re").classList.add("cache");
   const dernier = localStorage.getItem("selena.qui");
   const liste = FIXE ? PERSONNES.filter((p) => p.id === FIXE) : PERSONNES;
@@ -557,8 +606,9 @@ async function ouvrirFaceID() {
     if (!r || !r.jeton) throw new Error((r && r.erreur) || "Face ID refusé.");
     JETON = r.jeton; MOI = { personne: r.personne, nom: r.nom };
     localStorage.setItem("selena.qui", qui);
+    await HL.reprendre(r.personne, r.nom);
     $("#verrou").classList.add("cache");
-    demarrer();
+    demarrer(); precharger();
   } catch (e) { if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") msg(e.message); }
   $("#v-fid").disabled = false;
   if (!JETON) prechargerFace();
@@ -607,7 +657,15 @@ $("#f-code").onsubmit = async (e) => {
     } else {
       const c = $("#v-code").value.trim();
       if (!/^\d{6}$/.test(c)) throw new Error("Le code fait 6 chiffres.");
-      r = await rpc("app_connexion", { o: ORG, personne: qui, h: await hCode(qui, c) });
+      const h = await hCode(qui, c);
+      try {
+        r = await Promise.race([rpc("app_connexion", { o: ORG, personne: qui, h }), new Promise((_, non) => setTimeout(() => non(new TypeError("lent")), 8000))]);
+      } catch (er) {
+        if (!(er instanceof TypeError) || !HL.liste().includes(qui)) throw er instanceof TypeError ? new Error("Pas de connexion Internet.") : er;
+        const g = await HL.deverrouiller(qui, c);
+        HL.hors = true; HL.h = h; r = { jeton: "hors-ligne", personne: qui, nom: g.nom };
+      }
+      if (r && r.jeton && !HL.hors) await HL.ouvrir(qui, c, r.nom);
     }
     if (!r || !r.jeton) {
       if (r && r.bloque_jusqua) throw new Error("Trop d'essais : réessayez après " + new Date(r.bloque_jusqua).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".");
@@ -620,6 +678,7 @@ $("#f-code").onsubmit = async (e) => {
     modeActiv = false; majVerrou();
     $("#verrou").classList.add("cache");
     demarrer();
+    if (HL.hors) bandeau(true); else { bandeau(false); precharger(); }
   } catch (er) { msg(er.message); $("#v-code").value = ""; }
   $("#v-ok").disabled = false;
 };
@@ -628,7 +687,8 @@ $("#v-code").addEventListener("input", () => { const v = $("#v-code").value.repl
   if (!modeActiv && v.length === 6 && !$("#v-ok").disabled) { const f = $("#f-code"); f.requestSubmit ? f.requestSubmit() : $("#v-ok").click(); } });
 function verrouiller(texte) {
   document.body.classList.remove("discret"); { const o = document.getElementById("oeil"); if (o) o.classList.add("cache"); }
-  if (JETON) rpc("app_deconnexion", { j: JETON }).catch(() => {});
+  if (JETON && !HL.hors) rpc("app_deconnexion", { j: JETON }).catch(() => {});
+  HL.fermer(); bandeau(false);
   JETON = null; MOI = null; window.__fidEssai = false;
   document.querySelectorAll(".vue").forEach((v) => { v.innerHTML = ""; });
   $("#modal").innerHTML = ""; $("#nav").innerHTML = ""; $("#cloche").classList.add("cache");
@@ -984,7 +1044,13 @@ function formDepense(direction, g) {
         (recu) => app("tresor_ecrire", { quoi: "depense", donnees: { ...donnees, photo: recu } })), 80);
       return;
     }
-    await app("tresor_ecrire", { quoi: "depense", donnees });
+    try { await app("tresor_ecrire", { quoi: "depense", donnees }); }
+    catch (e) {
+      if (!(direction && g !== "four" && (HL.hors || !navigator.onLine))) throw e;
+      const L = attente(), n = L.length; L.push(donnees); garderAttente(L);
+      if (attente().length === n) throw new Error("Photo trop lourde pour la garder hors ligne : enlevez-la.");
+      setTimeout(() => dire(`Hors ligne : dépense de ${da(m)} gardée, elle partira au retour d'Internet.`), 50);
+    }
   });
   if (g === "four") $("#m-four").onchange = () => $("#m-fnom").classList.toggle("cache", $("#m-four").value !== "+");
 }
@@ -4225,7 +4291,7 @@ async function traiterTexte(ph) {
   } catch (e) { Z.innerHTML = `${dit}<div class="err">${esc(e.message)}</div>`; }
 }
 async function envoyerAttente() {
-  const L = attente(); if (!L.length || !JETON || !MOI || MOI.personne !== "direction") return;
+  const L = attente(); if (!L.length || !JETON || HL.hors || !MOI || MOI.personne !== "direction") return;
   const reste = []; let ok = 0;
   for (const d of L) { try { const { cle, voix, ...donnees } = d; await app("tresor_ecrire", { quoi: "depense", donnees }); ok++; } catch (e) { reste.push(d); } }
   garderAttente(reste); if (ok) dire(`${ok} dépense${ok > 1 ? "s" : ""} notée${ok > 1 ? "s" : ""} hors connexion ${ok > 1 ? "ont été envoyées" : "a été envoyée"} ✓`);

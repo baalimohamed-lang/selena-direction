@@ -49,6 +49,8 @@ Chargement…|جارٍ التحميل…|Loading…
 Calcul…|جارٍ الحساب…|Calculating…
 Ouvrir|فتح|Open
 Réessayer|إعادة المحاولة|Try again
+Hors ligne : entrez votre code pour consulter.|بدون إنترنت: أدخل رمزك للاطلاع.|Offline: enter your code to view.
+Hors ligne : consultation seulement. Cette action demande Internet.|بدون إنترنت: للاطلاع فقط. هذا الإجراء يتطلب الإنترنت.|Offline: view only. This action needs Internet.
 Ouvrir avec Face ID|الفتح ببصمة الوجه|Unlock with Face ID
 Première fois ? J'ai un code d'activation|أول مرة؟ لديّ رمز تفعيل|First time? I have an activation code
 Notifications|التنبيهات|Notifications
