@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-27-0820";
+  const ici = "12-27-0852";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -3173,6 +3173,7 @@ async function ficheCliente(b, id) {
 
 /* ---------------------------------------------------------------- Site Maison Selena : commandes, produits, comptes, offres */
 const LIEN_SITE = "https://www.maison-selena.com/";
+const lienProduit = (id) => LIEN_SITE + "#/produit/" + id;
 let sousSite = "commandes", SITE = {};
 const telWa = (t) => { let d = String(t || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "213" + d.slice(1); return d; };
 const waLien = (tel, msg) => "https://wa.me/" + telWa(tel) + "?text=" + encodeURIComponent(msg);
@@ -3327,6 +3328,9 @@ Object.assign(ACTIONS, {
   sprod: (b) => { const p = (SITE.produits || []).find((x) => String(x.id) === b.dataset.id); if (!p) return;
     fenSite("Produit en ligne", `
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-vis" style="width:auto;min-height:0"${p.visible ? " checked" : ""}> En ligne sur le site</label>
+      <button type="button" class="petit" id="m-lien" style="width:100%;margin-top:12px">Copier le lien</button>
+      <p class="s" id="m-lien-t" style="user-select:all;-webkit-user-select:all;word-break:break-all">${esc(lienProduit(p.id))}</p>
+      ${p.visible ? "" : `<p class="s">Produit caché : ce lien s'ouvrira une fois le produit mis en ligne.</p>`}
       <label>Nom affiché</label><input id="m-tit" value="${esc(p.titre)}" required>
       <div class="tag" style="margin-top:16px">Une photo par couleur</div><div id="m-couls"></div>
       <div class="tag" style="margin-top:16px">Vidéo du tissu</div><div id="m-vids"></div>
@@ -3352,6 +3356,8 @@ Object.assign(ACTIONS, {
       async () => { await app("site_produit_ecrire", { id: p.id, visible: $("#m-vis").checked, titre: $("#m-tit").value.trim(), titre_ar: $("#m-tar").value.trim(), categorie: $("#m-cat").value, sous_categorie: $("#m-sous").value.trim(),
         unite: $("#m-un").value, prix: String(nombre($("#m-px").value) || ""), prix_pro: String(nombre($("#m-pp").value) || ""), qmin_pro: String(nombre($("#m-qm").value) || ""), description: $("#m-desc").value.trim(),
         paiement_reception: $("#m-rec").checked, prix_cache: !$("#m-pxc").checked, ordre: $("#m-ord").value }); });
+    $("#m-lien").onclick = async () => { const bt = $("#m-lien"); try { await navigator.clipboard.writeText(lienProduit(p.id)); bt.textContent = "Lien copié ✓"; } catch (_) { bt.textContent = "Copie impossible : appuyez longtemps sur le lien"; }
+      setTimeout(() => { if (bt.isConnected) bt.textContent = "Copier le lien"; }, 2500); };
     $("#m-cat").value = p.categorie; $("#m-un").value = p.unite;
     p.photos_coul = p.photos_coul || {};
     const chargerImg = (z) => z.querySelectorAll("[data-ph]").forEach(async (im) => { try { const r = await app("site_photo", { id: Number(im.dataset.ph) }); im.src = r.url ? (/^https?:/.test(r.url) ? r.url : LIEN_SITE + r.url) : "data:" + r.mime + ";base64," + r.data; } catch (_) {} });
