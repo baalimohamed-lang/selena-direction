@@ -13,6 +13,21 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Uzel Tech">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* Lien du commerce (…/pro/?c=shinobi) : l'icône et le nom posés sur l'écran d'accueil sont ceux du client. Sans ce lien : Uzel Tech. */
+window.MARQUE = (function () {
+  var N = { shinobi: "Shinobishop", pizzmaker: "Pizz Maker" }, c = new URLSearchParams(location.search).get("c");
+  if (!Object.prototype.hasOwnProperty.call(N, c || "")) return null;
+  var q = function (s) { return document.querySelector(s); };
+  q('link[rel="manifest"]').href = "manifest-" + c + ".webmanifest";
+  q('link[rel="icon"]').href = "icones/" + c + "/192.png";
+  q('link[rel="apple-touch-icon"]').href = "icones/" + c + "/180.png";
+  q('meta[name="apple-mobile-web-app-title"]').content = N[c];
+  document.title = N[c];
+  document.documentElement.style.setProperty("--teal", { shinobi: "#0c0c0e", pizzmaker: "#1c1d20" }[c]);
+  return { nom: N[c], icone: "icones/" + c + "/192.png" };
+})();
+</script>
 <style>
 :root{--teal:#0f4c5c;--teal2:#14606f;--creme:#f5f2ec;--carte:#fff;--or:#d9a441;--txt:#1d2a2e;--s:#6b7a7e;--line:#e6e1d8;--rouge:#b3402f;--vert:#2f7d4f}
 *{box-sizing:border-box}
@@ -77,6 +92,8 @@ details.ticket .lg{padding:0 0 10px 10px;font-size:14px}
 .msg{white-space:pre-line;background:var(--creme);border-radius:12px;padding:10px 12px;font-size:14px}
 .coche{display:flex;align-items:center;gap:10px;padding:8px 0}.coche input{width:22px;height:22px}
 /* verrou */
+.pw-uzel{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;opacity:.75}.pw-uzel svg{height:15px;width:auto}.pw-uzel b{font-weight:600;letter-spacing:.18em}
+#verrou .pw-uzel{margin-top:26px}
 #verrou{position:fixed;inset:0;z-index:40;background:var(--teal);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 22px calc(env(safe-area-inset-bottom) + 20px);overflow:auto}
 #verrou img{width:76px;height:76px;border-radius:18px;margin-bottom:12px}
 #verrou h1{font-size:21px;margin:0 0 4px;text-align:center}
@@ -189,6 +206,7 @@ body:has(.cmd-cols) main{max-width:1100px}
   </div>
   <div id="v-err"></div>
   <button type="button" class="lien cache" id="v-autre">Ce téléphone n'est pas encore activé ? J'ai un code</button>
+  <div class="pw-uzel" translate="no" dir="ltr">Powered by <svg viewBox="0 0 90.7 108" aria-hidden="true"><path fill="#46AEEB" d="M0 0L28.2 21L28.2 58.5L0 37.5Z"/><path fill="#6CC6F5" d="M90.7 0L62.5 21L62.5 58.5L90.7 37.5Z"/><path fill="#1C67B5" d="M0 45.5L41.7 76.5L24.7 89.5L0 72Z"/><path fill="#2F8BDB" d="M90.7 45.5L90.7 73.5L45.4 108L26.7 94Z"/></svg><b>UZEL</b></div>
 </div>
 
 <header>
@@ -213,7 +231,7 @@ body:has(.cmd-cols) main{max-width:1100px}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "2.0 · 27/12/2026";
+const VERSION = "2.1 · 27/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -239,7 +257,7 @@ function appliquerTheme(T) {
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", T && T.sombre ? (T.chic ? "#17181b" : "#000000") : T && T.clair && /^#[0-9a-fA-F]{6}$/.test(T.accent) ? T.accent : "#0f4c5c");
   document.querySelectorAll("header img, #verrou img, header .sceau, #verrou .sceau").forEach((el) => {
     if (el.classList.contains("sceau")) el.remove();
-    else { el.style.display = T && T.sceau ? "none" : ""; el.src = T && /^logos\/[a-z0-9-]+\.png$/.test(T.logo || "") ? T.logo : "icone-192.png"; } });
+    else { el.style.display = T && T.sceau ? "none" : ""; el.src = T && /^logos\/[a-z0-9-]+\.png$/.test(T.logo || "") ? T.logo : window.MARQUE ? window.MARQUE.icone : "icone-192.png"; } });
   if (T && T.sceau) [["header", "afterbegin"], ["#verrou", "afterbegin"]].forEach(([q, w]) => {
     const z = document.querySelector(q); if (z) z.insertAdjacentHTML(w, `<span class="sceau" aria-hidden="true">${esc(String(T.sceau).slice(0, 2))}</span>`); });
 }
@@ -283,13 +301,13 @@ function montrerVerrou() {
   if (act && DANS_SAFARI) {
     $("#v-activ").classList.add("cache"); $("#v-pin").classList.add("cache"); $("#v-autre").classList.add("cache");
     $("#v-titre").textContent = "Installez d'abord l'appli";
-    $("#v-texte").innerHTML = "Sur iPhone, l'activation se fait dans l'appli, pas dans Safari.<br><br>1. Touchez le bouton <b>Partager</b> (carré avec une flèche).<br>2. Choisissez <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.<br>3. Fermez Safari et ouvrez <b>Uzel Tech</b> depuis l'icône.<br>4. Tapez votre code d'activation dans l'appli.";
+    $("#v-texte").innerHTML = "Sur iPhone, l'activation se fait dans l'appli, pas dans Safari.<br><br>1. Touchez le bouton <b>Partager</b> (carré avec une flèche).<br>2. Choisissez <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.<br>3. Fermez Safari et ouvrez <b>" + (window.MARQUE ? window.MARQUE.nom : "Uzel Tech") + "</b> depuis l'icône.<br>4. Tapez votre code d'activation dans l'appli.";
     return;
   }
   $("#v-activ").classList.toggle("cache", !act);
   $("#v-pin").classList.toggle("cache", act);
   $("#v-autre").classList.toggle("cache", act || !ORG || etape !== "pin");
-  $("#v-titre").textContent = lire("np.commerce") || "Uzel Tech — Gérant";
+  $("#v-titre").textContent = lire("np.commerce") || (window.MARQUE ? window.MARQUE.nom : "Uzel Tech — Gérant");
   $("#v-texte").textContent = act ? "Tapez le code d'activation que vous avez reçu avec Uzel Tech."
     : etape === "choisir" ? "Choisissez votre code secret à 6 chiffres." : etape === "confirmer" ? "Retapez le même code pour confirmer."
     : "Entrez votre code à 6 chiffres.";
@@ -1364,7 +1382,7 @@ async function vReglages() {
       <div class="duo"><button type="button" class="btn non" id="r-oubli">Oublier ce téléphone</button></div></div>
     <div class="carte"><div class="tag">Installer sur l'écran d'accueil</div>
       <p class="s"><b>iPhone</b> : dans Safari, touchez Partager puis « Sur l'écran d'accueil ».<br><b>Android</b> : dans Chrome, menu ⋮ puis « Installer l'application ».</p></div>
-    <p class="s" style="text-align:center">Uzel Tech — Gérant · version ${VERSION}</p>`;
+    <p class="s" style="text-align:center">Version ${VERSION}</p><div class="pw-uzel" translate="no" dir="ltr">Powered by <svg viewBox="0 0 90.7 108" aria-hidden="true"><path fill="#46AEEB" d="M0 0L28.2 21L28.2 58.5L0 37.5Z"/><path fill="#6CC6F5" d="M90.7 0L62.5 21L62.5 58.5L90.7 37.5Z"/><path fill="#1C67B5" d="M0 45.5L41.7 76.5L24.7 89.5L0 72Z"/><path fill="#2F8BDB" d="M90.7 45.5L90.7 73.5L45.4 108L26.7 94Z"/></svg><b>UZEL</b></div>`;
   $("#rg-plus").onclick = () => montrer("plus");
   $("#r-ferme").onclick = () => { app("fermer").catch(() => {}); verrouiller(); };
   $("#r-oubli").onclick = () => { if (!confirm("Retirer l'accès de ce téléphone ? Il faudra un nouveau code d'activation pour revenir.")) return;

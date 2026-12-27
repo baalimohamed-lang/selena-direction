@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-27-1000";
+  const ici = "12-27-1017";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -310,6 +310,7 @@ html.sombre img.photo{background:#fff}
 html:has(#verrou:not(.cache)),html:has(#verrou:not(.cache)) body{background:#0F151C!important}
 .ecran-deco{position:absolute;left:0;right:0;bottom:0;width:100%;height:34vh;opacity:.55;pointer-events:none}
 .ecran .boite{position:relative;z-index:1;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.17);border-radius:28px;padding:26px 20px 18px;backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.pw-uzel{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;opacity:.75}.pw-uzel svg{height:15px;width:auto}.pw-uzel b{font-weight:600;letter-spacing:.18em}
 .ecran .logo-s{position:static;margin:0 auto 12px;width:64px;height:64px;border-radius:18px;background:#0C1016;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.ecran .logo-s svg{width:40px;height:40px}
 .ecran h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:40px;letter-spacing:.5px;color:#F3EEE4}
 .ecran p{color:#B9C0CA}.ecran a{color:#D9BC82}
@@ -356,6 +357,7 @@ div[style*="overflow-x:auto"]>button{flex:none;white-space:nowrap}
   <p style="margin-top:14px"><a href="#" id="v-lien">Première fois ? J'ai un code d'activation</a></p>
   <div id="v-msg" style="min-height:22px;margin-top:8px"></div>
   <div style="opacity:.45;font-size:12px;margin-top:14px" id="ver">version</div>
+  <div class="pw-uzel" style="margin-top:12px" translate="no" dir="ltr">Powered by <svg viewBox="0 0 90.7 108" aria-hidden="true"><path fill="#46AEEB" d="M0 0L28.2 21L28.2 58.5L0 37.5Z"/><path fill="#6CC6F5" d="M90.7 0L62.5 21L62.5 58.5L90.7 37.5Z"/><path fill="#1C67B5" d="M0 45.5L41.7 76.5L24.7 89.5L0 72Z"/><path fill="#2F8BDB" d="M90.7 45.5L90.7 73.5L45.4 108L26.7 94Z"/></svg><b>UZEL</b></div>
 </form></div>
 
 <header class="tete"><button type="button" id="oeil" class="cache" aria-label="Afficher ou masquer les montants"></button><span class="logo-s" aria-hidden="true"><svg viewBox="158 262 376 432"><path d="M143 680 C204 644 285 633 366 642 C399 646 437 648 461 645 C472 644 475 640 466 626 C440 586 375 540 331 492 C295 453 273 408 276 366 C279 317 314 273 366 275 C421 276 472 328 492 402 C498 426 489 443 479 431 C470 422 464 389 447 362 C428 327 400 299 365 299 C327 299 302 328 300 365 C296 434 367 494 411 534 C455 574 493 607 490 640 C488 660 474 669 444 669 C400 669 334 657 268 659 C219 660 177 669 145 681Z" fill="#D9BC82"/></svg></span><button type="button" id="cloche" class="cache" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
@@ -996,6 +998,8 @@ function npCodes(titre, lignes, note) {
 }
 const NP_NOTE_INST = "À taper dans l'installateur Navette Pro, sur le PC de la boutique. Une seule fois, valable 30 jours.";
 const NP_LIEN_APPLI = "https://direction.maison-selena.com/pro/";
+/* Chaque client a son lien : l'icône posée sur son téléphone porte son logo. */
+const npLien = (nom) => { const k = /shinobi/i.test(nom || "") ? "shinobi" : /pizz\s*maker/i.test(nom || "") ? "pizzmaker" : ""; return NP_LIEN_APPLI + (k ? "?c=" + k : ""); };
 const NP_NOTE_DIR = "Code PC : le gérant le tape sur la caisse (« Première fois ? Activer mon compte ») et choisit son code à 4 chiffres. Code téléphone : il ouvre " + NP_LIEN_APPLI + " sur son téléphone, tape ce code et choisit son code à 6 chiffres. Les anciens codes non utilisés ne marchent plus. Valables 30 jours.";
 
 /* ------------------------------------------------------------ cloche : toutes les notifications restent ici */
@@ -3721,7 +3725,7 @@ Object.assign(ACTIONS, {
     try { await app("np_etat", { org: c.org, caisses: n }); vPro(); } catch (e) { dire(e); } },
   npdir: async (b) => { const c = NP[+b.dataset.i];
     if (!confirm(`Nouveau code d'activation pour le gérant de ${c.commerce} ?`)) return;
-    try { const r = await app("np_code_direction", { org: c.org, nom: c.contact || "Direction" }); npCodes("Gérant · " + c.commerce, [["Sur les PC (caisse)", r.activation_direction], ["Appli gérant sur téléphone", r.activation_appli]], NP_NOTE_DIR); } catch (e) { dire(e); } },
+    try { const r = await app("np_code_direction", { org: c.org, nom: c.contact || "Direction" }); npCodes("Gérant · " + c.commerce, [["Sur les PC (caisse)", r.activation_direction], ["Appli gérant sur téléphone", r.activation_appli]], NP_NOTE_DIR.replace(NP_LIEN_APPLI, npLien(c.commerce))); } catch (e) { dire(e); } },
   nppaye: (b) => { const c = NP[+b.dataset.i]; const base = c.paye_jusqua && c.paye_jusqua > new Date().toISOString().slice(0, 10) ? new Date(c.paye_jusqua) : new Date();
     const fin = new Date(base); fin.setFullYear(fin.getFullYear() + 1);
     fenetre("Paiement reçu · " + c.commerce, `<label>Payé jusqu'au</label><input id="m-fin" type="date" value="${fin.toISOString().slice(0, 10)}">
