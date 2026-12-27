@@ -32,6 +32,11 @@ Les deux boutiques|المحلّان|Both shops
 Maison|المنزل|Home
 Parler à l'appli|تكلّم مع التطبيق|Talk to the app
 Fermer|إغلاق|Close
+Recadrer la photo|قصّ الصورة|Crop photo
+Libre|حر|Free
+Portrait|عمودي|Portrait
+Carré|مربع|Square
+Entière|كاملة|Full
 Copier le lien|نسخ الرابط|Copy link
 Lien copié ✓|تم نسخ الرابط ✓|Link copied ✓
 Produit caché : ce lien s'ouvrira une fois le produit mis en ligne.|المنتج مخفي: سيعمل هذا الرابط بعد نشر المنتج.|Hidden product: this link will open once the product is online.

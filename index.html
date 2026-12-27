@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-27-0852";
+  const ici = "12-27-0855";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -321,6 +321,18 @@ html:has(#verrou:not(.cache)),html:has(#verrou:not(.cache)) body{background:#0F1
 .barre.duo{display:flex;height:10px;overflow:hidden}.barre.duo i{border-radius:0}.barre i.br-r{background:var(--sauge)}.barre i.br-a{background:var(--bleu)}
 div[style*="overflow-x:auto"]>button{flex:none;white-space:nowrap}
 .pt-b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px}.pt-r{background:var(--sauge)}.pt-a{background:var(--bleu)}
+.recad{position:fixed;inset:0;z-index:9999;background:#0b0f14;color:#f4efe6;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px)}
+.recad-t{text-align:center;font-weight:600}.recad-t span{opacity:.6;font-weight:400}
+.recad-z{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:8px}
+.recad-i{position:relative;overflow:visible;flex:none}.recad-i img{width:100%;height:100%;display:block;-webkit-user-select:none;user-select:none;pointer-events:none}
+.recad-c{position:absolute;box-sizing:border-box;border:1.5px solid #fff;touch-action:none;cursor:move}
+.recad-i{clip-path:inset(-14px)}.recad-c{box-shadow:0 0 0 4000px rgba(10,14,19,.62)}
+.recad-c i{position:absolute;width:40px;height:40px;transform:translate(-50%,-50%);touch-action:none}
+.recad-c i::after{content:"";position:absolute;inset:13px;border-radius:50%;background:#d8bd84}
+.recad-c [data-k^=h]{top:0}.recad-c [data-k^=b]{top:100%}.recad-c [data-k=g],.recad-c [data-k=d]{top:50%}
+.recad-c [data-k$=g]{left:0}.recad-c [data-k$=d]{left:100%}.recad-c [data-k=h],.recad-c [data-k=b]{left:50%}
+.recad-f{display:flex;gap:6px}.recad-f button{flex:1;min-height:40px;padding:0 4px;font-size:14px;background:transparent;color:#f4efe6;border:1px solid rgba(255,255,255,.18);border-radius:10px}
+.recad-f button.on{border-color:#d8bd84;color:#d8bd84}
 </style></head><body>
 
 <script src="i18n.js?v=12-27-0410"></script>
@@ -3370,8 +3382,10 @@ Object.assign(ACTIONS, {
           <label class="petit" style="flex:none;margin:0;position:relative;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer"><span>${L.length ? "＋ Photo" : "Ajouter la photo"}</span><input type="file" data-phc="${i}" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;left:0;top:0"></label></div>`; }).join("");
       chargerImg(z);
       z.querySelectorAll("[data-phx]").forEach((x) => x.onclick = () => retirerPhoto(Number(x.dataset.phx)));
-      z.querySelectorAll("[data-phc]").forEach((x) => x.onchange = async () => { const f = x.files[0]; if (!f) return; const c = p.variantes[Number(x.dataset.phc)].couleur; x.previousElementSibling.textContent = "Envoi…"; x.disabled = true;
-        try { const r = await envoyerPhotoHD(p.id, f, c); p.photos.push(r.id); p.photos_coul[r.id] = c; } catch (e) { alert(e && e.message || "Cette photo n'a pas pu être lue."); } couleurs(); }); };
+      z.querySelectorAll("[data-phc]").forEach((x) => x.onchange = async () => { const f = x.files[0]; if (!f) return; const c = p.variantes[Number(x.dataset.phc)].couleur; 
+        try { const cadre = await recadrer(f, nomDesign(p.variantes[Number(x.dataset.phc)])); if (!cadre) { x.value = ""; return; }
+          x.previousElementSibling.textContent = "Envoi…"; x.disabled = true;
+          const r = await envoyerPhotoHD(p.id, f, c, cadre); p.photos.push(r.id); p.photos_coul[r.id] = c; } catch (e) { alert(e && e.message || "Cette photo n'a pas pu être lue."); } couleurs(); }); };
     const photos = () => { couleurs(); const z = $("#m-photos"); if (!z) return; const noms = new Set(p.variantes.map((v) => v.couleur));
       z.innerHTML = p.photos.filter((id) => !noms.has(p.photos_coul[id])).map((id) => `<div style="position:relative"><img data-ph="${id}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line)"><button type="button" class="petit non" data-phx="${id}" style="position:absolute;top:4px;right:4px;min-height:26px;padding:0 8px">✕</button></div>`).join("") || `<p class="s">Aucune.</p>`;
       chargerImg(z); z.querySelectorAll("[data-phx]").forEach((x) => x.onclick = () => retirerPhoto(Number(x.dataset.phx))); };
@@ -3390,7 +3404,7 @@ Object.assign(ACTIONS, {
       try { const vieille = (p.videos || []).find((y) => String(y.id) === ancien); const r = await envoyerVideo(p.id, f);
         if (vieille && vieille.couleur) { await app("site_photo_couleur", { id: Number(r.id), couleur: vieille.couleur }); r.couleur = vieille.couleur; } p.videos = [...(p.videos || []), r];
         if (ancien) { await app("site_photo_suppr", { id: Number(ancien) }); p.videos = p.videos.filter((y) => String(y.id) !== ancien); } } catch (e) { alert(e.message || e); } if ($("#m-vd")) $("#m-vd").value = ""; videos(); };
-    const ajouterPhotos = async (entree) => { for (const f of [...entree.files]) { try { const r = await envoyerPhotoHD(p.id, f); p.photos.push(r.id); } catch (e) { alert(e && e.message || "Cette photo n'a pas pu être lue."); } } entree.value = ""; photos(); };
+    const ajouterPhotos = async (entree) => { const F = [...entree.files]; for (const [n, f] of F.entries()) { try { const cadre = await recadrer(f, F.length > 1 ? `${n + 1} / ${F.length}` : ""); if (!cadre) continue; const r = await envoyerPhotoHD(p.id, f, undefined, cadre); p.photos.push(r.id); } catch (e) { alert(e && e.message || "Cette photo n'a pas pu être lue."); } } entree.value = ""; photos(); };
     $("#m-ph").onchange = () => ajouterPhotos($("#m-ph"));
     $("#m-ph-cam").onchange = () => ajouterPhotos($("#m-ph-cam"));
     $("#m-sup").onclick = async () => { if (!confirm("Supprimer tout le produit du site, avec ses photos et sa vidéo ? (Rien ne change dans Navette.)")) return; await app("site_produit_ecrire", { id: p.id, supprimer: true }); $("#modal").innerHTML = ""; rafraichir(); };
@@ -3449,12 +3463,13 @@ async function signer(c, fichier) {
  x.save(); x.globalAlpha = 0.85; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = Math.round(l * 0.05);
  x.drawImage(s, Math.round((c.width - l) / 2), Math.round(c.height - h - c.height * 0.045), l, h); x.restore();
 }
-async function photoBlob(f, cote, qualite, sig) {
+async function photoBlob(f, cote, qualite, sig, cadre) {
   const src = URL.createObjectURL(f);
   try {
     const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-    const k = Math.min(1, cote / Math.max(img.width, img.height)), c = document.createElement("canvas");
-    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const z = cadre || { x: 0, y: 0, l: 1, h: 1 }, sx = z.x * img.width, sy = z.y * img.height, sl = z.l * img.width, sh = z.h * img.height;
+    const k = Math.min(1, cote / Math.max(sl, sh)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(sl * k)); c.height = Math.max(1, Math.round(sh * k)); c.getContext("2d").drawImage(img, sx, sy, sl, sh, 0, 0, c.width, c.height);
     if (sig) await signer(c, "signature.svg");
     const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", qualite));
     if (!b) throw new Error("Cette photo n'a pas pu être lue.");
@@ -3465,9 +3480,51 @@ async function photoProduit(f) {
   const b = await photoBlob(f, 1600, 0.85);
   return { mime: "image/jpeg", data: await new Promise((ok) => { const l = new FileReader(); l.onload = () => ok(l.result.split(",")[1]); l.readAsDataURL(b); }) };
 }
-async function envoyerPhotoHD(pid, f, couleur) {
-  const legere = await envoyerMedia(pid, await photoBlob(f, 1600, 0.85, true), "image/jpeg");
-  const hd = await envoyerMedia(pid, await photoBlob(f, 4096, 0.92, true), "image/jpeg");
+/* Recadrer avant l'envoi : on tire les coins ou les bords, on glisse le cadre. Rend le cadre en fractions de la photo, ou null si annulé. */
+function recadrer(f, rang) {
+  return new Promise((fini, rate) => {
+    const src = URL.createObjectURL(f), v = document.createElement("div");
+    v.className = "recad";
+    v.innerHTML = `<div class="recad-t">Recadrer la photo${rang ? ` <span>${esc(rang)}</span>` : ""}</div>
+      <div class="recad-z"><div class="recad-i"><img alt=""><div class="recad-c">${["hg", "h", "hd", "g", "d", "bg", "b", "bd"].map((k) => `<i data-k="${k}"></i>`).join("")}</div></div></div>
+      <div class="recad-f">${[["Libre", 0], ["Portrait", 0.8], ["Carré", 1], ["Entière", -1]].map(([n, q]) => `<button type="button" data-q="${q}">${n}</button>`).join("")}</div>
+      <div class="duo"><button type="button" data-non>Annuler</button><button type="button" class="p" data-oui>Valider</button></div>`;
+    const img = v.querySelector("img"), boite = v.querySelector(".recad-i"), cad = v.querySelector(".recad-c"), zone = v.querySelector(".recad-z");
+    let c = { x: 0, y: 0, l: 1, h: 1 }, ratio = 0, L = 1, H = 1;
+    const fermer = (r) => { removeEventListener("resize", taille); v.remove(); URL.revokeObjectURL(src); fini(r); };
+    const dessiner = () => { cad.style.left = c.x * 100 + "%"; cad.style.top = c.y * 100 + "%"; cad.style.width = c.l * 100 + "%"; cad.style.height = c.h * 100 + "%"; };
+    const taille = () => { const k = Math.min(zone.clientWidth / img.naturalWidth, zone.clientHeight / img.naturalHeight);
+      L = img.naturalWidth * k; H = img.naturalHeight * k; boite.style.width = L + "px"; boite.style.height = H + "px"; };
+    const forme = (q) => { ratio = q > 0 ? q : 0;
+      v.querySelectorAll("[data-q]").forEach((b) => b.classList.toggle("on", Number(b.dataset.q) === (q < 0 ? 0 : q)));
+      if (q < 0) c = { x: 0, y: 0, l: 1, h: 1 };
+      else if (q > 0) { const l = Math.min(L, H * q), h = l / q; c = { x: (1 - l / L) / 2, y: (1 - h / H) / 2, l: l / L, h: h / H }; }
+      dessiner(); };
+    let d = null;
+    cad.onpointerdown = (e) => { if (d) return; e.preventDefault(); cad.setPointerCapture(e.pointerId); d = { id: e.pointerId, k: e.target.dataset.k || "", X: e.clientX, Y: e.clientY, x: c.x * L, y: c.y * H, l: c.l * L, h: c.h * H }; };
+    cad.onpointermove = (e) => { if (!d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.X, dy = e.clientY - d.Y, borne = (n, a, b) => Math.max(a, Math.min(b, n)), k = d.k;
+      let x1 = d.x, y1 = d.y, x2 = d.x + d.l, y2 = d.y + d.h; const mn = Math.min(48, L, H);
+      if (!k) { x1 = borne(d.x + dx, 0, L - d.l); y1 = borne(d.y + dy, 0, H - d.h); x2 = x1 + d.l; y2 = y1 + d.h; }
+      else { if (k.includes("g")) x1 = borne(x1 + dx, 0, x2 - mn); if (/d/.test(k)) x2 = borne(x2 + dx, x1 + mn, L);
+        if (k[0] === "h") y1 = borne(y1 + dy, 0, y2 - mn); if (k[0] === "b") y2 = borne(y2 + dy, y1 + mn, H);
+        if (ratio) { const vert = k === "h" || k === "b", gauche = k.includes("g"), haut = k[0] === "h";
+          const l = Math.max(Math.min(mn, H * ratio), Math.min(vert ? (y2 - y1) * ratio : x2 - x1, gauche ? d.x + d.l : L - d.x, (haut ? d.y + d.h : H - d.y) * ratio)), h = l / ratio;
+          if (gauche) x1 = x2 - l; else x2 = x1 + l; if (haut) y1 = y2 - h; else y2 = y1 + h; } }
+      c = { x: x1 / L, y: y1 / H, l: (x2 - x1) / L, h: (y2 - y1) / H }; dessiner(); };
+    cad.onpointerup = cad.onpointercancel = (e) => { if (d && e.pointerId === d.id) d = null; };
+    v.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => forme(Number(b.dataset.q)));
+    v.querySelector("[data-non]").onclick = () => fermer(null);
+    v.querySelector("[data-oui]").onclick = () => fermer(c);
+    ["touchstart", "touchmove", "touchend", "click"].forEach((t) => v.addEventListener(t, (e) => e.stopPropagation()));
+    img.onerror = () => { v.remove(); URL.revokeObjectURL(src); rate(new Error("Cette photo n'a pas pu être lue.")); };
+    img.onload = () => { document.body.appendChild(v); taille(); forme(0); addEventListener("resize", taille); };
+    img.src = src;
+  });
+}
+async function envoyerPhotoHD(pid, f, couleur, cadre) {
+  const legere = await envoyerMedia(pid, await photoBlob(f, 1600, 0.85, true, cadre), "image/jpeg");
+  const hd = await envoyerMedia(pid, await photoBlob(f, 4096, 0.92, true, cadre), "image/jpeg");
   return lierMedia(pid, legere + "#hd=" + encodeURIComponent(hd), "image/jpeg", couleur);
 }
 
