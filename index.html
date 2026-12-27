@@ -10,7 +10,8 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-27-0535";
+  const ici = "12-27-0545";
+  window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
   try {
@@ -451,10 +452,18 @@ const nombre = (v) => parseFloat(String(v || "").replace(/\s/g, "").replace(",",
 let JETON = null, MOI = null, cacheDepuis = 0, PERSONNES = [];
 
 /* ------------------------------------------------------------ appels a la base */
+const COUPURE = "Connexion coupée. Vérifiez la liste avant de recommencer.";
+const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function rpc(nom, corps) {
-  const r = await fetch(`${URL_BASE}/rest/v1/rpc/${nom}`, {
-    method: "POST", headers: { apikey: CLE, Authorization: "Bearer " + CLE, "Content-Type": "application/json" }, body: JSON.stringify(corps) });
-  const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch (_) { d = t; }
+  /* Une connexion qui ne répond plus ne doit pas figer l'appli : on abandonne au bout de 45 s. */
+  const stop = new AbortController(), minuterie = setTimeout(() => stop.abort(), 45000);
+  let r, t;
+  try {
+    r = await fetch(`${URL_BASE}/rest/v1/rpc/${nom}`, {
+      method: "POST", headers: { apikey: CLE, Authorization: "Bearer " + CLE, "Content-Type": "application/json" }, body: JSON.stringify(corps), signal: stop.signal });
+    t = await r.text();
+  } catch (_) { throw new TypeError(COUPURE); } finally { clearTimeout(minuterie); }
+  let d = null; try { d = t ? JSON.parse(t) : null; } catch (_) { d = t; }
   if (!r.ok) {
     const m = (d && d.message) || t || "Erreur";
     if (/session|acces retire/i.test(m)) { verrouiller("Session terminée : entrez votre code."); }
@@ -717,12 +726,36 @@ function verrouiller(texte) {
   $("#modal").innerHTML = ""; $("#nav").innerHTML = ""; $("#cloche").classList.add("cache");
   $("#verrou").classList.remove("cache");
   preparerVerrou().then(() => { if (texte) $("#v-msg").textContent = texte; });
+  proposerMaj();
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) cacheDepuis = Date.now();
   else if (JETON && cacheDepuis && Date.now() - cacheDepuis > 3 * 60e3) verrouiller();
   else if (JETON && !document.hidden && vueActive !== "fiche") rafraichir();
 });
+
+/* ------------------------------------------------------------ mise à jour sans fermer l'appli
+   Au retour dans l'appli (et toutes les 2 minutes) on regarde s'il existe une version plus récente.
+   Appli verrouillée : elle se recharge toute seule. Appli ouverte : un bouton, pour ne rien couper en cours. */
+let majPrete = "";
+function recharger() { const u = new URL(location.href); u.searchParams.set("v", majPrete); location.replace(u.toString()); }
+function proposerMaj() {
+  if (!majPrete) return;
+  if (!JETON) { if (!$("#v-code").value) recharger(); return; }
+  if (document.getElementById("maj-b")) return;
+  const b = document.createElement("button"); b.id = "maj-b"; b.type = "button"; b.className = "p"; b.textContent = "Mise à jour prête · Toucher"; b.onclick = recharger;
+  b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 116px);z-index:40;white-space:nowrap;border-radius:99px";
+  document.body.appendChild(b);
+}
+async function chercherMaj() {
+  if (document.hidden) return;
+  try { const r = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" }), t = r.ok ? (await r.text()).trim() : "";
+    if (/^[\d-]+$/.test(t) && t !== window.VERSION && new URL(location.href).searchParams.get("v") !== t) majPrete = t; } catch (_) {}
+  proposerMaj();
+}
+document.addEventListener("visibilitychange", chercherMaj);
+window.addEventListener("online", () => { chercherMaj(); if (JETON && !$("#modal").innerHTML) rafraichir(); });
+setInterval(chercherMaj, 120000);
 
 /* ------------------------------------------------------------ navigation par role */
 const ONGLETS = {
@@ -1806,18 +1839,43 @@ async function vRentab(onglets) {
       <p class="s">Ne compte pas : les dépenses de la maison, les achats de marchandise et paiements fournisseurs (déjà comptés dans le prix d'achat du tissu vendu), ta poche. Plus il y a de codes d'achat remplis, plus le chiffre est juste.</p></div>`;
 }
 /* Vidéo du site : adresse d'envoi signée (fonction site-media), puis envoi direct du téléphone au stockage public. */
+/* Envoi d'un fichier : en cas de coupure, deux nouveaux essais tout seuls. */
 async function envoyerMedia(pid, corps, type) {
-  const r = await fetch(URL_BASE + "/functions/v1/site-media", { method: "POST", headers: { "Content-Type": "application/json", apikey: CLE }, body: JSON.stringify({ jeton: JETON, produit: pid, type }) });
-  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.erreur || "Envoi impossible.");
-  const up = await fetch(d.envoi, { method: "PUT", headers: { "Content-Type": type }, body: corps });
-  if (!up.ok) throw new Error("L'envoi n'est pas parti (" + up.status + "). Réessayez avec le WiFi.");
-  return d.url;
+  for (let essai = 1; ; essai++) {
+    try {
+      const r = await fetch(URL_BASE + "/functions/v1/site-media", { method: "POST", headers: { "Content-Type": "application/json", apikey: CLE }, body: JSON.stringify({ jeton: JETON, produit: pid, type }) });
+      const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.erreur || "Envoi impossible.");
+      const up = await fetch(d.envoi, { method: "PUT", headers: { "Content-Type": type }, body: corps });
+      if (!up.ok) throw new Error("L'envoi n'est pas parti (" + up.status + "). Réessayez avec le WiFi.");
+      return d.url;
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e;
+      if (essai >= 3) throw new TypeError("La connexion est trop faible pour l'envoi. Réessayez avec un meilleur WiFi.");
+      await attendre(essai * 3000);
+    }
+  }
+}
+/* Rattache le fichier envoyé au produit. Si la réponse se perd, on regarde d'abord s'il est déjà arrivé (pas de doublon). */
+async function lierMedia(pid, url, mime, couleur) {
+  for (let essai = 1; ; essai++) {
+    try { return await app("site_video_lier", { produit: pid, url, mime, couleur: couleur || "" }); }
+    catch (e) {
+      if (!(e instanceof TypeError)) throw e;
+      await attendre(3000);
+      try {
+        const p = (await app("site_produits", {}) || []).find((x) => x.id === pid);
+        const v = p && (p.videos || []).find((x) => x.url === url); if (v) return { id: v.id };
+        if (p && /^image/.test(mime)) for (const id of (p.photos || []).slice(-4)) { const f = await app("site_photo", { id }); if (f && f.url === url) return { id }; }
+      } catch (_) {}
+      if (essai >= 3) throw e;
+    }
+  }
 }
 async function envoyerVideo(pid, f) {
   if (f.size > 50 * 1024 * 1024) throw new Error("Vidéo trop lourde (50 Mo au plus). Coupez-la à 30 secondes environ.");
   const type = /quicktime|mov/i.test(f.type || f.name) ? "video/quicktime" : /webm/i.test(f.type || f.name) ? "video/webm" : "video/mp4";
   const url = await envoyerMedia(pid, f, type);
-  const l = await app("site_video_lier", { produit: pid, url, mime: type });
+  const l = await lierMedia(pid, url, type);
   return { id: l.id, url };
 }
 /* Regroupe les fiches Navette d'un même tissu par design : une ligne par couleur (ou par N° si la couleur n'est pas notée),
@@ -3401,7 +3459,7 @@ async function photoProduit(f) {
 async function envoyerPhotoHD(pid, f, couleur) {
   const legere = await envoyerMedia(pid, await photoBlob(f, 1600, 0.85, true), "image/jpeg");
   const hd = await envoyerMedia(pid, await photoBlob(f, 4096, 0.92, true), "image/jpeg");
-  return app("site_video_lier", { produit: pid, url: legere + "#hd=" + encodeURIComponent(hd), mime: "image/jpeg", couleur: couleur || "" });
+  return lierMedia(pid, legere + "#hd=" + encodeURIComponent(hd), "image/jpeg", couleur);
 }
 
 /* Comptes des vendeuses dans Navette : crees ici, appliques par les PC des
