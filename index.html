@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-27-0545";
+  const ici = "12-27-0820";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -2502,10 +2502,13 @@ async function vStock() {
         const tout = ST_L[ST_B].filter((a) => mots.every((m) => /^\d{1,5}$/.test(m) ? String(a.num || "") === m : `${a.des} ${a.num || ""} ${a.coul || ""} ${a.fam || ""} ${a.code || ""}`.toLowerCase().includes(m)));
         R = tout.slice(0, stMax); R.total = tout.length;
       }
+      /* Prix demandés mais pas encore appliqués par le PC de la boutique. */
+      let PA = {}; try { PA = await rpc("app_prix_attente", { j: JETON }) || {}; } catch (_) {}
+      const attente = (a) => { const p = PA[`${a.boutique}:${a.id}`]; return p != null && Number(p) !== Number(a.vente) ? Number(p) : null; };
       if (tour !== stTour || !$("#st-res")) return;
       stR = R;
       $("#st-res").innerHTML = R.length ? R.map((a, k) => `<div class="ligne" data-stk="${k}" style="cursor:pointer${a.actif === false ? ";opacity:.5" : ""}"><div class="ligne-g"><b>${esc(a.des)}</b>${a.num || a.coul ? `<div style="font-weight:600">${a.num ? "N°" + esc(a.num) : ""}${a.num && a.coul ? " · " : ""}${a.coul ? esc(a.coul) : ""}</div>` : ""}<div class="s">${esc(nb(a.boutique))} · code ${esc(a.code || "—")}${Number(a.achat) ? " · achat " + da(a.achat) : ""}</div></div>
-        <div class="ligne-d" style="text-align:right"><b style="font-size:17px;${a.normal ? "color:#6b1d2a" : ""}">${da(a.vente)}</b>${a.normal ? `<div class="s"><s>${da(a.normal)}</s> · soldé</div>` : ""}${a.mini ? `<div class="s">mini ${da(a.mini)}</div>` : ""}<div class="${Number(a.stock) < 0 ? "rouge" : "s"}" style="font-weight:600">${qte(a.stock)} ${esc(a.unite || "m")} en stock</div></div></div>`).join("") : `<p class="s">Aucun tissu trouvé.</p>`;
+        <div class="ligne-d" style="text-align:right"><b style="font-size:17px;${a.normal ? "color:#6b1d2a" : ""}">${da(attente(a) ?? a.vente)}</b>${attente(a) != null ? `<div class="s" style="color:var(--cu);font-weight:600">en attente · caisse ${da(a.vente)}</div>` : ""}${a.normal ? `<div class="s"><s>${da(a.normal)}</s> · soldé</div>` : ""}${a.mini ? `<div class="s">mini ${da(a.mini)}</div>` : ""}<div class="${Number(a.stock) < 0 ? "rouge" : "s"}" style="font-weight:600">${qte(a.stock)} ${esc(a.unite || "m")} en stock</div></div></div>`).join("") : `<p class="s">Aucun tissu trouvé.</p>`;
       if (ST_B !== "toutes") $("#st-res").insertAdjacentHTML("afterbegin", `<p class="s" style="margin:8px 0">${R.total} tissus en stock à ${esc(nb(ST_B))}${t ? " pour « " + esc(t) + " »" : ""}</p>`);
       if (R.total > R.length) { $("#st-res").insertAdjacentHTML("beforeend", `<div class="duo"><button type="button" id="st-plus">Voir plus (${R.total - R.length} autres)</button></div>`); $("#st-plus").onclick = () => { stMax += 300; stChercher(); }; }
       $("#st-res").querySelectorAll("[data-promoart]").forEach((x) => x.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); const [b, id] = x.dataset.promoart.split("|"); fenetrePromo({ boutique: b, article: id, lib: x.dataset.lib }); });
