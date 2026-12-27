@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Navette Pro — Gérant</title>
+<title>Uzel Tech — Gérant</title>
 <meta name="theme-color" content="#0f4c5c">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Navette Pro">
+<meta name="apple-mobile-web-app-title" content="Uzel Tech">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--teal:#0f4c5c;--teal2:#14606f;--creme:#f5f2ec;--carte:#fff;--or:#d9a441;--txt:#1d2a2e;--s:#6b7a7e;--line:#e6e1d8;--rouge:#b3402f;--vert:#2f7d4f}
@@ -102,7 +102,7 @@ body.th-sombre .t1{border-left:3px solid var(--th-accent)}body.th-sombre .t3{bor
 body.th-sombre .bq-c{background:#1d1514;border-color:#3a2421}
 .point-r{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rouge);margin-left:6px;vertical-align:middle}
 .retour{margin-bottom:12px}
-/* Thème du commerce (réglé par Navette Pro pour chaque client) */
+/* Thème du commerce (réglé par Uzel Tech pour chaque client) */
 .sceau{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;background:var(--teal);color:#fff;font-size:19px;font-weight:700;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;transform:rotate(-4deg)}
 #verrou .sceau{width:72px;height:72px;font-size:42px;border-radius:12px;margin-bottom:14px}
 body.th-sombre{--teal:var(--th-accent);--teal2:var(--th-accent)}
@@ -177,7 +177,7 @@ body:has(.cmd-cols) main{max-width:1100px}
 <body>
 <div id="verrou">
   <img src="icone-192.png" alt="">
-  <h1 id="v-titre">Navette Pro — Gérant</h1>
+  <h1 id="v-titre">Uzel Tech — Gérant</h1>
   <p id="v-texte">Chargement…</p>
   <div id="v-activ" class="cache" style="width:100%;display:flex;flex-direction:column;align-items:center">
     <input id="v-act" type="text" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="CODE REÇU">
@@ -193,7 +193,7 @@ body:has(.cmd-cols) main{max-width:1100px}
 
 <header>
   <img src="icone-192.png" alt="">
-  <div class="t"><h1 id="t-titre">Navette Pro</h1><div class="st" id="t-sous"></div></div>
+  <div class="t"><h1 id="t-titre">Uzel Tech</h1><div class="st" id="t-sous"></div></div>
   <button type="button" id="b-cmd" class="cache" aria-label="Commandes"></button>
   <button type="button" id="b-maj" aria-label="Actualiser">↻</button>
 </header>
@@ -213,7 +213,7 @@ body:has(.cmd-cols) main{max-width:1100px}
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
 const CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
-const VERSION = "1.15 · 18/12/2026";
+const VERSION = "2.0 · 27/12/2026";
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -283,14 +283,14 @@ function montrerVerrou() {
   if (act && DANS_SAFARI) {
     $("#v-activ").classList.add("cache"); $("#v-pin").classList.add("cache"); $("#v-autre").classList.add("cache");
     $("#v-titre").textContent = "Installez d'abord l'appli";
-    $("#v-texte").innerHTML = "Sur iPhone, l'activation se fait dans l'appli, pas dans Safari.<br><br>1. Touchez le bouton <b>Partager</b> (carré avec une flèche).<br>2. Choisissez <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.<br>3. Fermez Safari et ouvrez <b>Navette Pro</b> depuis l'icône.<br>4. Tapez votre code d'activation dans l'appli.";
+    $("#v-texte").innerHTML = "Sur iPhone, l'activation se fait dans l'appli, pas dans Safari.<br><br>1. Touchez le bouton <b>Partager</b> (carré avec une flèche).<br>2. Choisissez <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.<br>3. Fermez Safari et ouvrez <b>Uzel Tech</b> depuis l'icône.<br>4. Tapez votre code d'activation dans l'appli.";
     return;
   }
   $("#v-activ").classList.toggle("cache", !act);
   $("#v-pin").classList.toggle("cache", act);
   $("#v-autre").classList.toggle("cache", act || !ORG || etape !== "pin");
-  $("#v-titre").textContent = lire("np.commerce") || "Navette Pro — Gérant";
-  $("#v-texte").textContent = act ? "Tapez le code d'activation que vous avez reçu avec Navette Pro."
+  $("#v-titre").textContent = lire("np.commerce") || "Uzel Tech — Gérant";
+  $("#v-texte").textContent = act ? "Tapez le code d'activation que vous avez reçu avec Uzel Tech."
     : etape === "choisir" ? "Choisissez votre code secret à 6 chiffres." : etape === "confirmer" ? "Retapez le même code pour confirmer."
     : "Entrez votre code à 6 chiffres.";
   saisie = ""; points();
@@ -396,7 +396,7 @@ async function vAccueil() {
   BQ = A.boutiques || [];
   ecrire("np.commerce", (A.theme && A.theme.titre) || A.commerce || "");
   if (JSON.stringify(A.theme || null) !== JSON.stringify(themeGarde())) { ecrire("np.theme", A.theme ? JSON.stringify(A.theme) : null); appliquerTheme(A.theme); }
-  $("#t-titre").textContent = (A.theme && A.theme.titre) || A.commerce || "Navette Pro";
+  $("#t-titre").textContent = (A.theme && A.theme.titre) || A.commerce || "Uzel Tech";
   $("#t-sous").textContent = dateFr(ajd());
   const tot = BQ.reduce((s, b) => s + Number(b.ca_jour || 0), 0), tk = BQ.reduce((s, b) => s + Number(b.tickets_jour || 0), 0);
   const ab = A.abonnement || {}, jours = A.jours || [], mx = Math.max(1, ...jours.map((j) => Number(j.ca) || 0));
@@ -529,7 +529,7 @@ async function vPlus() {
   const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes des employés"], ["invest", "Investisseurs", "accès en lecture seule"], ["reglages", "Réglages", "abonnement, code, thème"]];
   if (PLUS === "site") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div class="carte"><div class="tag"><span>Site internet</span><span>sur option</span></div>
-      <p>Vos produits de la caisse sur votre site de vente en ligne, avec le même stock.</p><p class="s">Option non activée. Contactez Navette Pro pour relier votre site.</p></div>`;
+      <p>Vos produits de la caisse sur votre site de vente en ligne, avec le même stock.</p><p class="s">Option non activée. Contactez Uzel Tech pour relier votre site.</p></div>`;
     $("#p-ret").onclick = () => { PLUS = null; vPlus(); }; return;
   }
   if (PLUS === "invest") {
@@ -1036,7 +1036,7 @@ async function vEquipe() {
     $("#m-ok").onclick = async () => { try {
       const r = await app("factu_code", { boutique: $("#m-fb").value, heures: Number($("#m-fh").value), note: $("#m-fn").value });
       const jusqua = new Date(r.expire).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" });
-      const msg = `Code de facturation Navette Pro : ${r.code}\nOnglet « Factures » sur la caisse, tapez ce code. Valable jusqu'à ${jusqua}.`;
+      const msg = `Code de facturation Uzel Tech : ${r.code}\nOnglet « Factures » sur la caisse, tapez ce code. Valable jusqu'à ${jusqua}.`;
       fenetre(`<h2>Code de facturation</h2><div class="code-grand">${esc(r.code)}</div><p class="s">${r.boutique ? esc(nomBq(r.boutique)) : "Toutes les boutiques"} · valable jusqu'à ${esc(jusqua)}. Le PC le reçoit en une minute environ (il doit être connecté).</p>
         <div class="duo"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Envoyer par WhatsApp</a><button type="button" class="p" id="m-x">Terminé</button></div>`);
       $("#m-x").onclick = () => { fermer(); chargerFactu(); };
@@ -1074,7 +1074,7 @@ function nouvelleVendeuse() {
   };
 }
 function codeVendeuse(nom, r, quoi) {
-  const msg = `Bonjour ${nom}, ${quoi} sur Navette Pro :\n1. Sur l'écran de connexion de la caisse, touche « Première fois ? Activer mon compte ».\n2. Tape ce code d'activation : ${r.activation}\n3. Choisis ton propre code à 4 chiffres et ne le donne à personne.\nLe code d'activation sert une seule fois et expire le ${new Date(r.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`;
+  const msg = `Bonjour ${nom}, ${quoi} sur Uzel Tech :\n1. Sur l'écran de connexion de la caisse, touche « Première fois ? Activer mon compte ».\n2. Tape ce code d'activation : ${r.activation}\n3. Choisis ton propre code à 4 chiffres et ne le donne à personne.\nLe code d'activation sert une seule fois et expire le ${new Date(r.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`;
   fenetre(`<h2>Code d'activation · ${esc(nom)}</h2><div class="code-grand">${esc(r.activation)}</div>
     <p class="s">À donner à ${esc(nom)} en main propre ou par message. Il sert une seule fois, pendant 7 jours.</p>
     <div class="msg">${esc(msg)}</div>
@@ -1357,14 +1357,14 @@ async function vReglages() {
   $("#v-reglages").innerHTML = boutonRetour("rg-plus") + `
     <div class="carte"><div class="tag">Abonnement</div>
       <div>${{ essai: "Essai gratuit", actif: "Actif", suspendu: "Suspendu" }[ab.etat] || esc(ab.etat || "—")}${ab.fin ? " · jusqu'au " + esc(dateFr(ab.fin, { day: "numeric", month: "long", year: "numeric" })) : ""}</div>
-      <p class="s">Pour renouveler ou ajouter une boutique, contactez Navette Pro.</p></div>
+      <p class="s">Pour renouveler ou ajouter une boutique, contactez Uzel Tech.</p></div>
     <div class="carte"><div class="tag">Sécurité</div>
       <p class="s">L'appli se verrouille seule après 5 minutes en arrière-plan. Votre code n'est jamais envoyé en clair.</p>
       <div class="duo"><button type="button" class="btn" id="r-code">Changer mon code</button><button type="button" class="btn" id="r-ferme">Verrouiller</button></div>
       <div class="duo"><button type="button" class="btn non" id="r-oubli">Oublier ce téléphone</button></div></div>
     <div class="carte"><div class="tag">Installer sur l'écran d'accueil</div>
       <p class="s"><b>iPhone</b> : dans Safari, touchez Partager puis « Sur l'écran d'accueil ».<br><b>Android</b> : dans Chrome, menu ⋮ puis « Installer l'application ».</p></div>
-    <p class="s" style="text-align:center">Navette Pro — Gérant · version ${VERSION}</p>`;
+    <p class="s" style="text-align:center">Uzel Tech — Gérant · version ${VERSION}</p>`;
   $("#rg-plus").onclick = () => montrer("plus");
   $("#r-ferme").onclick = () => { app("fermer").catch(() => {}); verrouiller(); };
   $("#r-oubli").onclick = () => { if (!confirm("Retirer l'accès de ce téléphone ? Il faudra un nouveau code d'activation pour revenir.")) return;

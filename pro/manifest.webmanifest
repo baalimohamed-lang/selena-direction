@@ -1,11 +1,11 @@
 {
-  "name": "Navette Pro — Gérant",
-  "short_name": "Navette Pro",
+  "name": "Uzel Tech — Gérant",
+  "short_name": "Uzel Tech",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f4c5c",
-  "theme_color": "#0f4c5c",
+  "background_color": "#111A24",
+  "theme_color": "#111A24",
   "lang": "fr",
   "icons": [
     { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
