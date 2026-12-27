@@ -970,12 +970,12 @@ function phProduit() {
   $("#v-photos").querySelectorAll("[data-vdc]").forEach((x) => x.onchange = async () => { try { await app("site_photo_couleur", { id: Number(x.dataset.vdc), couleur: x.value }); const y = p.videos.find((w) => String(w.id) === x.dataset.vdc); if (y) y.couleur = x.value; } catch (e) { alert(e.message || e); } });
 }
 
-/* ------------------------------------------------------------ Navette Pro : les clients */
+/* ------------------------------------------------------------ Uzel Caisse : les clients */
 const NP_ETAT = { essai: "Essai gratuit", actif: "Abonné", suspendu: "Suspendu" };
 const dateFr = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "—";
 let NP = [];
 async function vPro() {
-  $("#t-titre").textContent = "Navette Pro"; $("#t-sous").textContent = "Clients, abonnements, installations";
+  $("#t-titre").textContent = "Uzel Caisse"; $("#t-sous").textContent = "Clients, abonnements, installations";
   NP = await app("np_liste", {}) || [];
   const auj = new Date().toISOString().slice(0, 10);
   $("#v-pro").innerHTML = `<div class="duo" style="margin-bottom:12px"><button type="button" class="p" data-action="npnouv">＋ Nouveau client</button></div>
@@ -998,7 +998,7 @@ function npCodes(titre, lignes, note) {
     <p class="s">${esc(note)}</p><div class="duo"><button type="button" id="m-x">Fermer</button></div></div></div>`;
   $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
 }
-const NP_NOTE_INST = "À taper dans l'installateur Navette Pro, sur le PC de la boutique. Une seule fois, valable 30 jours.";
+const NP_NOTE_INST = "À taper dans l'installateur Uzel Caisse, sur le PC de la boutique. Une seule fois, valable 30 jours.";
 const NP_LIEN_APPLI = "https://direction.maison-selena.com/pro/";
 /* Chaque client a son lien : l'icône posée sur son téléphone porte son logo. */
 const npLien = (nom) => { const k = /shinobi/i.test(nom || "") ? "shinobi" : /pizz\s*maker/i.test(nom || "") ? "pizzmaker" : ""; return NP_LIEN_APPLI + (k ? "?c=" + k : ""); };
@@ -3200,7 +3200,7 @@ function fenetrePaie(p, type) {
 async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
   const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["soldes", ic("tag"), "Promotions et soldes", "prix en caisse, listes des vendeuses, offres du site"], ["equipe", ic("users"), "Équipe", "pointage, vendeuses, primes, comptes"], ["salaires", ic("cash"), "Salaires", "présence, calcul, paiements signés"], ["formation", ic("book"), "Formation", "fiches et quiz des vendeuses"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
-    ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Navette Pro", "clients, abonnements, installations"]];
+    ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Uzel Caisse", "clients, abonnements, installations"]];
   $("#v-plus").innerHTML = `<div class="choix3 vt-tuiles">${it.map(([v, ic, t, s], k) => `<button type="button" class="${TEINTES[k % TEINTES.length]}" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="tag" style="margin:0">Apparence</div><div class="s">${document.documentElement.classList.contains("sombre") ? "Sombre, verre dépoli" : "Claire"}</div></div><button type="button" id="b-theme">${document.documentElement.classList.contains("sombre") ? "Passer en clair" : "Passer en sombre"}</button></div>`);
   $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:12px"><div class="tag" style="margin:0 0 8px">Langue</div><div style="display:flex;gap:8px" dir="ltr">${[["fr", "Français"], ["ar", "العربية"], ["en", "English"]].map(([k, n]) => `<button type="button" data-langue="${k}" style="flex:1;${(window.LANGUES && LANGUES.lire()) === k ? "border:1.5px solid var(--cu);font-weight:600" : ""}">${n}</button>`).join("")}</div></div>`);
@@ -3727,7 +3727,7 @@ Object.assign(ACTIONS, {
     $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
     document.querySelectorAll("[data-rouvrir]").forEach((k) => k.onclick = async () => { try { await app("alerte_rouvrir", { cle: k.dataset.rouvrir }); $("#modal").innerHTML = ""; await rafraichir(); } catch (e) { dire(e); } });
   } catch (e) { dire(e); } },
-  npnouv: () => fenetre("Nouveau client Navette Pro", `
+  npnouv: () => fenetre("Nouveau client Uzel Caisse", `
       <label>Nom du commerce</label><input id="m-com" required maxlength="60" placeholder="ex. Tissus El Bahia">
       <label>Gérant (prénom et nom)</label><input id="m-con" maxlength="60">
       <label>Téléphone</label><input id="m-tel" inputmode="tel" maxlength="20">

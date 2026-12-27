@@ -186,7 +186,7 @@ Trésorerie|الخزينة|Treasury
 Mes dépenses|مصاريفي|My expenses
 Promotions et soldes|العروض والتخفيضات|Promotions and sales
 Site Maison Selena|موقع ميزون سيلينا|Maison Selena website
-Navette Pro|Navette Pro|Navette Pro
+Uzel Caisse|Uzel Caisse|Uzel Caisse
 fidèles, couturières, commandes, réseaux|الوفيّات، الخيّاطات، الطلبيات، التواصل|loyal clients, dressmakers, orders, social
 commandes en ligne, produits, comptes pro|طلبات الموقع، المنتجات، حسابات المحترفين|online orders, products, pro accounts
 commandes couture, équipe, prix|طلبيات الخياطة، الفريق، الأسعار|sewing orders, team, prices
