@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-27-1445";
+  const ici = "12-27-1810";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -902,7 +902,7 @@ async function carteAccesPhotos() {
   const z = $("#v-site"); if (!z || vueActive !== "site") return;
   if ($("#acces-ph")) $("#acces-ph").remove();
   z.insertAdjacentHTML("afterbegin", `<div class="carte" id="acces-ph" style="grid-column:1/-1"><b>Photos du site par Mohammed</b>
-    <p class="s">${e.jusqu ? "Ouvert jusqu'à " + esc(heureDe(e.jusqu)) + "." : "Fermé. Il pourra ajouter photos et vidéos et mettre en ligne, sans rien supprimer."}</p>
+    <p class="s">${e.jusqu ? "Ouvert jusqu'à " + esc(heureDe(e.jusqu)) + "." : "Fermé. Il pourra ajouter ou retirer des photos et mettre en ligne. Il ne peut pas supprimer un produit."}</p>
     <div class="duo">${e.jusqu ? `<button type="button" class="non" data-acph="0">Fermer maintenant</button>` : `<button type="button" data-acph="4">Ouvrir 4 heures</button><button type="button" class="p" data-acph="10">Toute la journée</button>`}</div></div>`);
   $("#acces-ph").querySelectorAll("[data-acph]").forEach((b) => b.onclick = async () => { b.disabled = true; const h = Number(b.dataset.acph);
     try { await rpc("app_photos", { j: JETON, fn: h ? "ouvrir" : "fermer", a: { heures: h } }); await carteAccesPhotos(); } catch (er) { b.disabled = false; dire(er); } });
@@ -943,7 +943,7 @@ function phProduit() {
   const p = PH.find((x) => x.id === PH_ID); if (!p) return phListe();
   p.photos_coul = p.photos_coul || {};
   const noms = new Set(p.variantes.map((v) => v.couleur));
-  const vignette = (id) => `<img data-ph="${id}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;background:var(--line)">`;
+  const vignette = (id) => `<span style="position:relative;display:inline-block;margin:0 8px 8px 0"><img data-ph="${id}" alt="" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:8px;background:var(--line)"><button type="button" data-phx="${id}" aria-label="Retirer cette photo" style="position:absolute;top:-9px;right:-9px;min-height:0;width:30px;height:30px;padding:0;border-radius:50%;font-size:14px;line-height:1;background:var(--card,#232a36)">✕</button></span>`;
   const bouton = (lib, attr, accept) => `<label class="petit" style="flex:none;margin:0;position:relative;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer"><span>${lib}</span><input type="file" ${attr} accept="${accept}" style="position:absolute;opacity:0;width:1px;height:1px;left:0;top:0"></label>`;
   $("#v-photos").innerHTML = `<button type="button" class="petit" id="ph-ret">‹ Tous les tissus</button><h2>${esc(p.titre)}</h2>
     <p class="s">${p.prix != null ? esc(da(p.prix)) + (p.unite === "m" ? " / m · " : " · ") : ""}${p.visible ? `<b class="vert">En ligne</b> : chaque photo ajoutée se voit tout de suite sur le site.` : `<b>Pas encore en ligne.</b>`}</p>
@@ -955,6 +955,8 @@ function phProduit() {
       ${p.variantes.length > 1 ? `<label>Couleur filmée</label><select data-vdc="${x.id}"><option value="">Choisir la couleur…</option>${p.variantes.map((v) => `<option value="${esc(v.couleur)}"${v.couleur === x.couleur ? " selected" : ""}>${esc(nomDesign(v))}</option>`).join("")}</select>` : ""}</div>`).join("")}
     ${bouton("＋ Vidéo", "id=\"ph-vd\"", "video/*")}<p id="ph-etat" class="s"></p>
     ${p.visible ? "" : `<button type="button" class="p" id="ph-pub" style="width:100%;min-height:54px;margin-top:18px">Mettre en ligne</button><p class="s">Vérifiez d'abord que chaque couleur a sa photo.</p>`}`;
+  $("#v-photos").querySelectorAll("[data-phx]").forEach((x) => x.onclick = async () => { const id = Number(x.dataset.phx); if (!confirm("Retirer cette photo du site ?")) return; x.disabled = true;
+    try { await app("site_photo_suppr", { id }); p.photos = p.photos.filter((y) => y !== id); delete p.photos_coul[id]; } catch (e) { alert(e.message || e); } rendre(); });
   if ($("#ph-pub")) $("#ph-pub").onclick = async () => { const b = $("#ph-pub"); b.disabled = true; try { await mettreEnLigne(p); } catch (e) { alert(e.message || e); } if (PH_ID === p.id && vueActive === "photos") phProduit(); };
   $("#ph-ret").onclick = phListe;
   $("#v-photos").querySelectorAll("[data-ph]").forEach(async (im) => { try { const r = await app("site_photo", { id: Number(im.dataset.ph) }); im.src = r.url ? (/^https?:/.test(r.url) ? r.url : LIEN_SITE + r.url) : "data:" + r.mime + ";base64," + r.data; } catch (_) {} });
