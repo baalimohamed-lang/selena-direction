@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-28-1530";
+  const ici = "12-28-1640";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -2674,7 +2674,12 @@ async function fenetreArticle(a) {
     <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="ma-deux" checked style="width:auto"> Même prix dans l'autre boutique</label>
     ${autres.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="ma-gamme" style="width:auto"> Même prix pour toute la gamme de couleurs</label>
     <div id="ma-gl" hidden><p class="s" id="ma-gn" style="margin:6px 0"></p><div style="max-height:260px;overflow:auto">${autres.map(ligneG).join("")}</div></div>` : ""}
-    ${soldesOuverts ? `<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="ma-solde" ${a.normal ? "checked" : ""} style="width:auto"> Prix soldé : retour au prix normal le 5 janvier</label>` : ""}
+    <div id="ma-cadre" hidden style="margin-top:10px;padding:10px 12px;border:1px solid rgba(128,128,128,.3);border-radius:12px">
+      <p class="s" style="margin:0 0 6px">Prix de base : <b>${da(a.normal || a.vente)}</b>${a.normal ? " · en offre à " + da(a.vente) : ""}</p>
+      ${soldesOuverts ? `<label style="display:flex;gap:8px;align-items:center;margin:4px 0;text-transform:none;letter-spacing:0"><input type="radio" name="ma-type" value="offre" checked style="width:auto;flex:none"> <span><b>Prix d'offre</b> · le prix de base revient tout seul le 5 janvier</span></label>` : ""}
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0;text-transform:none;letter-spacing:0"><input type="radio" name="ma-type" value="base" ${soldesOuverts ? "" : "checked"} style="width:auto;flex:none"> <span><b>Nouveau prix de base</b> · définitif</span></label>
+      <div id="ma-pm" ${soldesOuverts ? "hidden" : ""}><label>Motif du changement définitif</label><input id="ma-pmotif" placeholder="Ex. nouvel arrivage plus cher"></div>
+    </div>
     <label>Stock réel (${esc(a.unite || "m")}) <span class="s">· seulement si vous avez recompté</span></label><input id="ma-stock" inputmode="decimal" placeholder="${qte(a.stock)}">
     <label>Motif <span class="s">· facultatif</span></label><input id="ma-motif" placeholder="Ex. recompté en boutique">
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ma-actif" ${a.actif === false ? "" : "checked"} style="width:auto"> Article actif (visible à la caisse)</label>
@@ -2697,11 +2702,24 @@ async function fenetreArticle(a) {
       const cibles = [{ b: a.boutique, id: a.id }];
       if (gamme) document.querySelectorAll("[data-gk]").forEach((c) => { const x = autres[Number(c.dataset.gk)]; if (c.checked && (deux || x.b === a.boutique)) cibles.push({ b: x.b, id: x.id }); });
       else if (deux && G.jumeau) cibles.push({ b: a.boutique === "rouiba" ? "lyre" : "rouiba", id: G.jumeau });
-      await app("prix_gamme", { ...prix, cibles, solde: !!($("#ma-solde") && $("#ma-solde").checked) });
+      const extra = {};
+      if (prix.vente) {
+        const ty = (document.querySelector('[name="ma-type"]:checked') || {}).value || "base";
+        if (ty === "base") {
+          const mo = $("#ma-pmotif").value.trim();
+          if (mo.length < 3) throw new Error("Changer le prix de base est définitif : écrivez le motif.");
+          if (!confirm(`Nouveau prix de base : ${da(Number(prix.vente))} pour ${cibles.length} article${cibles.length > 1 ? "s" : ""}.\nL'ancien prix de base (${da(a.normal || a.vente)}) ne reviendra pas. Confirmer ?`)) throw new Error("Annulé : rien n'a été changé.");
+          extra.definitif = true; extra.motif = mo;
+        }
+      }
+      await app("prix_gamme", { ...prix, cibles, ...extra });
       delete ch.vente; delete ch.mini;
     }
     if (Object.keys(ch).length) await app("article_modifier", { b: a.boutique, id: a.id, champs: ch });
   }, "Envoyer");
+  const majCadre = () => { const nv = nombre($("#ma-vente").value.trim()); $("#ma-cadre").hidden = !(nv > 0 && nv !== Number(a.vente));
+    const ty = document.querySelector('[name="ma-type"]:checked'); $("#ma-pm").hidden = !(ty && ty.value === "base"); };
+  $("#ma-vente").oninput = majCadre; document.querySelectorAll('[name="ma-type"]').forEach((r) => r.onchange = majCadre); majCadre();
   const majG = () => { if (!$("#ma-gamme")) return;
     const deux = $("#ma-deux").checked; let n = 1, autre = 0; $("#ma-gl").hidden = !$("#ma-gamme").checked;
     document.querySelectorAll("[data-gk]").forEach((c) => { const x = autres[Number(c.dataset.gk)], vu = deux || x.b === a.boutique;
