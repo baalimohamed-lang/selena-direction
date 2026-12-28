@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-28-1415";
+  const ici = "12-28-1530";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -2575,7 +2575,7 @@ async function vAccueil() {
 let PROMOS = [];
 let ST_B = "toutes", ST_L = {};
 async function vStock() {
-  const [I, P] = await Promise.all([app("inventaire_jour", {}), app("promos", {}).catch(() => [])]);
+  const [I, P, CPT] = await Promise.all([app("inventaire_jour", {}), app("promos", {}).catch(() => []), app("comptages", {}).catch(() => [])]);
   PROMOS = P || [];
   const st = (I && I.stock) || [];
   const tv = st.reduce((t, b) => t + Number(b.valeur_vente || 0), 0);
@@ -2626,6 +2626,22 @@ async function vStock() {
       $("#st-res").querySelectorAll("[data-promoart]").forEach((x) => x.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); const [b, id] = x.dataset.promoart.split("|"); fenetrePromo({ boutique: b, article: id, lib: x.dataset.lib }); });
       $("#st-res").querySelectorAll("[data-stk]").forEach((x) => x.onclick = () => fenetreArticle(stR[Number(x.dataset.stk)]));
     } catch (er2) { if (tour === stTour && $("#st-res")) $("#st-res").innerHTML = `<div class="err">${esc(er2.message)}</div>`; } };
+  /* Comptages du matin : faits à l'aveugle en boutique, écarts visibles ici seulement. */
+  { const C = CPT || [], fj = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+    const q2 = (n, u) => String(Math.round(Number(n) * 100) / 100).replace(".", ",") + (u === "m" ? " m" : " p.");
+    const nomL = (l) => [l.des, l.num != null && l.num !== "" && !String(l.des).includes("N°" + l.num) ? "N° " + l.num : "", l.coul].filter(Boolean).join(" · ");
+    const ligne = (c, l, k) => { const e = Number(l.ecart) || 0, juste = !l.introuvable && Math.abs(e) < 0.05;
+      return `<div class="ligne"><div class="ligne-g"><b>${esc(nomL(l))}</b><div class="s">logiciel ${esc(q2(l.attendu, l.unite))} · ${l.introuvable ? '<b class="rouge">introuvable</b>' : "compté " + esc(q2(l.compte, l.unite))}</div></div>
+        <div class="ligne-d">${juste ? '<b class="vert">juste</b>' : `<b class="rouge">${e > 0 ? "+" : "−"}${esc(q2(Math.abs(e), l.unite))}</b>${l.introuvable ? "" : `<div><button type="button" class="petit" data-cptfix="${esc(c.boutique)}|${c.id}|${k}">Corriger le stock</button></div>`}`}</div></div>`; };
+    $("#v-stock").insertAdjacentHTML("beforeend", `<div class="carte"><div class="tag">Comptages du matin</div>
+      <p class="s">Chaque matin, après le pointage, la caisse désigne une présente qui compte 5 articles sans voir le chiffre du logiciel. Les écarts ne s'affichent qu'ici.</p>
+      ${C.length ? C.map((c) => `<details style="border-top:1px solid var(--line);padding:8px 0"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:10px"><span><b>${esc(fj(c.jour))} · ${esc(nb(c.boutique))}</b><span class="s"> · ${esc(c.nom || "")}</span></span>
+          <span>${!c.fait ? `<b class="rouge">pas encore fait${Number(c.reports) ? " · reporté " + Number(c.reports) + " fois" : ""}</b>` : Number(c.nb_ecarts) ? `<b class="rouge">${Number(c.nb_ecarts)} écart${Number(c.nb_ecarts) > 1 ? "s" : ""}</b>` : '<b class="vert">tout juste</b>'}</span></summary>
+          ${c.fait ? `<p class="s">Signé par ${esc(c.par || c.nom || "")} à ${esc(new Date(c.fait).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))}${Number(c.reports) ? " · reporté " + Number(c.reports) + " fois" : ""}${Number(c.valeur_ecart) ? " · écart en valeur de vente : " + esc(da(c.valeur_ecart)) : ""}</p>${(c.lignes || []).map((l, k) => ligne(c, l, k)).join("")}` : `<p class="s">Articles tirés : ${(c.lignes || []).map((l) => esc(nomL(l))).join(" ; ")}</p>`}</details>`).join("")
+        : `<p class="s">Aucun comptage pour l'instant. Le premier se lance à la prochaine ouverture des boutiques, après le premier pointage.</p>`}</div>`);
+    document.querySelectorAll("[data-cptfix]").forEach((b) => b.onclick = async () => { const [bq, id, k] = b.dataset.cptfix.split("|"), c = C.find((x) => x.boutique === bq && String(x.id) === id), l = c && c.lignes[Number(k)]; if (!l) return;
+      if (!confirm(`Mettre le stock de « ${nomL(l)} » (${nb(bq)}) à ${q2(l.compte, l.unite)} ? Le logiciel avait ${q2(l.attendu, l.unite)}.`)) return; b.disabled = true;
+      try { await app("article_modifier", { b: bq, id: l.articleId, champs: { stock: String(l.compte), motif: `Comptage du matin du ${c.jour} (${c.par || c.nom})` } }); b.textContent = "Envoyé à la caisse ✓"; } catch (e) { b.disabled = false; dire(e); } }); }
   document.querySelectorAll("[data-stb]").forEach((b) => b.onclick = () => { ST_B = b.dataset.stb; stMax = 150; document.querySelectorAll("[data-stb]").forEach((y) => y.classList.toggle("p", y === b)); $("#st-res").innerHTML = ""; stChercher(); });
   document.querySelectorAll("[data-stb2]").forEach((x) => x.onclick = () => { const b = document.querySelector(`[data-stb="${x.dataset.stb2}"]`); if (b) { b.click(); scrollTo(0, 0); } });
   if (ST_B !== "toutes") { ST_L = {}; setTimeout(stChercher, 0); }
