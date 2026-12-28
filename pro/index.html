@@ -14,6 +14,18 @@
 <meta name="apple-mobile-web-app-title" content="Uzel Caisse">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
+/* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
+(function () { var ici = "12-28-1520"; window.VERSION = ici;
+  try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+    t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
+    var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
+    u.searchParams.set("v", t); location.replace(u.toString()); }).catch(function () {}); } catch (e) {}
+  document.addEventListener("visibilitychange", function () { if (document.hidden) return;
+    fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { t = (t || "").trim();
+      if (t && t !== ici && /^[0-9-]{6,14}$/.test(t)) { var u = new URL(location.href); if (u.searchParams.get("v") !== t) { u.searchParams.set("v", t); location.replace(u.toString()); } } }).catch(function () {}); });
+})();
+</script>
+<script>
 /* Lien du commerce (…/pro/?c=shinobi) : l'icône et le nom posés sur l'écran d'accueil sont ceux du client. Sans ce lien : Uzel Caisse. */
 window.MARQUE = (function () {
   var N = { shinobi: "Shinobishop", pizzmaker: "Pizz Maker" }, c = new URLSearchParams(location.search).get("c");
@@ -189,6 +201,28 @@ body:has(.cmd-cols) main{max-width:1100px}
 .cp-im img,.cp-im video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cp-im.grande{height:230px;margin:10px 0}
 @keyframes pulse{50%{opacity:.7}}
+/* Verre noir : fond profond, cartes en verre depoli, lueur de la couleur du commerce. */
+body.th-verre{background:radial-gradient(120% 60% at 85% -5%,color-mix(in srgb,var(--th-accent) 32%,transparent),transparent 60%),radial-gradient(90% 50% at 0% 100%,color-mix(in srgb,var(--th-accent) 16%,transparent),transparent 65%),#09090b;background-attachment:fixed}
+body.th-verre header{background:rgba(12,12,14,.62);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border-bottom:1px solid rgba(255,255,255,.09)}
+body.th-verre nav{background:rgba(12,12,14,.66);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border-top:1px solid rgba(255,255,255,.09)}
+body.th-verre .carte,body.th-verre .tuiles button,body.th-verre .bq-c,body.th-verre .bq{background:rgba(255,255,255,.055);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.10);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07)}
+body.th-verre .tuiles button{border-left:1px solid rgba(255,255,255,.10)}
+body.th-verre .tuiles button b{letter-spacing:.01em}
+body.th-verre .btn,body.th-verre .puces button,body.th-verre input,body.th-verre select{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--txt)}
+body.th-verre .boite{background:rgba(22,22,25,.86);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);border:1px solid rgba(255,255,255,.10);color:var(--txt)}
+body.th-verre #verrou{background:radial-gradient(110% 55% at 50% 0%,color-mix(in srgb,var(--th-accent) 38%,transparent),transparent 62%),#09090b}
+body.th-verre .pave button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10)}
+body.th-verre header img{width:36px;height:36px}
+/* Le coup de sabre (Shinobi) : deux lames qui se croisent, puis le nom. */
+#sabre{position:fixed;inset:0;z-index:60;background:#09090b;pointer-events:none;animation:sabreFond 1.7s linear forwards}
+#sabre.leger{background:transparent}
+#sabre svg{position:absolute;inset:0;width:100%;height:100%}
+#sabre .c1,#sabre .c2{animation:.34s cubic-bezier(.45,0,.15,1) both}#sabre .c1{animation-name:sbCoup1}#sabre .c2{animation-name:sbCoup2;animation-delay:.4s}
+#sabre .lame{fill:var(--th-accent,#b8452f)}#sabre .fil{fill:#fff}
+#sabre b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#09090b;color:#fff;padding:12px 26px;border-radius:6px;font-size:26px;letter-spacing:.08em;white-space:nowrap;opacity:0;animation:sbNom 1.7s ease-out forwards}
+@keyframes sbCoup1{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes sbCoup2{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
+@keyframes sabreFond{0%,76%{opacity:1}100%{opacity:0}}@keyframes sbNom{0%,44%{opacity:0}52%,80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#sabre{display:none}}
 </style>
 </head>
 <body>
@@ -251,16 +285,24 @@ function appliquerTheme(T) {
   if (!T || typeof T !== "object") T = null;
   b.classList.toggle("th-sombre", !!(T && T.sombre));
   b.classList.toggle("th-chic", !!(T && T.sombre && T.chic));
+  b.classList.toggle("th-verre", !!(T && T.sombre && T.verre));
   b.classList.toggle("th-clair", !!(T && T.clair && !T.sombre));
   const v = { "--creme": T && T.fond, "--carte": T && T.carte, "--line": T && T.ligne, "--txt": T && T.texte, "--s": T && T.doux, "--th-accent": T && T.accent, "--th-jaune": T && T.jaune, "--th-vert": T && T.vert };
   Object.entries(v).forEach(([k, x]) => (x && /^#[0-9a-fA-F]{3,8}$/.test(x) ? r.setProperty(k, x) : r.removeProperty(k)));
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", T && T.sombre ? (T.chic ? "#17181b" : "#000000") : T && T.clair && /^#[0-9a-fA-F]{6}$/.test(T.accent) ? T.accent : "#0f4c5c");
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", T && T.sombre ? (T.chic ? "#17181b" : T.verre ? "#09090b" : "#000000") : T && T.clair && /^#[0-9a-fA-F]{6}$/.test(T.accent) ? T.accent : "#0f4c5c");
   document.querySelectorAll("header img, #verrou img, header .sceau, #verrou .sceau").forEach((el) => {
     if (el.classList.contains("sceau")) el.remove();
     else { el.style.display = T && T.sceau ? "none" : ""; el.src = T && /^logos\/[a-z0-9-]+\.png$/.test(T.logo || "") ? T.logo : window.MARQUE ? window.MARQUE.icone : "icone-192.png"; } });
   if (T && T.sceau) [["header", "afterbegin"], ["#verrou", "afterbegin"]].forEach(([q, w]) => {
     const z = document.querySelector(q); if (z) z.insertAdjacentHTML(w, `<span class="sceau" aria-hidden="true">${esc(String(T.sceau).slice(0, 2))}</span>`); });
 }
+/* Coup de sabre : a l'ouverture (plein ecran, avec le nom) et, en plus leger, quand une vente tombe pendant que l'appli est ouverte. */
+function sabre(texte, leger) { const T = themeGarde(); if (!T || !T.sabre) return; const v = document.getElementById("sabre"); if (v) v.remove();
+  document.body.insertAdjacentHTML("beforeend", `<div id="sabre"${leger ? ' class="leger"' : ""} aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none">
+    <g class="c1"><polygon class="lame" points="0,86 50,47.4 100,14 51,52.6"/><polygon class="fil" points="10,78.4 50,49 92,19.4 51,50.6"/></g>
+    <g class="c2"><polygon class="lame" points="100,86 49,52.6 0,14 50,47.4"/><polygon class="fil" points="90,79.4 49,50.6 8,20.2 50,49"/></g></svg>${texte ? `<b>${esc(texte)}</b>` : ""}</div>`);
+  setTimeout(() => { const x = document.getElementById("sabre"); if (x) x.remove(); }, 1750); }
+let TK_VUS = null;
 function themeGarde() { try { return JSON.parse(lire("np.theme") || "null"); } catch (_) { return null; } }
 const art = (x) => [x.des, x.num != null && x.num !== "" ? "N°" + x.num : "", x.coul].filter(Boolean).join(" · ");
 
@@ -347,7 +389,7 @@ async function touche(k) {
 function ouvert(r) {
   JETON = r.jeton; ORG = r.org; ecrire("np.org", r.org); if (r.commerce) ecrire("np.commerce", r.commerce);
   try { sessionStorage.setItem("np.j", JETON); } catch (_) {}
-  $("#verrou").classList.add("cache"); $("#v-err").textContent = "";
+  $("#verrou").classList.add("cache"); $("#v-err").textContent = ""; TK_VUS = null; sabre(lire("np.commerce") || "");
   montrer(vue); CMD.L = null; CMD.actif = true; chargerCmd();
 }
 $("#v-act-ok").onclick = () => {
@@ -417,6 +459,7 @@ async function vAccueil() {
   $("#t-titre").textContent = (A.theme && A.theme.titre) || A.commerce || "Uzel Caisse";
   $("#t-sous").textContent = dateFr(ajd());
   const tot = BQ.reduce((s, b) => s + Number(b.ca_jour || 0), 0), tk = BQ.reduce((s, b) => s + Number(b.tickets_jour || 0), 0);
+  if (TK_VUS !== null && tk > TK_VUS) sabre(da(tot), true); TK_VUS = tk;
   const ab = A.abonnement || {}, jours = A.jours || [], mx = Math.max(1, ...jours.map((j) => Number(j.ca) || 0));
   const reste = ab.fin ? Math.round((new Date(ab.fin + "T12:00:00") - new Date()) / 864e5) : null;
   const evo = Number(A.mois_prec_meme) > 0 ? Math.round((Number(A.mois) / Number(A.mois_prec_meme) - 1) * 100) : null;
