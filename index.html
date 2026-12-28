@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-28-1405";
+  const ici = "12-28-1415";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -3345,11 +3345,7 @@ async function vSite() {
           <div class="duo"><button type="button" data-action="sprixtous" data-c="1">Cacher tous les prix</button><button type="button" data-action="sprixtous" data-c="0">Montrer tous les prix</button></div></details>`;
     } else {
       const L = de(rayonSite), att = L.filter((p) => !p.visible), vis = L.filter((p) => p.visible), hc = rayonSite === "haute-couture";
-      /* Fleches pour choisir l'ordre d'affichage sur le site (monter / descendre dans le rayon). */
-      const fleches = (p, i, arr) => `<div style="display:flex;flex-direction:column;gap:3px;flex:none">
-          <button type="button" class="petit" data-action="sord" data-id="${p.id}" data-dir="up" data-cat="${esc(rayonSite)}" data-vis="${p.visible ? 1 : 0}"${i === 0 ? " disabled" : ""} aria-label="Monter" style="min-height:30px;width:38px;padding:0">▲</button>
-          <button type="button" class="petit" data-action="sord" data-id="${p.id}" data-dir="down" data-cat="${esc(rayonSite)}" data-vis="${p.visible ? 1 : 0}"${i === arr.length - 1 ? " disabled" : ""} aria-label="Descendre" style="min-height:30px;width:38px;padding:0">▼</button></div>`;
-      const ligneP = (p, i, arr) => `<div class="ligne" style="align-items:center;gap:8px">${arr.length > 1 ? fleches(p, i, arr) : ""}<div data-action="sprod" data-id="${p.id}" style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer">
+      const ligneP = (p, i, arr) => `<div class="ligne" data-oid="${p.id}" data-vis="${p.visible ? 1 : 0}" style="align-items:center;gap:8px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:var(--card)"><div data-action="sprod" data-id="${p.id}" style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer">
           ${p.photos.length ? `<img data-action="sapercu" data-id="${p.photos[0]}" data-ph="${p.photos[0]}" alt="" style="flex:none;width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--line);cursor:zoom-in">` : `<div style="flex:none;width:56px;height:56px;border-radius:10px;border:1px dashed var(--soft)"></div>`}
           <div class="ligne-g" style="min-width:0"><b>${esc(p.titre)}</b>
             <div class="s">${p.variantes.length} couleur${p.variantes.length > 1 ? "s" : ""} · ${p.photos.length ? p.photos.length + " photo" + (p.photos.length > 1 ? "s" : "") : '<b class="rouge">sans photo</b>'}${(p.videos || []).length ? " · vidéo" : ""}</div>
@@ -3360,9 +3356,10 @@ async function vSite() {
         <button type="button" class="p" data-action="${hc ? "screation" : "sajout"}" style="width:100%">＋ Ajouter un produit</button>
         <p class="s" style="margin:8px 2px 14px">${hc ? "Création sur mesure, sans stock : elle se crée ici directement." : "Le produit vient de Navette (stock, couleurs, prix). Il reste caché tant que vous n'avez pas touché « Mettre en ligne »."}</p>
         ${att.length ? `<div class="carte"><b>Pas encore en ligne · ${att.length}</b><p class="s">Touchez un produit pour vérifier ses photos, ou mettez-le en ligne directement.</p>${att.map(ligneP).join("")}</div>` : ""}
-        ${vis.length ? `<div class="carte"><b class="vert">En ligne · ${vis.length}</b>${vis.map(ligneP).join("")}</div>` : ""}
+        ${vis.length ? `<div class="carte"><b class="vert">En ligne · ${vis.length}</b>${vis.length > 1 ? `<p class="s">Pour changer l'ordre sur le site : maintenez le doigt sur une ligne, puis glissez-la à la place voulue.</p>` : ""}${vis.map(ligneP).join("")}</div>` : ""}
         ${L.length ? "" : `<div class="carte"><p class="s">Ce rayon est vide pour l'instant.</p></div>`}</div>`;
       z.querySelectorAll("img[data-ph]").forEach(async (im) => { try { const r = await app("site_photo", { id: Number(im.dataset.ph) }); im.src = r.url ? (/^https?:/.test(r.url) ? r.url : LIEN_SITE + r.url) : "data:" + r.mime + ";base64," + r.data; } catch (_) {} });
+      glisserLignes(z);
     }
   } else if (sousSite === "comptes") {
     const C = SITE.comptes = await app("site_comptes", {});
@@ -3415,6 +3412,48 @@ function msgCliente(c) {
     prete: `Bonjour ${n}, votre commande ${c.numero} est prête` + (c.reception === "livraison" ? " et part en livraison." : ` : vous pouvez la récupérer à la boutique de ${c.reception === "lyre" ? "la rue de la Lyre (Alger)" : "Rouiba"}.`),
     livree: `Bonjour ${n}, merci pour votre confiance. À bientôt chez Maison Selena.`,
     annulee: `Bonjour ${n}, votre commande ${c.numero} a été annulée.` }[c.statut] || "";
+}
+/* Ordre des produits sur le site : on maintient une ligne (ou on la tire a la souris) et on la glisse a sa place, comme sur iPhone. */
+let GLISSE_CLIC = 0;
+document.addEventListener("click", (e) => { if (Date.now() - GLISSE_CLIC < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
+function glisserLignes(z) {
+  z.querySelectorAll(".ligne[data-oid]").forEach((row) => {
+    const parent = row.parentElement; if (parent.querySelectorAll(":scope > .ligne[data-oid]").length < 2) return;
+    let tmp = null, actif = false, prise = 0, y0 = 0, x0 = 0, avant = "";
+    const ids = () => [...parent.querySelectorAll(":scope > .ligne[data-oid]")].map((r) => r.dataset.oid).join(",");
+    const debut = (y) => { actif = true; occupe = true; avant = ids(); prise = y - row.getBoundingClientRect().top;
+      row.style.position = "relative"; row.style.zIndex = 5; row.style.boxShadow = "0 8px 24px rgba(0,0,0,.22)"; row.style.borderRadius = "12px"; row.style.transition = "none";
+      try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} };
+    const bouge = (y) => {
+      const frere = (el) => el && el.matches && el.matches(".ligne[data-oid]") ? el : null;
+      for (let n = 0; n < 40; n++) { const p = frere(row.previousElementSibling), s = frere(row.nextElementSibling);
+        if (p) { const r = p.getBoundingClientRect(); if (y < r.top + r.height / 2) { parent.insertBefore(row, p); continue; } }
+        if (s) { const r = s.getBoundingClientRect(); if (y > r.top + r.height / 2) { parent.insertBefore(s, row); continue; } }
+        break; }
+      row.style.transform = ""; const haut = row.getBoundingClientRect().top; row.style.transform = `translateY(${Math.round(y - prise - haut)}px) scale(1.02)`;
+      if (y < 90) window.scrollBy(0, -14); else if (y > window.innerHeight - 110) window.scrollBy(0, 14); };
+    const fin = async () => { clearTimeout(tmp); tmp = null; if (!actif) return; actif = false; GLISSE_CLIC = Date.now();
+      ["position", "zIndex", "boxShadow", "borderRadius", "transform", "transition"].forEach((k) => { row.style[k] = ""; });
+      const apres = ids(); occupe = false; if (apres === avant) return;
+      const dep = row.dataset.vis === "1" ? 10 : 1000, maj = [];
+      apres.split(",").forEach((id, k) => { const p = (SITE.produits || []).find((x) => String(x.id) === id), o = dep + k * 10; if (p && p.ordre !== o) { p.ordre = o; maj.push(p); } });
+      try { await Promise.all(maj.map((p) => app("site_produit_ecrire", { id: p.id, ordre: String(p.ordre) }))); } catch (e) { dire(e); rafraichir(); } };
+    /* doigt : appui long, puis on glisse */
+    row.addEventListener("touchstart", (e) => { if (e.touches.length !== 1 || e.target.closest("button")) return; const t = e.touches[0]; y0 = t.clientY; x0 = t.clientX;
+      clearTimeout(tmp); tmp = setTimeout(() => debut(y0), 380); }, { passive: true });
+    row.addEventListener("touchmove", (e) => { const t = e.touches[0];
+      if (actif) { e.preventDefault(); e.stopPropagation(); bouge(t.clientY); }
+      else if (tmp && (Math.abs(t.clientY - y0) > 9 || Math.abs(t.clientX - x0) > 9)) { clearTimeout(tmp); tmp = null; } }, { passive: false });
+    const lache = (e) => { if (actif) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } fin(); };
+    row.addEventListener("touchend", lache); row.addEventListener("touchcancel", lache);
+    row.addEventListener("contextmenu", (e) => { if (actif || tmp) e.preventDefault(); });
+    /* souris : on tire la ligne */
+    row.addEventListener("mousedown", (e) => { if (e.button !== 0 || e.target.closest("button")) return; const y = e.clientY;
+      const mv = (ev) => { if (!actif && Math.abs(ev.clientY - y) > 6) debut(y); if (actif) { ev.preventDefault(); bouge(ev.clientY); } };
+      const up = () => { removeEventListener("mousemove", mv); removeEventListener("mouseup", up); fin(); };
+      addEventListener("mousemove", mv); addEventListener("mouseup", up); });
+    row.querySelectorAll("img").forEach((im) => { im.draggable = false; });
+  });
 }
 const fenSite = (titre, html, ok, bouton) => fenetre(titre, html, ok, bouton);
 Object.assign(ACTIONS, {
@@ -3538,14 +3577,6 @@ Object.assign(ACTIONS, {
     $("#m-ph-cam").onchange = () => ajouterPhotos($("#m-ph-cam"));
     $("#m-sup").onclick = async () => { if (!confirm("Supprimer tout le produit du site, avec ses photos et sa vidéo ? (Rien ne change dans Navette.)")) return; await app("site_produit_ecrire", { id: p.id, supprimer: true }); $("#modal").innerHTML = ""; rafraichir(); };
   },
-  /* Monter / descendre un produit dans son rayon : le site affiche les produits dans cet ordre. */
-  sord: async (b) => { if (b.disabled) return; const id = Number(b.dataset.id), dir = b.dataset.dir, cat = b.dataset.cat, vis = b.dataset.vis === "1";
-    const g = (SITE.produits || []).filter((p) => p.categorie === cat && !!p.visible === vis);
-    const i = g.findIndex((p) => p.id === id); if (i < 0) return; const j = dir === "up" ? i - 1 : i + 1; if (j < 0 || j >= g.length) return;
-    const tmp = g[i]; g[i] = g[j]; g[j] = tmp;
-    const dep = vis ? 10 : 1000, maj = []; g.forEach((p, k) => { const o = dep + k * 10; if (p.ordre !== o) { p.ordre = o; maj.push(p); } });
-    document.querySelectorAll('[data-action="sord"]').forEach((x) => x.disabled = true);
-    try { for (const p of maj) await app("site_produit_ecrire", { id: p.id, ordre: String(p.ordre) }); } catch (e) { dire(e); } rafraichir(); },
   /* Agrandir la photo d'un produit, pour voir le rendu sans aller sur le site. */
   sapercu: async (b) => { const id = Number(b.dataset.id); if (!id) return;
     try { const r = await app("site_photo", { id }); const u = r.url ? (/^https?:/.test(r.url) ? r.url : LIEN_SITE + r.url) : "data:" + r.mime + ";base64," + r.data;
