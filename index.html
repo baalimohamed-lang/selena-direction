@@ -3338,8 +3338,12 @@ async function vSite() {
           <div class="duo"><button type="button" data-action="sprixtous" data-c="1">Cacher tous les prix</button><button type="button" data-action="sprixtous" data-c="0">Montrer tous les prix</button></div></details>`;
     } else {
       const L = de(rayonSite), att = L.filter((p) => !p.visible), vis = L.filter((p) => p.visible), hc = rayonSite === "haute-couture";
-      const ligneP = (p) => `<div class="ligne" style="align-items:center;gap:10px"><div data-action="sprod" data-id="${p.id}" style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer">
-          ${p.photos.length ? `<img data-ph="${p.photos[0]}" alt="" style="flex:none;width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--line)">` : `<div style="flex:none;width:56px;height:56px;border-radius:10px;border:1px dashed var(--soft)"></div>`}
+      /* Fleches pour choisir l'ordre d'affichage sur le site (monter / descendre dans le rayon). */
+      const fleches = (p, i, arr) => `<div style="display:flex;flex-direction:column;gap:3px;flex:none">
+          <button type="button" class="petit" data-action="sord" data-id="${p.id}" data-dir="up" data-cat="${esc(rayonSite)}" data-vis="${p.visible ? 1 : 0}"${i === 0 ? " disabled" : ""} aria-label="Monter" style="min-height:30px;width:38px;padding:0">▲</button>
+          <button type="button" class="petit" data-action="sord" data-id="${p.id}" data-dir="down" data-cat="${esc(rayonSite)}" data-vis="${p.visible ? 1 : 0}"${i === arr.length - 1 ? " disabled" : ""} aria-label="Descendre" style="min-height:30px;width:38px;padding:0">▼</button></div>`;
+      const ligneP = (p, i, arr) => `<div class="ligne" style="align-items:center;gap:8px">${arr.length > 1 ? fleches(p, i, arr) : ""}<div data-action="sprod" data-id="${p.id}" style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer">
+          ${p.photos.length ? `<img data-action="sapercu" data-id="${p.photos[0]}" data-ph="${p.photos[0]}" alt="" style="flex:none;width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--line);cursor:zoom-in">` : `<div style="flex:none;width:56px;height:56px;border-radius:10px;border:1px dashed var(--soft)"></div>`}
           <div class="ligne-g" style="min-width:0"><b>${esc(p.titre)}</b>
             <div class="s">${p.variantes.length} couleur${p.variantes.length > 1 ? "s" : ""} · ${p.photos.length ? p.photos.length + " photo" + (p.photos.length > 1 ? "s" : "") : '<b class="rouge">sans photo</b>'}${(p.videos || []).length ? " · vidéo" : ""}</div>
             <div class="s">${daN(p.prix)}${p.unite === "m" ? " / m" : ""}${p.prix_cache ? " · prix sur demande" : ""} · stock ${esc((p.stocks || []).reduce((t, x) => t + Number(x || 0), 0).toLocaleString("fr-FR"))} ${p.unite === "m" ? "m" : "p."}</div></div></div>
@@ -3527,6 +3531,26 @@ Object.assign(ACTIONS, {
     $("#m-ph-cam").onchange = () => ajouterPhotos($("#m-ph-cam"));
     $("#m-sup").onclick = async () => { if (!confirm("Supprimer tout le produit du site, avec ses photos et sa vidéo ? (Rien ne change dans Navette.)")) return; await app("site_produit_ecrire", { id: p.id, supprimer: true }); $("#modal").innerHTML = ""; rafraichir(); };
   },
+  /* Monter / descendre un produit dans son rayon : le site affiche les produits dans cet ordre. */
+  sord: async (b) => { if (b.disabled) return; const id = Number(b.dataset.id), dir = b.dataset.dir, cat = b.dataset.cat, vis = b.dataset.vis === "1";
+    const g = (SITE.produits || []).filter((p) => p.categorie === cat && !!p.visible === vis);
+    const i = g.findIndex((p) => p.id === id); if (i < 0) return; const j = dir === "up" ? i - 1 : i + 1; if (j < 0 || j >= g.length) return;
+    const tmp = g[i]; g[i] = g[j]; g[j] = tmp;
+    const dep = vis ? 10 : 1000, maj = []; g.forEach((p, k) => { const o = dep + k * 10; if (p.ordre !== o) { p.ordre = o; maj.push(p); } });
+    document.querySelectorAll('[data-action="sord"]').forEach((x) => x.disabled = true);
+    try { for (const p of maj) await app("site_produit_ecrire", { id: p.id, ordre: String(p.ordre) }); } catch (e) { dire(e); } rafraichir(); },
+  /* Agrandir la photo d'un produit, pour voir le rendu sans aller sur le site. */
+  sapercu: async (b) => { const id = Number(b.dataset.id); if (!id) return;
+    try { const r = await app("site_photo", { id }); const u = r.url ? (/^https?:/.test(r.url) ? r.url : LIEN_SITE + r.url) : "data:" + r.mime + ";base64," + r.data;
+      const base = u.split("#")[0], estM = base.includes("/object/public/site-medias/");
+      const moyen = estM ? base.replace("/object/public/", "/render/image/public/") + "?width=1400&quality=80" : base;
+      const frag = u.split("#hd=")[1], hd = frag ? decodeURIComponent(frag) : moyen;
+      $("#modal").innerHTML = `<div class="modal" id="apercu" style="background:rgba(10,20,22,.93);align-items:center;justify-content:center"><div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:14px">
+        <img src="${esc(moyen)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:10px">
+        <button type="button" id="ap-x" aria-label="Fermer" style="position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:14px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:21px">✕</button></div></div>`;
+      const img = $("#apercu img"); if (hd !== moyen) { const gg = new Image(); gg.onload = () => { if (img.isConnected) img.src = gg.src; }; gg.src = hd; }
+      const fermer = () => { $("#modal").innerHTML = ""; }; $("#ap-x").onclick = fermer;
+      $("#apercu").onclick = (e) => { if (e.target.id === "apercu" || e.target.tagName === "IMG") fermer(); }; } catch (e) { dire(e); } },
   scompte: (b) => { const c = (SITE.comptes || []).find((x) => String(x.id) === b.dataset.id) || { type: "couturiere", nom: "", tel: "", remise_pct: 0, actif: true };
     fenSite(c.id ? "Modifier le compte" : "Nouveau compte", `
       <label>Type</label><select id="m-ty">${Object.entries(TYPES_C).map(([k, v]) => `<option value="${k}"${k === c.type ? " selected" : ""}>${v}</option>`).join("")}</select>
