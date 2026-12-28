@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-27-1810";
+  const ici = "12-28-1405";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -952,8 +952,9 @@ function phProduit() {
       <div class="ligne-g" style="min-width:0"><b>${esc(nomDesign(v))}</b></div>${bouton("＋ Photo", `data-phc="${i}"`, "image/*")}</div>`).join("")}
     <div class="tag" style="margin-top:16px">Autres photos</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${p.photos.filter((id) => !noms.has(p.photos_coul[id])).map(vignette).join("")}</div>${bouton("＋ Photos", "id=\"ph-plus\" multiple", "image/*")}
     <div class="tag" style="margin-top:16px">Vidéo du tissu</div>${(p.videos || []).map((x) => `<div style="padding:6px 0"><video src="${esc(x.url)}#t=0.1" controls muted playsinline preload="metadata" style="width:100%;max-height:220px;border-radius:12px"></video>
-      ${p.variantes.length > 1 ? `<label>Couleur filmée</label><select data-vdc="${x.id}"><option value="">Choisir la couleur…</option>${p.variantes.map((v) => `<option value="${esc(v.couleur)}"${v.couleur === x.couleur ? " selected" : ""}>${esc(nomDesign(v))}</option>`).join("")}</select>` : ""}</div>`).join("")}
-    ${bouton("＋ Vidéo", "id=\"ph-vd\"", "video/*")}<p id="ph-etat" class="s"></p>
+      ${p.variantes.length > 1 ? `<label>Couleur filmée</label><select data-vdc="${x.id}"><option value="">Choisir la couleur…</option>${p.variantes.map((v) => `<option value="${esc(v.couleur)}"${v.couleur === x.couleur ? " selected" : ""}>${esc(nomDesign(v))}</option>`).join("")}</select>` : ""}
+      <div style="margin-top:8px">${bouton("Remplacer cette vidéo", `data-vdr="${x.id}"`, "video/*")}</div></div>`).join("")}
+    ${bouton("＋ Ajouter une vidéo", "id=\"ph-vd\"", "video/*")}<p id="ph-etat" class="s"></p>
     ${p.visible ? "" : `<button type="button" class="p" id="ph-pub" style="width:100%;min-height:54px;margin-top:18px">Mettre en ligne</button><p class="s">Vérifiez d'abord que chaque couleur a sa photo.</p>`}`;
   $("#v-photos").querySelectorAll("[data-phx]").forEach((x) => x.onclick = async () => { const id = Number(x.dataset.phx); if (!confirm("Retirer cette photo du site ?")) return; x.disabled = true;
     try { await app("site_photo_suppr", { id }); p.photos = p.photos.filter((y) => y !== id); delete p.photos_coul[id]; } catch (e) { alert(e.message || e); } rendre(); });
@@ -967,6 +968,12 @@ function phProduit() {
       const r = await envoyerPhotoHD(p.id, f, v.couleur, cadre); p.photos.push(r.id); p.photos_coul[r.id] = v.couleur; } catch (e) { alert(e && e.message || "Cette photo n'a pas pu être lue."); } rendre(); });
   $("#ph-plus").onchange = async () => { const F = [...$("#ph-plus").files]; for (const [n, f] of F.entries()) { try { const cadre = await recadrer(f, F.length > 1 ? `${n + 1} / ${F.length}` : ""); if (!cadre) continue;
     attente("Envoi de la photo…"); const r = await envoyerPhotoHD(p.id, f, undefined, cadre); p.photos.push(r.id); } catch (e) { alert(e && e.message || "Cette photo n'a pas pu être lue."); } } rendre(); };
+  $("#v-photos").querySelectorAll("[data-vdr]").forEach((x) => x.onchange = async () => { const f = x.files[0]; if (!f) return; const anc = (p.videos || []).find((y) => String(y.id) === x.dataset.vdr);
+    attente("Envoi de la nouvelle vidéo… ne fermez pas l'application. L'ancienne reste en ligne jusqu'à la fin.");
+    try { const r = await envoyerVideo(p.id, f); if (anc && anc.couleur) { await app("site_photo_couleur", { id: Number(r.id), couleur: anc.couleur }); r.couleur = anc.couleur; }
+      p.videos = [...(p.videos || []), r];
+      await app(MOI && MOI.personne === "mohammed" ? "site_video_remplacer" : "site_photo_suppr", MOI && MOI.personne === "mohammed" ? { ancienne: Number(x.dataset.vdr), nouvelle: Number(r.id) } : { id: Number(x.dataset.vdr) });
+      p.videos = p.videos.filter((y) => String(y.id) !== x.dataset.vdr); } catch (e) { alert(e.message || e); } rendre(); });
   $("#ph-vd").onchange = async () => { const f = $("#ph-vd").files[0]; if (!f) return; attente("Envoi de la vidéo… ne fermez pas l'application.");
     try { const r = await envoyerVideo(p.id, f); p.videos = [...(p.videos || []), r]; } catch (e) { alert(e.message || e); } rendre(); };
   $("#v-photos").querySelectorAll("[data-vdc]").forEach((x) => x.onchange = async () => { try { await app("site_photo_couleur", { id: Number(x.dataset.vdc), couleur: x.value }); const y = p.videos.find((w) => String(w.id) === x.dataset.vdc); if (y) y.couleur = x.value; } catch (e) { alert(e.message || e); } });
