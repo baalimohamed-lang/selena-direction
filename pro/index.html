@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-29-2130"; window.VERSION = ici;
+(function () { var ici = "12-29-2136"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -1613,7 +1613,7 @@ async function vReglages() {
       <div class="duo"><button type="button" class="btn non" id="r-oubli">Oublier ce téléphone</button></div></div>
     <div class="carte"><div class="tag">Installer sur l'écran d'accueil</div>
       <p class="s"><b>iPhone</b> : dans Safari, touchez Partager puis « Sur l'écran d'accueil ».<br><b>Android</b> : dans Chrome, menu ⋮ puis « Installer l'application ».</p></div>
-    <p class="s" style="text-align:center">Version ${VERSION}</p><div class="pw-uzel" translate="no" dir="ltr">Powered by <svg viewBox="0 0 90.7 108" aria-hidden="true"><path fill="#46AEEB" d="M0 0L28.2 21L28.2 58.5L0 37.5Z"/><path fill="#6CC6F5" d="M90.7 0L62.5 21L62.5 58.5L90.7 37.5Z"/><path fill="#1C67B5" d="M0 45.5L41.7 76.5L24.7 89.5L0 72Z"/><path fill="#2F8BDB" d="M90.7 45.5L90.7 73.5L45.4 108L26.7 94Z"/></svg><b>UZEL</b></div>`;
+    <p class="s" style="text-align:center">Version 2.1 · mise à jour du ${(window.VERSION || "").replace(/^(\d+)-(\d+)-(\d\d)(\d\d)$/, "$2/$1 à $3h$4")}</p><div class="pw-uzel" translate="no" dir="ltr">Powered by <svg viewBox="0 0 90.7 108" aria-hidden="true"><path fill="#46AEEB" d="M0 0L28.2 21L28.2 58.5L0 37.5Z"/><path fill="#6CC6F5" d="M90.7 0L62.5 21L62.5 58.5L90.7 37.5Z"/><path fill="#1C67B5" d="M0 45.5L41.7 76.5L24.7 89.5L0 72Z"/><path fill="#2F8BDB" d="M90.7 45.5L90.7 73.5L45.4 108L26.7 94Z"/></svg><b>UZEL</b></div>`;
   $("#rg-plus").onclick = () => montrer("plus");
   notifsReglages();
   $("#r-ferme").onclick = () => { app("fermer").catch(() => {}); verrouiller(); };
