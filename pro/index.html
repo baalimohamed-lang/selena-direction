@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-29-2155"; window.VERSION = ici;
+(function () { var ici = "12-29-2200"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -216,6 +216,21 @@ body.th-verre .boite{background:rgba(22,22,25,.86);-webkit-backdrop-filter:blur(
 body.th-verre #verrou{background:radial-gradient(110% 55% at 50% 0%,color-mix(in srgb,var(--th-accent) 38%,transparent),transparent 62%),#09090b}
 body.th-verre .pave button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10)}
 body.th-verre header img{width:36px;height:36px}
+/* (29-12) verre noir : meme lumiere que la caisse, cartes plus lisibles, et une vraie mise en page sur grand ecran */
+html:has(body.th-verre){background:#0a0a0c}
+body.th-verre{background:transparent}
+body.th-verre::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(56vw 60vh at 4% 0%,color-mix(in srgb,var(--th-accent) 48%,transparent),transparent 70%),radial-gradient(48vw 60vh at 100% 100%,color-mix(in srgb,var(--th-accent) 32%,transparent),transparent 72%),radial-gradient(44vw 50vh at 78% 6%,rgba(120,136,168,.22),transparent 70%),#0a0a0c}
+body.th-verre .carte,body.th-verre .tuiles button,body.th-verre .bq-c,body.th-verre .bq{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.13);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.10)}
+body.th-verre .tag{color:color-mix(in srgb,var(--th-accent) 62%,#fff);letter-spacing:.09em}
+body.th-verre .ligne{border-color:rgba(255,255,255,.08)}
+body.th-verre .p{box-shadow:0 8px 22px color-mix(in srgb,var(--th-accent) 34%,transparent)}
+@media (min-width:900px){
+  body.th-verre main{max-width:920px;padding:26px 24px 130px}
+  body.th-verre .carte{padding:20px 22px;margin-bottom:16px}
+  body.th-verre header{padding-left:max(16px,calc((100vw - 920px)/2 + 24px));padding-right:max(16px,calc((100vw - 920px)/2 + 24px))}
+  body.th-verre nav{left:50%;right:auto;transform:translateX(-50%);bottom:18px;width:min(560px,calc(100vw - 40px));border:1px solid rgba(255,255,255,.13);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding-bottom:0}
+  body.th-verre .tuiles{grid-template-columns:repeat(2,1fr);gap:14px}
+}
 /* Le coup de sabre (Shinobi) : deux lames qui se croisent, puis le nom. */
 #sabre{position:fixed;inset:0;z-index:60;background:#09090b;pointer-events:none;animation:sabreFond 1.7s linear forwards}
 #sabre.leger{background:transparent}
