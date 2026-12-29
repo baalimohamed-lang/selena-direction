@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-29-2200"; window.VERSION = ici;
+(function () { var ici = "12-29-2235"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -1291,13 +1291,19 @@ async function pointagesEquipe() {
   const hm = (d) => new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Algiers" });
   const jr = (d) => new Date(d).toLocaleDateString("fr-CA", { timeZone: "Africa/Algiers" });
   const J = {}; L.forEach((p) => { const k = jr(p.date); ((J[k] = J[k] || {})[p.nom + "|" + p.boutique] = J[k][p.nom + "|" + p.boutique] || { nom: p.nom, bq: p.boutique, a: null, d: null });
-    const x = J[k][p.nom + "|" + p.boutique]; if (p.type === "arrivee") { if (!x.a || p.date < x.a) x.a = p.date; } else if (p.type === "depart") { if (!x.d || p.date > x.d) x.d = p.date; } });
+    const x = J[k][p.nom + "|" + p.boutique]; if (p.type === "arrivee") { if (!x.a || p.date < x.a) { x.a = p.date; x.pa = p.photo ? p.id : null; } } else if (p.type === "depart") { if (!x.d || p.date > x.d) { x.d = p.date; x.pd = p.photo ? p.id : null; } } });
+  const bPhoto = (x, id, quoi) => id ? ` <button type="button" class="btn petit" data-ptph="${esc(x.bq)}|${id}|${esc(x.nom)} · ${quoi}">Photo</button>` : "";
   const jours = Object.keys(J).sort().reverse(), auj = jr(new Date());
   const nomB = (c) => { const b = (BQ || []).find((x) => x.code === c); return b && BQ.length > 1 ? " · " + esc(b.nom) : ""; };
   const bloc = (k) => `<div style="margin-top:12px"><b>${k === auj ? "Aujourd'hui" : esc(new Date(k + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}</b>
     ${Object.values(J[k]).sort((x, y) => String(x.a || x.d).localeCompare(String(y.a || y.d))).map((x) => `<div class="ligne"><div class="ligne-g">${esc(x.nom)}<div class="s">${x.a ? "arrivée " + hm(x.a) : "arrivée non pointée"}${nomB(x.bq)}</div></div>
-      <div class="ligne-d">${x.d ? "départ " + hm(x.d) : k === auj && x.a ? '<span class="vert">présent</span>' : '<span class="s">départ non pointé</span>'}</div></div>`).join("")}</div>`;
+      <div class="ligne-d">${x.d ? "départ " + hm(x.d) : k === auj && x.a ? '<span class="vert">présent</span>' : '<span class="s">départ non pointé</span>'}${bPhoto(x, x.pa, "arrivée " + (x.a ? hm(x.a) : ""))}${x.pd ? bPhoto(x, x.pd, "départ " + hm(x.d)) : ""}</div></div>`).join("")}</div>`;
   Z.innerHTML = jours.slice(0, 3).map(bloc).join("") + (jours.length > 3 ? `<details style="margin-top:10px"><summary class="s">Jours précédents</summary>${jours.slice(3).map(bloc).join("")}</details>` : "");
+  Z.querySelectorAll("[data-ptph]").forEach((b) => b.onclick = async () => { const [bq, id, titre] = b.dataset.ptph.split("|"); b.disabled = true;
+    try { const r = await app("photo_pointage", { boutique: bq, id: Number(id) }); if (!r || !r.image) throw new Error("Photo introuvable.");
+      const src = /^data:/.test(r.image) ? r.image : "data:image/jpeg;base64," + r.image;
+      fenetre(`<h2>${esc(titre)}</h2><img alt="Photo du pointage" src="${src}" style="width:100%;border-radius:14px;display:block"><div class="duo"><button type="button" class="p" id="m-x">Fermer</button></div>`); $("#m-x").onclick = fermer;
+    } catch (e) { dire(e); } b.disabled = false; });
 }
 async function vEquipe() {
   const C = await app("compte_liste"); BQ = C.boutiques || BQ;
