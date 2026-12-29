@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-28-1640";
+  const ici = "12-29-1300";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -3013,6 +3013,46 @@ async function vFiche() {
     try { await app("evaluation_suppr", { id: Number(b.dataset.evx) }); rafraichir(); } catch (e) { dire(e); } });
 }
 
+/* Messages de la direction et gains surprise : le message s'affiche en belle carte sur les caisses,
+   chacun tape son code pour dire « J'ai lu » ; ici la direction voit qui a lu et qui manque. */
+async function messagesEquipe(L) {
+  const Z = $("#eq-msg"); if (!Z) return;
+  let G = null;
+  try { [L, G] = await Promise.all([L ? Promise.resolve(L) : rpc("app_messages", { j: JETON, fn: "etat", a: {} }), rpc("app_gains", { j: JETON, mois: "" }).catch(() => null)]); }
+  catch (e) { Z.innerHTML = `<p class="s">Liste indisponible sans connexion.</p>`; return; }
+  if (!$("#eq-msg")) return;
+  L = L || [];
+  const qd = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const cours = L.find((m) => !m.retire), anciens = L.filter((m) => m.retire);
+  const lecteurs = (m) => { const lus = m.lus || [], att = m.attendus || [], noms = [...new Set(att.map((x) => x.nom))];
+    return `<div class="s" style="margin-top:8px"><b class="${noms.length ? "" : "vert"}">${lus.length} sur ${lus.length + noms.length} ${noms.length ? "ont lu" : "· tout le monde a lu"}</b></div>
+      ${lus.map((l) => `<div class="ligne"><div class="ligne-g">${esc(l.nom)}<div class="s">${esc(nb(l.boutique))}</div></div><div class="ligne-d"><span class="vert">lu</span><span class="s">${esc(qd(l.le))}</span></div></div>`).join("")}
+      ${noms.map((n) => `<div class="ligne"><div class="ligne-g">${esc(n)}<div class="s">${esc([...new Set(att.filter((x) => x.nom === n).map((x) => nb(x.boutique)))].join(" et "))}</div></div><div class="ligne-d"><span class="rouge">pas encore</span></div></div>`).join("")}`; };
+  const corps = (m) => { const c = m.contenu || {}; return `${c.titre ? `<b>${esc(c.titre)}</b>` : ""}${c.chiffre ? ` <span class="etq">${esc(c.chiffre)}</span>` : ""}<div class="s" style="white-space:pre-line;margin-top:4px">${esc(c.texte || "")}</div>`; };
+  const gains = (G && G.gains) || [], parB = {};
+  gains.forEach((g) => { parB[g.boutique] = (parB[g.boutique] || 0) + Number(g.montant || 0); });
+  Z.innerHTML = `
+    <div class="s" style="font-weight:600;margin-top:4px">Message affiché sur les caisses</div>
+    ${cours ? `<div style="margin-top:6px">${corps(cours)}<div class="s">envoyé ${esc(qd(cours.cree))}</div>${lecteurs(cours)}
+      <div class="duo"><button type="button" id="mg-retirer" class="non">Retirer ce message</button></div></div>` : `<p class="s">Aucun message en ce moment.</p>`}
+    <details style="margin-top:14px"><summary class="s" style="font-weight:600;cursor:pointer">＋ ${cours ? "Remplacer par un nouveau message" : "Écrire un message"}</summary>
+      <p class="s">Il s'affiche en grand sur les deux caisses. Chacun tape son code et touche « J'ai lu ».</p>
+      <input id="mg-t" maxlength="80" placeholder="Titre" autocomplete="off" style="margin-top:6px">
+      <input id="mg-c" maxlength="24" placeholder="Chiffre en grand (facultatif), ex. 10 000 DA" autocomplete="off" style="margin-top:6px">
+      <textarea id="mg-x" maxlength="700" rows="4" placeholder="Votre message : une règle, une remarque, une annonce…" style="margin-top:6px"></textarea>
+      <div class="duo"><button type="button" id="mg-ok" class="p">Afficher sur les caisses</button></div></details>
+    ${anciens.length ? `<details style="margin-top:10px"><summary class="s" style="font-weight:600;cursor:pointer">Messages précédents</summary>${anciens.map((m) => `<div style="margin-top:10px">${corps(m)}<div class="s">du ${esc(qd(m.cree))} au ${esc(qd(m.retire))} · lu par ${(m.lus || []).map((l) => esc(l.nom)).join(", ") || "personne"}</div></div>`).join("")}</details>` : ""}
+    <div class="s" style="font-weight:600;margin-top:18px">Gains surprise · ${esc(G ? nomMois(G.mois) : "")}</div>
+    ${!G ? `<p class="s">Indisponible pour l'instant.</p>` : gains.length ? `${Object.keys(parB).map((b) => `<div class="ligne"><div class="ligne-g"><b>${esc(nb(b))}</b></div><div class="ligne-d"><b>${da(parB[b])}</b><span class="s">donnés ce mois</span></div></div>`).join("")}
+      ${gains.map((g) => `<div class="ligne"><div class="ligne-g">${esc(g.vendeur || "?")}<div class="s">${esc(nb(g.boutique))} · ${esc(qd(g.date))} · ticket ${esc(g.no)} de ${da(g.total)}</div></div><div class="ligne-d"><b>${da(g.montant)}</b></div></div>`).join("")}` : `<p class="s">Aucun gain ce mois-ci. Ils commencent le 1er janvier.</p>`}
+    <p class="s">La somme du mois, la date de départ et « payé » se règlent sur la caisse, onglet Direction.</p>`;
+  if ($("#mg-retirer")) $("#mg-retirer").onclick = async () => { if (!confirm("Retirer ce message des caisses ? La liste de qui a lu reste gardée.")) return;
+    try { messagesEquipe(await rpc("app_messages", { j: JETON, fn: "retirer", a: {} })); } catch (e) { dire(e); } };
+  $("#mg-ok").onclick = async () => { const texte = $("#mg-x").value.trim(), titre = $("#mg-t").value.trim(), chiffre = $("#mg-c").value.trim();
+    if (texte.length < 3) return dire(new Error("Écrivez le message."));
+    if (!confirm((cours ? "Ce message remplace celui en cours. " : "") + "L'afficher sur les caisses de Rouiba et d'Alger ?")) return;
+    try { messagesEquipe(await rpc("app_messages", { j: JETON, fn: "publier", a: { texte, titre, chiffre } })); } catch (e) { dire(e); } };
+}
 async function vEquipe() {
   if (Date.now() - EQ_NAV > 600000) SEMAINE = samediDe(new Date());
   const [E, T, EQRH] = await Promise.all([app("semaine_equipe", { debut: SEMAINE }), TD ? Promise.resolve(TD) : app("tableau_direction", {}), app("formation_rh_fiches", {}).catch(() => null)]);
@@ -3025,6 +3065,7 @@ async function vEquipe() {
     ${att.length ? `<div class="carte decider"><div class="tag">Demandes à décider · ${att.length}</div>${att.map((d) => `<div class="aval"><b>${esc(TDEM[d.type] || d.type)} · ${esc(d.nom)}</b> <span class="s">${esc(nb(d.boutique))}</span>
       ${d.type === "programme" ? (d.jours || []).map((j) => `<div class="s">${esc(jc(j.jour))} : ${esc(LIEUX[j.lieu] || j.lieu)}${j.note ? " · " + esc(j.note) : ""}</div>`).join("") : `<div class="s">${esc(d.du)}${d.au && d.au !== d.du ? " → " + esc(d.au) : ""}${d.motif ? " · " + esc(d.motif) : ""}</div>`}
       <div class="duo"><button type="button" class="ok" data-dem="acceptee|${esc(d.ref)}">Accepter</button><button type="button" class="non" data-dem="refusee|${esc(d.ref)}">Refuser</button></div></div>`).join("")}</div>` : ""}
+    <div class="carte"><div class="tag">Messages et gains</div><div id="eq-msg"><p class="s">Chargement…</p></div></div>
     <div class="carte"><div class="tag">Pointage · semaine du ${esc(jc(SEMAINE))}</div>
       <div class="duo" style="margin-top:4px"><button type="button" id="eq-prec">◀ Avant</button>${SEMAINE !== samediDe(new Date()) ? `<button type="button" id="eq-auj">Cette semaine</button>` : ""}<button type="button" id="eq-suiv">Après ▶</button></div>
       <p class="s">Prévu en haut, pointé en dessous (rouge = retard). Touchez une case pour changer le programme.</p>
@@ -3050,6 +3091,7 @@ async function vEquipe() {
       <div class="duo"><button type="button" class="p" data-action="factunew">＋ Donner un code</button></div></div>
     ${DEM.filter((d) => d.statut !== "en_attente").length ? `<details class="carte"><summary class="tag" style="cursor:pointer">Demandes déjà traitées</summary>${DEM.filter((d) => d.statut !== "en_attente").slice(0, 20).map((d) => `<div class="ligne"><div class="ligne-g">${esc(TDEM[d.type] || d.type)} · ${esc(d.nom)}<div class="s">${esc(d.du || "")}${d.reponse ? " · " + esc(d.reponse) : ""}</div></div><div class="ligne-d"><span class="pill ${d.statut === "acceptee" ? "ok" : "ko"}">${d.statut === "acceptee" ? "acceptée" : "refusée"}</span></div></div>`).join("")}</details>` : ""}`;
   document.querySelectorAll("[data-fiche]").forEach((b) => b.onclick = () => { FICHE_NOM = b.dataset.fiche; montrer("fiche"); });
+  messagesEquipe();
   $("#eq-prec").onclick = () => { EQ_NAV = Date.now(); SEMAINE = plusJ(SEMAINE, -7); rafraichir(); };
   $("#eq-suiv").onclick = () => { EQ_NAV = Date.now(); SEMAINE = plusJ(SEMAINE, 7); rafraichir(); };
   if ($("#eq-auj")) $("#eq-auj").onclick = () => { EQ_NAV = 0; SEMAINE = samediDe(new Date()); rafraichir(); };
