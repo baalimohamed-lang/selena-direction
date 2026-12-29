@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Uzel Caisse — Gérant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap">
 <meta name="theme-color" content="#0f4c5c">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-29-2250"; window.VERSION = ici;
+(function () { var ici = "12-30-0040"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -241,6 +242,64 @@ body.th-verre .p{box-shadow:0 8px 22px color-mix(in srgb,var(--th-accent) 34%,tr
 @keyframes sbCoup1{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes sbCoup2{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
 @keyframes sabreFond{0%,76%{opacity:1}100%{opacity:0}}@keyframes sbNom{0%,44%{opacity:0}52%,80%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#sabre{display:none}}
+
+/* ============ (30-12) Verre v3 : le meme dessin que l'appli Selena, aux couleurs du commerce. Sombre par defaut, clair au choix (Plus > Apparence). ============ */
+body.th-v3{--v-ink:#F3EEE4;--v-soft:#A9AEB8;--v-verre:rgba(255,255,255,.075);--v-b:rgba(255,255,255,.16);--v-ombre:0 10px 30px rgba(0,0,0,.30);--ac2:color-mix(in srgb,var(--th-accent) 58%,#fff);--v-nav:rgba(20,22,27,.74);
+  --txt:var(--v-ink);--s:var(--v-soft);--line:rgba(255,255,255,.12);background:transparent;color:var(--v-ink)}
+html:has(body.th-v3){background:#0f1013}
+body.th-v3::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(75% 45% at 92% 74%,color-mix(in srgb,var(--th-accent) 46%,transparent),transparent 70%),radial-gradient(60% 40% at 0% 0%,rgba(120,140,175,.22),transparent 70%),linear-gradient(#1e2128,#0d0e11)}
+body.th-v3.th-vc{--v-ink:#1c1b19;--v-soft:#6f6a66;--v-verre:rgba(255,255,255,.62);--v-b:rgba(255,255,255,.95);--v-ombre:0 8px 24px rgba(90,60,50,.09);--ac2:var(--th-accent);--v-nav:rgba(255,255,255,.72);
+  --creme:#F4EEE6;--carte:#fff;--line:rgba(28,27,25,.11);--teal:var(--th-accent);--teal2:var(--th-accent)}
+html:has(body.th-vc){background:#EFE7DE}
+body.th-v3.th-vc::before{background:radial-gradient(70% 45% at 88% 76%,color-mix(in srgb,var(--th-accent) 26%,transparent),transparent 70%),radial-gradient(60% 35% at 0% 0%,rgba(255,255,255,.85),transparent 70%),linear-gradient(#F8F3EC,#EBE0D6)}
+body.th-v3 h1,body.th-v3 h2,body.th-v3 .grand,body.th-v3 .tuiles b,body.th-v3 .bq-nom{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;letter-spacing:.2px}
+body.th-v3 h2{font-size:26px}
+body.th-v3 .carte,body.th-v3 .tuiles button,body.th-v3 .bq-c,body.th-v3 .bq{background:var(--v-verre);border:1px solid var(--v-b);border-radius:22px;box-shadow:var(--v-ombre);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);color:var(--v-ink)}
+body.th-v3 .carte{padding:18px 18px}
+body.th-v3 .tag{color:var(--v-ink);font-size:15px;text-transform:none;letter-spacing:0;font-weight:700}
+body.th-v3 .s{color:var(--v-soft)}
+body.th-v3 .ligne{border-color:var(--line)}
+body.th-v3 header{background:var(--v-verre);border:1px solid var(--v-b);border-top:0;border-radius:0 0 24px 24px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--v-ink);box-shadow:none}
+body.th-v3 header h1{font-size:24px;text-transform:none;letter-spacing:.2px}
+body.th-v3 header .st{letter-spacing:.6px;color:var(--v-soft);opacity:1}
+body.th-v3 header button{background:var(--v-verre);border:1px solid var(--v-b);color:var(--v-ink)}
+body.th-v3 header img{width:38px;height:38px;border-radius:10px}
+body.th-v3 nav{background:var(--v-nav);border-top:1px solid var(--v-b);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);gap:4px}
+body.th-v3 nav button{color:var(--v-ink);font-size:12.5px;font-weight:600;padding:9px 2px 8px;border-radius:14px}
+body.th-v3 nav button svg{stroke-width:1.5;width:24px;height:24px}
+body.th-v3 nav button.on{color:var(--v-ink);background:var(--v-verre);box-shadow:inset 0 0 0 1px var(--v-b)}
+body.th-v3 nav button.on svg{color:var(--ac2)}
+/* tuiles : icone fine, titre a empattements, deux par ligne */
+body.th-v3 .tuiles{gap:12px;margin-top:4px}
+body.th-v3 .tuiles button{min-height:118px;padding:16px;gap:6px;border-left:1px solid var(--v-b);text-align:start}
+body.th-v3 .tuiles button .t-ic{color:var(--ac2);line-height:0;margin-bottom:2px}
+body.th-v3 .tuiles button .t-ic svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+body.th-v3 .tuiles b{font-size:23px;line-height:1.1;color:var(--v-ink)}
+body.th-v3 .tuiles i{font-size:13.5px;color:var(--v-soft);line-height:1.3}
+body.th-v3 .btn{background:var(--v-verre);border:1px solid var(--v-b);color:var(--v-ink);border-radius:14px}
+body.th-v3 .p{background:var(--th-accent);border-color:var(--th-accent);color:#fff;border-radius:14px;box-shadow:0 8px 22px color-mix(in srgb,var(--th-accent) 30%,transparent)}
+body.th-v3 .btn.p-on,body.th-v3 .lg-on{border:1.5px solid var(--ac2);background:var(--v-verre);color:var(--v-ink);box-shadow:none}
+body.th-v3 input,body.th-v3 select,body.th-v3 textarea{background:var(--v-verre);border:1px solid var(--v-b);color:var(--v-ink);border-radius:12px}
+body.th-v3.th-vc .vert{color:#2f7d4f}
+body.th-v3 .retour{background:none;border:0;box-shadow:none;color:var(--v-soft);padding-left:0}
+@media (min-width:900px){
+  body.th-v3 main{max-width:920px;padding:26px 24px 130px}
+  body.th-v3 header{margin:0 auto;max-width:920px;padding-left:22px;padding-right:22px}
+  body.th-v3 nav{left:50%;right:auto;transform:translateX(-50%);bottom:18px;width:min(580px,calc(100vw - 40px));border:1px solid var(--v-b);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:6px}
+  body.th-v3 .tuiles{grid-template-columns:repeat(3,1fr);gap:14px}
+}
+/* decor : un samourai discret derriere le verre, et quelques petales qui tombent */
+#deco{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#deco .sam{position:absolute;right:-4vw;bottom:64px;height:min(62vh,560px);aspect-ratio:2/3;opacity:.13;color:var(--ac2);animation:deco-souffle 9s ease-in-out infinite;transform-origin:50% 100%}
+body.th-vc #deco .sam{opacity:.10;color:var(--th-accent)}
+#deco .sam svg{width:100%;height:100%}
+#deco .sam .lame{stroke-dasharray:14 260;stroke-dashoffset:274;animation:deco-eclat 11s linear infinite}
+#deco i{position:absolute;top:-4vh;width:9px;height:7px;border-radius:70% 0 70% 0;background:var(--ac2);opacity:.0;animation:deco-petale linear infinite}
+body.th-vc #deco i{background:var(--th-accent)}
+@keyframes deco-souffle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(-.6deg)}}
+@keyframes deco-eclat{0%,70%{stroke-dashoffset:274;opacity:0}74%{opacity:.95}92%{stroke-dashoffset:0;opacity:.95}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes deco-petale{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:.34}90%{opacity:.26}100%{transform:translate(-18vw,108vh) rotate(420deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){#deco .sam,#deco .sam .lame,#deco i{animation:none}#deco i{display:none}}
 </style>
 </head>
 <body>
@@ -302,9 +361,27 @@ const lire = (k) => { try { return localStorage.getItem(k); } catch (_) { return
 const ecrire = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (_) {} };
 /* Thème propre à chaque commerce : couleurs, nom en titre, sceau. Gardé sur le téléphone
    pour habiller aussi l'écran du code avant la connexion. */
+/* Decor de fond du theme (aujourd'hui : "samourai"). Dessin maison, tres leger, derriere le verre. */
+function decor(quoi) {
+  const d = document.getElementById("deco"); if (d) d.remove();
+  if (quoi !== "samourai") return;
+  const pet = Array.from({ length: 9 }, (_, i) => `<i style="left:${8 + i * 11}vw;animation-duration:${17 + (i * 7) % 13}s;animation-delay:-${(i * 5) % 19}s;scale:${0.7 + (i % 4) * 0.22}"></i>`).join("");
+  document.body.insertAdjacentHTML("afterbegin", `<div id="deco" aria-hidden="true">${pet}<div class="sam"><svg viewBox="0 0 200 300" fill="currentColor">
+    <path d="M40 82 100 44l60 38q-60 14-120 0z"/><path d="M86 82h28v16q-14 8-28 0z"/>
+    <path d="M78 100q22 10 44 0l16 28 20 58-8 4-16-38 2 50 28 96H110l-10-62-10 62H36l28-96 2-50-16 38-8-4 20-58z"/><path d="M62 176l84-22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+    <path d="M146 182l10 8-14 14-8-9z"/>
+    <path class="lame" d="M150 190 26 290" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    <path d="M150 190 26 290" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+    <path d="M138 196l12 12" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></div></div>`);
+}
 function appliquerTheme(T) {
   const b = document.body, r = document.documentElement.style;
   if (!T || typeof T !== "object") T = null;
+  /* Apparence : le gerant peut passer son theme de verre en clair (Plus > Apparence). */
+  const v3 = !!(T && T.sombre && T.verre), clairV = v3 && lire("np.apparence") === "clair";
+  if (clairV) T = { accent: T.accent, titre: T.titre, logo: T.logo, slogan: T.slogan, sabre: T.sabre, decor: T.decor, clair: true };
+  b.classList.toggle("th-v3", v3); b.classList.toggle("th-vc", clairV);
+  decor(v3 && T ? T.decor : null);
   b.classList.toggle("th-sombre", !!(T && T.sombre));
   b.classList.toggle("th-chic", !!(T && T.sombre && T.chic));
   b.classList.toggle("th-verre", !!(T && T.sombre && T.verre));
@@ -729,6 +806,13 @@ async function vPlus() {
   else if (!O.some((x) => x[0] === "site")) O.splice(O.length - 1, 0, ["site", "Site internet", "sur option"]);
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
   $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
+  if (document.body.classList.contains("th-v3")) {
+    const clair = document.body.classList.contains("th-vc"), lg = window.LANGUES ? LANGUES.lire() : "fr";
+    $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="tag" style="margin:0">Apparence</div><div class="s">${clair ? "Claire" : "Sombre, verre dépoli"}</div></div><button type="button" class="btn" id="b-apparence">${clair ? "Passer en sombre" : "Passer en clair"}</button></div>
+      <div class="carte"><div class="tag">Langue</div><div style="display:flex;gap:8px" dir="ltr">${[["fr", "Français"], ["ar", "العربية"], ["en", "English"]].map(([c, n]) => `<button type="button" class="btn${lg === c ? " lg-on" : ""}" data-langue="${c}" translate="no" style="flex:1">${n}</button>`).join("")}</div></div>`);
+    $("#b-apparence").onclick = () => { ecrire("np.apparence", clair ? null : "clair"); appliquerTheme(themeGarde()); vPlus(); };
+    $("#v-plus").querySelectorAll("[data-langue]").forEach((x) => { x.onclick = () => window.LANGUES && LANGUES.choisir(x.dataset.langue); });
+  }
   document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
     const k = b.dataset.pl; if (k === "site" || k === "invest" || k === "equipe" || k === "categories" || k === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(k)) { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
 }
@@ -1118,7 +1202,19 @@ async function traiterPro(ph) {
 const STOCK = { q: "", b: null, onglet: null, jours: 30, lundi: null };
 const lundiDe = (j) => { const d = new Date(j + "T12:00:00"); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.toISOString().slice(0, 10); };
 const TEINTES = ["t1", "t2", "t3", "t4", "t5", "t6"];
-const tuilesHTML = (liste, attr) => `<div class="tuiles">${liste.map(([k, t, sous, point], i) => `<button type="button" class="${TEINTES[i % 6]}" ${attr}="${esc(k)}"><b>${esc(t)}${point ? '<span class="point-r"></span>' : ""}</b><i>${esc(sous || "ouvrir ›")}</i></button>`).join("")}</div>`;
+/* Une icone fine par rubrique (visible dans le theme de verre). */
+const TIC = { boite: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7.6 12 12.5l8.7-4.9"/><path d="M12 22v-9.5"/>', gens: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  etiq: '<path d="M12 2H2v10l9.3 9.3a2 2 0 0 0 2.8 0l7.2-7.2a2 2 0 0 0 0-2.8z"/><circle cx="7" cy="7" r="1.5"/>', mallette: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/>',
+  roue: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>', boutique: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v9h14v-9"/><path d="M10 21v-5h4v5"/>',
+  recu: '<path d="M5 2v20l2-1.5L9 22l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5V2l-2 1.5L15 2l-2 1.5L11 2 9 3.5 7 2z"/><path d="M9 8h6M9 12h6M9 16h4"/>', graphe: '<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',
+  alerte: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>', billet: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  feuille: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', bouclier: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  sac: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>', horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  tel: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>', calendrier: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', etoile: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>'  };
+const TIC_DE = { stock: "boite", equipe: "gens", categories: "etiq", invest: "mallette", reglages: "roue", site: "boutique", jour: "recu", mois: "graphe", alertes: "alerte", fournisseurs: "boite", charges: "feuille", depenses: "billet",
+  bilan: "graphe", finannee: "bouclier", articles: "etiq", rupture: "alerte", semaine: "calendrier", meilleurs: "etoile", commandes: "sac", carte: "feuille", prix: "etiq", horaires: "horloge", contacts: "tel", ventes: "recu", jours: "calendrier",
+  etablissements: "boutique", vendeurs: "gens", produits: "etoile", detail: "recu", modeles: "boite", dort: "horloge" };
+const tuilesHTML = (liste, attr) => `<div class="tuiles">${liste.map(([k, t, sous, point], i) => `<button type="button" class="${TEINTES[i % 6]}" ${attr}="${esc(k)}">${document.body.classList.contains("th-v3") ? `<span class="t-ic"><svg viewBox="0 0 24 24">${TIC[TIC_DE[k] || "feuille"]}</svg></span>` : ""}<b>${esc(t)}${point ? '<span class="point-r"></span>' : ""}</b><i>${esc(sous || "ouvrir ›")}</i></button>`).join("")}</div>`;
 const boutonRetour = (id) => `<button type="button" class="btn petit retour" id="${id}">← Toutes les rubriques</button>`;
 const puces = (liste, actif, attr) => `<div class="puces">${liste.map(([k, t]) => `<button type="button" ${attr}="${esc(k)}" class="${actif === k ? "on" : ""}">${esc(t)}</button>`).join("")}</div>`;
 async function vStock() {
