@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-28-1520"; window.VERSION = ici;
+(function () { var ici = "12-29-1340"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -46,6 +46,9 @@ window.MARQUE = (function () {
 html,body{margin:0;background:var(--creme);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit}
 .cache{display:none!important}
+body.discret .mt:not(.vu){filter:blur(7px);-webkit-user-select:none;user-select:none;cursor:pointer}
+span.mt{display:inline-block}
+#oeil svg{width:20px;height:20px;display:block;margin:auto}
 header{position:sticky;top:0;z-index:5;background:var(--teal);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:10px}
 header img{width:32px;height:32px;border-radius:8px}
 header .t{flex:1;min-width:0}
@@ -246,10 +249,12 @@ body.th-verre header img{width:36px;height:36px}
 <header>
   <img src="icone-192.png" alt="">
   <div class="t"><h1 id="t-titre">Uzel Caisse</h1><div class="st" id="t-sous"></div></div>
+  <button type="button" id="oeil" class="cache" aria-label="Afficher ou masquer les montants"></button>
   <button type="button" id="b-cmd" class="cache" aria-label="Commandes"></button>
   <button type="button" id="b-maj" aria-label="Actualiser">↻</button>
 </header>
 <main>
+  <div id="hl-b" class="bandeau cache"></div>
   <section id="v-accueil"></section>
   <section id="v-ventes" class="cache"></section>
   <section id="v-stock" class="cache"></section>
@@ -261,6 +266,7 @@ body.th-verre header img{width:36px;height:36px}
 <div id="modal"></div>
 <div id="erreur"></div>
 
+<script src="horsligne.js?v=12-29-1340"></script>
 <script>
 "use strict";
 const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co";
@@ -311,17 +317,102 @@ const nomBq = (c) => (BQ.find((b) => b.code === c) || {}).nom || c;
 
 /* ------------------------------------------------------------ appels */
 async function rpc(nom, corps) {
+  if (HL.hors && nom !== "np_patron_connexion") throw new Error("Hors ligne : cette page demande Internet.");
   const r = await fetch(`${URL_BASE}/rest/v1/rpc/${nom}`, { method: "POST",
     headers: { apikey: CLE, Authorization: "Bearer " + CLE, "Content-Type": "application/json" }, body: JSON.stringify(corps) });
   const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch (_) { d = t; }
   if (!r.ok) {
     const m = (d && d.message) || t || "Erreur";
-    if (/session|acces retire/i.test(m)) { verrouiller("Session terminée : entrez votre code."); }
+    if (/session|acces retire/i.test(m) && nom !== "np_patron_connexion") { verrouiller("Session terminée : entrez votre code."); }
     throw new Error(m);
   }
   return typeof d === "string" ? JSON.parse(d) : d;
 }
-const app = (fn, a = {}) => rpc("np_app", { j: JETON, fn, a });
+const plus = (fn, a = {}) => rpc("np_plus", { j: JETON, fn, a });
+/* Sans Internet : on consulte la copie gardée sur le téléphone (chiffrée avec le code). On ne modifie rien,
+   sauf une dépense : elle attend ici et part toute seule au retour du réseau. Prix et stock restent en ligne seulement. */
+const DEP_ATT = "np.depenses_attente";
+const attente = () => { try { return JSON.parse(lire(DEP_ATT) || "[]"); } catch (_) { return []; } };
+const garderAttente = (L) => ecrire(DEP_ATT, L.length ? JSON.stringify(L) : null);
+function mettreEnAttente(a) {
+  const L = attente(), n = L.length; L.push({ o: ORG, cle: Date.now() + "-" + Math.random().toString(36).slice(2, 6), a }); garderAttente(L);
+  if (attente().length === n) throw new Error("Photo trop lourde pour la garder sans Internet : enlevez-la.");
+  bandeauHL(); setTimeout(() => dire("Pas d'Internet : dépense gardée sur ce téléphone, elle partira au retour du réseau."), 60);
+  return { ok: true, attente: true };
+}
+async function app(fn, a = {}) {
+  if (HL.hors) { if (fn === "depense_ecrire") return mettreEnAttente(a); if (fn === "fermer") return { ok: true }; return HL.lire(fn, a); }
+  try { const r = await rpc("np_app", { j: JETON, fn, a }); HL.garder(fn, a, r); return r; }
+  catch (e) {
+    if (!(e instanceof TypeError)) throw e;
+    if (fn === "depense_ecrire") return mettreEnAttente(a);
+    if (HL.estLecture(fn)) { const v = HL.lire(fn, a); bandeauHL(true); return v; }
+    throw new Error("Pas de connexion Internet.");
+  }
+}
+let COUPE = false, ENVOI = false, RECO = false;
+function bandeauHL(coupe) {
+  if (coupe !== undefined) COUPE = coupe;
+  const b = $("#hl-b"); if (!b) return;
+  const n = attente().filter((x) => x.o === ORG).length, hors = HL.hors || COUPE;
+  b.classList.toggle("cache", !JETON || (!hors && !n));
+  b.textContent = (hors ? "Hors ligne" + (HL.maj ? " · chiffres du " + quand(HL.maj) : "") + " · consultation seulement" : "")
+    + (n ? (hors ? " · " : "") + n + " dépense" + (n > 1 ? "s" : "") + " en attente d'envoi" : "");
+}
+async function envoyerAttente() {
+  if (ENVOI || !JETON || HL.hors) return; ENVOI = true; let parties = 0;
+  try { for (const x of attente().filter((y) => y.o === ORG)) {
+      try { await rpc("np_app", { j: JETON, fn: "depense_ecrire", a: x.a }); parties++; }
+      catch (e) { if (!/Montant invalide|Choisissez une cat|Boutique inconnue/.test(e.message)) break; dire("Une dépense en attente a été refusée : " + e.message); }
+      garderAttente(attente().filter((y) => y.cle !== x.cle)); } }
+  finally { ENVOI = false; bandeauHL(); if (parties) { dire(parties + " dépense" + (parties > 1 ? "s envoyées." : " envoyée.")); if (vue === "gestion" && GEST === "depenses") montrer("gestion"); } }
+}
+async function reconnecter() {
+  if (!HL.hors || !HL.h || RECO || document.hidden || !navigator.onLine) return; RECO = true;
+  try { const h = HL.h, r = await rpc("np_patron_connexion", { o: ORG, h });
+    if (!HL.hors || HL.h !== h) return;
+    if (r && r.ok && r.jeton) { JETON = r.jeton; try { sessionStorage.setItem("np.j", JETON); } catch (_) {} HL.hors = false; bandeauHL(false); await envoyerAttente(); montrer(vue); CMD.actif = true; chargerCmd(); precharger(); }
+    else verrouiller((r && r.raison) || "Entrez votre code.");
+  } catch (_) {} finally { RECO = false; }
+}
+setInterval(() => { if (HL.hors) reconnecter(); else if (JETON && navigator.onLine) { if (COUPE) bandeauHL(false); envoyerAttente(); } }, 15000);
+window.addEventListener("online", () => { if (HL.hors) reconnecter(); else envoyerAttente(); });
+/* Les pages principales sont lues une fois après l'entrée avec le code : elles restent consultables sans réseau. */
+async function precharger() {
+  const L = [["accueil"], ["compte_liste"], ["ventes", { jour: JOUR, boutique: FILTRE_V }], ["mois"], ["analyse"], ["depenses", { mois: DEP_MOIS + "-01" }], ["fournisseurs"], ["charges"], ["charges_etat"],
+    ["rupture"], ["stock", { q: "", boutique: null }], ["bilan", { annee: AN }]];
+  for (const [fn, a] of L) { if (!JETON || HL.hors) return; try { await app(fn, a || {}); } catch (_) {} }
+  HL.ecrire().catch(() => {});
+}
+/* Montants floutés à l'ouverture : toucher un montant montre ceux de son bloc, l'œil en haut montre ou cache tout. */
+const RE_MT = /(\d[\d\u202f\u00a0 ]*(?:,\d+)?[\u202f\u00a0 ]?(?:DA|دج))/;
+const OEIL = { eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeoff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.3 4.2M6.5 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>' };
+let MT_OBS = null, MT_T = null;
+function marquerMontants() {
+  if (!MT_OBS) return; MT_OBS.disconnect();
+  try { ["main", "#modal"].forEach((sel) => { const racine = document.querySelector(sel); if (!racine) return;
+    const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT), L = []; let n;
+    while ((n = w.nextNode())) { const p = n.parentElement; if (!p || !RE_MT.test(n.nodeValue) || p.closest(".mt,script,style,textarea,select,option,button.puce,[contenteditable]")) continue; L.push(n); }
+    L.forEach((t) => { const p = t.parentElement;
+      if (p.closest("svg")) { p.classList.add("mt"); return; }
+      const f = document.createDocumentFragment();
+      t.nodeValue.split(RE_MT).forEach((x, i) => { if (!x) return; if (i % 2) { const e = document.createElement("span"); e.className = "mt"; e.textContent = x; f.appendChild(e); } else f.appendChild(document.createTextNode(x)); });
+      p.replaceChild(f, t); }); }); } catch (_) {}
+  MT_OBS.observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+function oeilIcone() { const o = $("#oeil"); if (o) o.innerHTML = OEIL[document.body.classList.contains("discret") ? "eyeoff" : "eye"]; }
+function discretDemarrer() {
+  const o = $("#oeil"); if (!o) return;
+  o.classList.remove("cache"); document.body.classList.add("discret"); oeilIcone();
+  if (!MT_OBS) { MT_OBS = new MutationObserver(() => { clearTimeout(MT_T); MT_T = setTimeout(marquerMontants, 40); });
+    o.onclick = () => { const on = document.body.classList.toggle("discret"); if (on) document.querySelectorAll(".mt.vu").forEach((x) => x.classList.remove("vu")); oeilIcone(); };
+    document.addEventListener("click", (e) => { if (!document.body.classList.contains("discret")) return;
+      const m = e.target && e.target.closest && e.target.closest(".mt:not(.vu)"); if (!m) return;
+      e.preventDefault(); e.stopPropagation();
+      const zone = m.closest(".carte,.bq-c,.boite,table") || m.parentElement; zone.querySelectorAll(".mt").forEach((x) => x.classList.add("vu")); }, true); }
+  marquerMontants();
+}
 async function empreinte(code) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("navette-pro-patron:" + code));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -357,6 +448,7 @@ function montrerVerrou() {
 }
 function verrouiller(msg) {
   JETON = null; CMD.L = null; $("#b-cmd").classList.add("cache"); CARTE_L = null; PLUS = null; try { sessionStorage.removeItem("np.j"); } catch (_) {}
+  HL.fermer(); COUPE = false; bandeauHL(); { const o = $("#oeil"); if (o) o.classList.add("cache"); }
   etape = ORG ? "pin" : "activation"; $("#verrou").classList.remove("cache"); montrerVerrou();
   $("#v-err").textContent = msg || "";
 }
@@ -374,23 +466,32 @@ async function touche(k) {
     try {
       const r = await rpc("np_patron_activer", { activation: ACTIVATION, h: await empreinte(code) });
       if (!r.ok) { etape = "activation"; montrerVerrou(); $("#v-err").textContent = r.raison || "Code d'activation refusé."; return; }
-      ouvert(r);
+      await HL.ouvrir("patron", code, r.commerce || ""); ouvert(r); precharger();
     } catch (e) { etape = "choisir"; montrerVerrou(); $("#v-err").textContent = e.message; }
     return;
   }
+  const h = await empreinte(code);
   try {
-    const r = await rpc("np_patron_connexion", { o: ORG, h: await empreinte(code) });
+    const r = await rpc("np_patron_connexion", { o: ORG, h });
     if (!r.ok) { saisie = ""; points();
       $("#v-err").textContent = r.bloque_jusqua ? "Trop d'essais. Réessayez après " + heure(r.bloque_jusqua) + "." : (r.raison || "Code faux.");
       return; }
-    ouvert(r);
-  } catch (e) { saisie = ""; points(); $("#v-err").textContent = /Failed to fetch|NetworkError/i.test(e.message) ? "Pas de connexion Internet." : e.message; }
+    await HL.ouvrir("patron", code, lire("np.commerce") || ""); ouvert(r); precharger();
+  } catch (e) {
+    /* Pas de réseau : le code ouvre la copie gardée sur ce téléphone. */
+    if (e instanceof TypeError && HL.liste().includes("patron")) {
+      try { await HL.deverrouiller("patron", code); HL.hors = true; HL.h = h; ouvert({ jeton: "hors-ligne", org: ORG }); }
+      catch (x) { saisie = ""; points(); $("#v-err").textContent = x.message; }
+      return;
+    }
+    saisie = ""; points(); $("#v-err").textContent = /Failed to fetch|NetworkError/i.test(e.message) ? "Pas de connexion Internet." : e.message; }
 }
 function ouvert(r) {
   JETON = r.jeton; ORG = r.org; ecrire("np.org", r.org); if (r.commerce) ecrire("np.commerce", r.commerce);
-  try { sessionStorage.setItem("np.j", JETON); } catch (_) {}
+  if (!HL.hors) try { sessionStorage.setItem("np.j", JETON); } catch (_) {}
   $("#verrou").classList.add("cache"); $("#v-err").textContent = ""; TK_VUS = null; sabre(lire("np.commerce") || "");
-  montrer(vue); CMD.L = null; CMD.actif = true; chargerCmd();
+  discretDemarrer(); bandeauHL(false);
+  montrer(vue); CMD.L = null; CMD.actif = true; chargerCmd(); envoyerAttente();
 }
 $("#v-act-ok").onclick = () => {
   const c = $("#v-act").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -587,7 +688,7 @@ async function vAnalyse(SO) {
 /* ------------------------------------------------------------ plus */
 let PLUS = null, CARTE_L = null;
 async function vPlus() {
-  const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes des employés"], ["invest", "Investisseurs", "accès en lecture seule"], ["reglages", "Réglages", "abonnement, code, thème"]];
+  const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes, messages, gains"], ["invest", "Investisseurs", "accès en lecture seule"], ["reglages", "Réglages", "abonnement, code, thème"]];
   if (PLUS === "site") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div class="carte"><div class="tag"><span>Site internet</span><span>sur option</span></div>
       <p>Vos produits de la caisse sur votre site de vente en ligne, avec le même stock.</p><p class="s">Option non activée. Contactez Uzel Caisse pour relier votre site.</p></div>`;
@@ -1068,12 +1169,51 @@ async function stMeilleurs() {
 }
 
 /* ------------------------------------------------------------ équipe */
+/* Messages de la direction et gains surprise : le message s'affiche en grand sur les caisses,
+   chacun tape son code pour dire « J'ai lu » ; ici le gérant voit qui a lu et qui manque. */
+async function messagesEquipe(L) {
+  const Z = $("#eq-msg"); if (!Z) return;
+  let G = null;
+  try { [L, G] = await Promise.all([L ? Promise.resolve(L) : plus("messages"), plus("gains").catch(() => null)]); }
+  catch (e) { if ($("#eq-msg")) $("#eq-msg").innerHTML = `<p class="s">${esc(/Hors ligne|fetch/i.test(e.message) ? "Cette liste demande Internet." : e.message)}</p>`; return; }
+  if (!$("#eq-msg")) return;
+  L = L || [];
+  const cours = L.find((m) => !m.retire), anciens = L.filter((m) => m.retire);
+  const lecteurs = (m) => { const lus = m.lus || [], att = m.attendus || [], noms = [...new Set(att.map((x) => x.nom))];
+    return `<div class="s" style="margin-top:8px"><b class="${noms.length ? "" : "vert"}">${lus.length} sur ${lus.length + noms.length} ${noms.length ? "ont lu" : "· tout le monde a lu"}</b></div>
+      ${lus.map((l) => `<div class="ligne"><div class="ligne-g">${esc(l.nom)}${BQ.length > 1 ? `<div class="s">${esc(nomBq(l.boutique))}</div>` : ""}</div><div class="ligne-d"><span class="vert">lu</span><div class="s">${esc(quand(l.le))}</div></div></div>`).join("")}
+      ${noms.map((n) => `<div class="ligne"><div class="ligne-g">${esc(n)}</div><div class="ligne-d"><span class="rouge">pas encore</span></div></div>`).join("")}`; };
+  const corps = (m) => { const c = m.contenu || {}; return `${c.titre ? `<b>${esc(c.titre)}</b>` : ""}${c.chiffre ? ` · <b>${esc(c.chiffre)}</b>` : ""}<div class="s" style="white-space:pre-line;margin-top:4px">${esc(c.texte || "")}</div>`; };
+  const gains = (G && G.gains) || [], total = gains.reduce((t, g) => t + Number(g.montant || 0), 0);
+  Z.innerHTML = `
+    <div class="s" style="font-weight:600">Message affiché sur les caisses</div>
+    ${cours ? `<div style="margin-top:6px">${corps(cours)}<div class="s">envoyé ${esc(quand(cours.cree))}</div>${lecteurs(cours)}
+      <div class="duo"><button type="button" id="mg-retirer" class="btn non">Retirer ce message</button></div></div>` : `<p class="s">Aucun message en ce moment.</p>`}
+    <details style="margin-top:14px"><summary class="s" style="font-weight:600;cursor:pointer">＋ ${cours ? "Remplacer par un nouveau message" : "Écrire un message"}</summary>
+      <p class="s">Il s'affiche en grand sur vos caisses. Chacun tape son code et touche « J'ai lu ».</p>
+      <label>Titre</label><input type="text" id="mg-t" maxlength="80" autocomplete="off">
+      <label>Chiffre en grand (facultatif)</label><input type="text" id="mg-c" maxlength="24" autocomplete="off">
+      <label>Message</label><textarea id="mg-x" maxlength="700" rows="4" placeholder="Une règle, une remarque, une annonce…"></textarea>
+      <div class="duo"><button type="button" id="mg-ok" class="p">Afficher sur les caisses</button></div></details>
+    ${anciens.length ? `<details style="margin-top:10px"><summary class="s" style="font-weight:600;cursor:pointer">Messages précédents</summary>${anciens.map((m) => `<div style="margin-top:10px">${corps(m)}<div class="s">du ${esc(quand(m.cree))} au ${esc(quand(m.retire))} · lu par ${(m.lus || []).map((l) => esc(l.nom)).join(", ") || "personne"}</div></div>`).join("")}</details>` : ""}
+    <div class="s" style="font-weight:600;margin-top:18px">Gains surprise du mois</div>
+    ${!G ? `<p class="s">Indisponible pour l'instant.</p>` : gains.length ? `<div class="ligne"><div class="ligne-g"><b>Donnés ce mois</b></div><div class="ligne-d"><b>${da(total)}</b></div></div>
+      ${gains.map((g) => `<div class="ligne"><div class="ligne-g">${esc(g.vendeur || "?")}<div class="s">${esc(quand(g.date))} · ticket ${esc(g.no)} de ${da(g.total)}</div></div><div class="ligne-d"><b>${da(g.montant)}</b></div></div>`).join("")}` : `<p class="s">Aucun gain ce mois-ci.</p>`}
+    <p class="s">Les gains surprise s'activent sur la caisse, onglet Direction : vous y fixez la somme du mois.</p>`;
+  if ($("#mg-retirer")) $("#mg-retirer").onclick = async () => { if (!confirm("Retirer ce message des caisses ? La liste de qui a lu reste gardée.")) return;
+    try { messagesEquipe(await plus("message_retirer")); } catch (e) { dire(e); } };
+  $("#mg-ok").onclick = async () => { const texte = $("#mg-x").value.trim(), titre = $("#mg-t").value.trim(), chiffre = $("#mg-c").value.trim();
+    if (texte.length < 3) return dire("Écrivez le message.");
+    if (!confirm((cours ? "Ce message remplace celui en cours. " : "") + "L'afficher sur vos caisses ?")) return;
+    try { messagesEquipe(await plus("message_publier", { texte, titre, chiffre })); } catch (e) { dire(e); } };
+}
 async function vEquipe() {
   const C = await app("compte_liste"); BQ = C.boutiques || BQ;
   $("#t-titre").textContent = "Équipe"; $("#t-sous").textContent = "Comptes des vendeuses sur les caisses";
   const Z = $("#g-z");
   const TYP = { creer: "création", code: "nouveau code", retirer: "retrait" };
-  Z.innerHTML = `<div class="carte"><div class="tag">Comptes des vendeuses</div>
+  Z.innerHTML = `<div class="carte"><div class="tag">Messages et gains</div><div id="eq-msg"><p class="s">Chargement…</p></div></div>
+    <div class="carte"><div class="tag">Comptes des vendeuses</div>
     ${BQ.map((b) => { const P = (C.postes || []).find((x) => x.boutique === b.code), L = ((P && P.liste) || []).filter((x) => x.role !== "direction"), A = (C.attente || []).filter((x) => x.boutique === b.code);
       return `<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(b.nom)}</b><span class="s">${P ? "PC vu " + esc(quand(P.maj)) : "PC pas encore installé"}</span></div>
         ${L.map((x) => `<div class="ligne"><div class="ligne-g">${esc(x.nom)}<div class="s">${x.role === "gestion" ? "gestion · " : ""}${x.actif ? '<span class="vert">actif</span>' : x.activation ? "en attente d'activation" : '<span class="rouge">sans code</span>'}</div></div>
@@ -1086,7 +1226,7 @@ async function vEquipe() {
       <div id="f-liste"><p class="s">Chargement…</p></div>
       <div class="duo"><button type="button" class="p" id="f-nouv">＋ Donner un code</button></div></div>`;
   $("#e-nouv").onclick = nouvelleVendeuse;
-  chargerFactu();
+  chargerFactu(); messagesEquipe();
   $("#f-nouv").onclick = () => {
     fenetre(`<h2>Code de facturation</h2>
       <label>Boutique</label><select id="m-fb">${BQ.length > 1 ? `<option value="">Toutes</option>` : ""}${BQ.map((b) => `<option value="${esc(b.code)}">${esc(b.nom)}</option>`).join("")}</select>
@@ -1412,6 +1552,34 @@ async function gFinAnnee() {
 }
 
 /* ------------------------------------------------------------ réglages */
+const TYPES_NOTIF = [["vente", "Chaque vente"], ["remise_forte", "Réduction de plus de 10 %"], ["cloture", "Clôtures de caisse"], ["versement", "Versements sur commandes"]];
+async function notifsReglages() {
+  const Z = $("#r-notif"); if (!Z) return;
+  const installee = window.navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  const possible = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  let abo = null; try { const reg = await navigator.serviceWorker.getRegistration(); abo = reg && await reg.pushManager.getSubscription(); } catch (_) {}
+  if (!$("#r-notif")) return;
+  let prefs = {}; try { prefs = JSON.parse(lire("np.prefs") || "{}"); } catch (_) {}
+  Z.innerHTML = !installee ? `<p class="s">Pour recevoir les notifications, ajoutez d'abord l'appli à l'écran d'accueil (voir plus bas), puis ouvrez-la depuis son icône.</p>`
+    : !possible ? `<p class="s">Ce téléphone ne permet pas les notifications (iPhone : iOS 16.4 au minimum).</p>`
+    : abo ? `<p class="vert">Notifications activées.</p>
+        ${TYPES_NOTIF.map(([k, t]) => `<label style="display:flex;gap:10px;align-items:center;font-size:16px;margin:8px 0"><input type="checkbox" data-pref="${k}" ${prefs[k] === false ? "" : "checked"} style="width:22px;height:22px;min-height:22px;flex:none"> ${t}</label>`).join("")}
+        <div class="duo"><button type="button" class="btn" id="n-essai">Envoyer une notification d'essai</button></div>`
+    : `<p class="s">Une vente, une clôture de caisse, une forte réduction : vous êtes prévenu tout de suite.</p><div class="duo"><button type="button" class="p" id="n-act">Activer les notifications</button></div>`;
+  if ($("#n-act")) $("#n-act").onclick = async () => { const b = $("#n-act"); b.disabled = true;
+    try {
+      if (await Notification.requestPermission() !== "granted") throw new Error("Notifications refusées. Autorisez-les dans les réglages du téléphone, rubrique Notifications.");
+      const reg = await navigator.serviceWorker.ready;
+      const { cle } = await (await fetch(`${URL_BASE}/functions/v1/notifier`)).json();
+      const k = Uint8Array.from(atob(cle.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((cle.length + 3) % 4)), (c) => c.charCodeAt(0));
+      const j = (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k })).toJSON();
+      await plus("push_abonner", { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+      await plus("push_essai"); notifsReglages();
+    } catch (e) { dire(e); b.disabled = false; } };
+  if ($("#n-essai")) $("#n-essai").onclick = () => { const b = $("#n-essai"); b.disabled = true; plus("push_essai").then(() => { b.textContent = "Envoyée : elle arrive dans quelques secondes"; }).catch(dire); };
+  Z.querySelectorAll("[data-pref]").forEach((c) => c.onchange = async () => { prefs[c.dataset.pref] = c.checked; ecrire("np.prefs", JSON.stringify(prefs));
+    try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) await plus("push_prefs", { endpoint: sub.endpoint, prefs: { [c.dataset.pref]: c.checked } }); } catch (e) { dire(e); } });
+}
 async function vReglages() {
   $("#t-titre").textContent = "Réglages"; $("#t-sous").textContent = lire("np.commerce") || "";
   const ab = (ACC && ACC.abonnement) || {};
@@ -1419,6 +1587,8 @@ async function vReglages() {
     <div class="carte"><div class="tag">Abonnement</div>
       <div>${{ essai: "Essai gratuit", actif: "Actif", suspendu: "Suspendu" }[ab.etat] || esc(ab.etat || "—")}${ab.fin ? " · jusqu'au " + esc(dateFr(ab.fin, { day: "numeric", month: "long", year: "numeric" })) : ""}</div>
       <p class="s">Pour renouveler ou ajouter une boutique, contactez Uzel Tech.</p></div>
+    <div class="carte"><div class="tag">Notifications sur ce téléphone</div><div id="r-notif"><p class="s">…</p></div></div>
+    <div class="carte"><div class="tag">Sans Internet</div><p class="s">${HL.liste().includes("patron") ? "Une copie de vos chiffres est gardée sur ce téléphone, chiffrée avec votre code. Sans réseau, vous consultez et vous notez vos dépenses ; elles partent au retour d'Internet." : "La copie se crée à votre prochaine entrée avec le code."}</p></div>
     <div class="carte"><div class="tag">Sécurité</div>
       <p class="s">L'appli se verrouille seule après 5 minutes en arrière-plan. Votre code n'est jamais envoyé en clair.</p>
       <div class="duo"><button type="button" class="btn" id="r-code">Changer mon code</button><button type="button" class="btn" id="r-ferme">Verrouiller</button></div>
@@ -1427,9 +1597,10 @@ async function vReglages() {
       <p class="s"><b>iPhone</b> : dans Safari, touchez Partager puis « Sur l'écran d'accueil ».<br><b>Android</b> : dans Chrome, menu ⋮ puis « Installer l'application ».</p></div>
     <p class="s" style="text-align:center">Version ${VERSION}</p><div class="pw-uzel" translate="no" dir="ltr">Powered by <svg viewBox="0 0 90.7 108" aria-hidden="true"><path fill="#46AEEB" d="M0 0L28.2 21L28.2 58.5L0 37.5Z"/><path fill="#6CC6F5" d="M90.7 0L62.5 21L62.5 58.5L90.7 37.5Z"/><path fill="#1C67B5" d="M0 45.5L41.7 76.5L24.7 89.5L0 72Z"/><path fill="#2F8BDB" d="M90.7 45.5L90.7 73.5L45.4 108L26.7 94Z"/></svg><b>UZEL</b></div>`;
   $("#rg-plus").onclick = () => montrer("plus");
+  notifsReglages();
   $("#r-ferme").onclick = () => { app("fermer").catch(() => {}); verrouiller(); };
   $("#r-oubli").onclick = () => { if (!confirm("Retirer l'accès de ce téléphone ? Il faudra un nouveau code d'activation pour revenir.")) return;
-    app("fermer").catch(() => {}); ecrire("np.org", null); ecrire("np.commerce", null); ecrire("np.theme", null); appliquerTheme(null); ORG = null; verrouiller(); };
+    app("fermer").catch(() => {}); ecrire("np.org", null); ecrire("np.commerce", null); ecrire("np.theme", null); appliquerTheme(null); ORG = null; verrouiller(); HL.effacer("patron"); };
   $("#r-code").onclick = () => {
     fenetre(`<h2>Changer mon code</h2><label>Code actuel</label><input type="password" inputmode="numeric" maxlength="6" id="c-a">
       <label>Nouveau code (6 chiffres)</label><input type="password" inputmode="numeric" maxlength="6" id="c-n">
@@ -1439,7 +1610,7 @@ async function vReglages() {
     $("#m-ok").onclick = async () => { const a = $("#c-a").value, n = $("#c-n").value;
       if (!/^\d{6}$/.test(n)) return dire("Le nouveau code doit avoir 6 chiffres.");
       if (n !== $("#c-n2").value) return dire("Les deux nouveaux codes ne sont pas pareils.");
-      try { await app("code_changer", { ancien: await empreinte(a), nouveau: await empreinte(n) }); fermer(); dire("Code changé. Les autres téléphones sont déconnectés."); } catch (e) { dire(e); } };
+      try { await app("code_changer", { ancien: await empreinte(a), nouveau: await empreinte(n) }); fermer(); HL.effacer("patron"); dire("Code changé. Les autres téléphones sont déconnectés. La copie sans Internet se refera à votre prochaine entrée avec le code."); } catch (e) { dire(e); } };
   };
 }
 
@@ -1461,7 +1632,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { STO
     const k = ONGLETS.findIndex(([o]) => o === vue), n = ONGLETS[k + (dx < 0 ? 1 : -1)]; if (n) montrer(n[0]);
   }, { passive: true });
 })();
-if (JETON) { $("#verrou").classList.add("cache"); montrer("accueil"); } else verrouiller();
+if (JETON) { $("#verrou").classList.add("cache"); HL.reprendre("patron", lire("np.commerce") || ""); discretDemarrer(); montrer("accueil"); envoyerAttente(); } else verrouiller();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
