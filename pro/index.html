@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-29-1340"; window.VERSION = ici;
+(function () { var ici = "12-29-2130"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -1207,12 +1207,30 @@ async function messagesEquipe(L) {
     if (!confirm((cours ? "Ce message remplace celui en cours. " : "") + "L'afficher sur vos caisses ?")) return;
     try { messagesEquipe(await plus("message_publier", { texte, titre, chiffre })); } catch (e) { dire(e); } };
 }
+/* Pointage : arrivees et departs des 31 derniers jours, tels que la caisse les a enregistres. */
+async function pointagesEquipe() {
+  const Z = $("#eq-pt"); if (!Z) return;
+  let L = []; try { L = (await app("pointages")) || []; } catch (e) { Z.innerHTML = `<p class="s">Pointage indisponible pour l'instant.</p>`; return; }
+  if (!$("#eq-pt")) return;
+  if (!L.length) { Z.innerHTML = `<p class="s">Aucun pointage pour l'instant. Sur la caisse, chaque vendeuse pointe son arrivée et son départ avec son code : ils s'affichent ici dans la minute.</p>`; return; }
+  const hm = (d) => new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Algiers" });
+  const jr = (d) => new Date(d).toLocaleDateString("fr-CA", { timeZone: "Africa/Algiers" });
+  const J = {}; L.forEach((p) => { const k = jr(p.date); ((J[k] = J[k] || {})[p.nom + "|" + p.boutique] = J[k][p.nom + "|" + p.boutique] || { nom: p.nom, bq: p.boutique, a: null, d: null });
+    const x = J[k][p.nom + "|" + p.boutique]; if (p.type === "arrivee") { if (!x.a || p.date < x.a) x.a = p.date; } else if (p.type === "depart") { if (!x.d || p.date > x.d) x.d = p.date; } });
+  const jours = Object.keys(J).sort().reverse(), auj = jr(new Date());
+  const nomB = (c) => { const b = (BQ || []).find((x) => x.code === c); return b && BQ.length > 1 ? " · " + esc(b.nom) : ""; };
+  const bloc = (k) => `<div style="margin-top:12px"><b>${k === auj ? "Aujourd'hui" : esc(new Date(k + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}</b>
+    ${Object.values(J[k]).sort((x, y) => String(x.a || x.d).localeCompare(String(y.a || y.d))).map((x) => `<div class="ligne"><div class="ligne-g">${esc(x.nom)}<div class="s">${x.a ? "arrivée " + hm(x.a) : "arrivée non pointée"}${nomB(x.bq)}</div></div>
+      <div class="ligne-d">${x.d ? "départ " + hm(x.d) : k === auj && x.a ? '<span class="vert">présent</span>' : '<span class="s">départ non pointé</span>'}</div></div>`).join("")}</div>`;
+  Z.innerHTML = jours.slice(0, 3).map(bloc).join("") + (jours.length > 3 ? `<details style="margin-top:10px"><summary class="s">Jours précédents</summary>${jours.slice(3).map(bloc).join("")}</details>` : "");
+}
 async function vEquipe() {
   const C = await app("compte_liste"); BQ = C.boutiques || BQ;
   $("#t-titre").textContent = "Équipe"; $("#t-sous").textContent = "Comptes des vendeuses sur les caisses";
   const Z = $("#g-z");
   const TYP = { creer: "création", code: "nouveau code", retirer: "retrait" };
-  Z.innerHTML = `<div class="carte"><div class="tag">Messages et gains</div><div id="eq-msg"><p class="s">Chargement…</p></div></div>
+  Z.innerHTML = `<div class="carte"><div class="tag">Pointage</div><div id="eq-pt"><p class="s">Chargement…</p></div></div>
+    <div class="carte"><div class="tag">Messages et gains</div><div id="eq-msg"><p class="s">Chargement…</p></div></div>
     <div class="carte"><div class="tag">Comptes des vendeuses</div>
     ${BQ.map((b) => { const P = (C.postes || []).find((x) => x.boutique === b.code), L = ((P && P.liste) || []).filter((x) => x.role !== "direction"), A = (C.attente || []).filter((x) => x.boutique === b.code);
       return `<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(b.nom)}</b><span class="s">${P ? "PC vu " + esc(quand(P.maj)) : "PC pas encore installé"}</span></div>
@@ -1226,7 +1244,7 @@ async function vEquipe() {
       <div id="f-liste"><p class="s">Chargement…</p></div>
       <div class="duo"><button type="button" class="p" id="f-nouv">＋ Donner un code</button></div></div>`;
   $("#e-nouv").onclick = nouvelleVendeuse;
-  chargerFactu(); messagesEquipe();
+  chargerFactu(); messagesEquipe(); pointagesEquipe();
   $("#f-nouv").onclick = () => {
     fenetre(`<h2>Code de facturation</h2>
       <label>Boutique</label><select id="m-fb">${BQ.length > 1 ? `<option value="">Toutes</option>` : ""}${BQ.map((b) => `<option value="${esc(b.code)}">${esc(b.nom)}</option>`).join("")}</select>
