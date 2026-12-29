@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-29-2136"; window.VERSION = ici;
+(function () { var ici = "12-29-2155"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -688,7 +688,7 @@ async function vAnalyse(SO) {
 /* ------------------------------------------------------------ plus */
 let PLUS = null, CARTE_L = null;
 async function vPlus() {
-  const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes, messages, gains"], ["invest", "Investisseurs", "accès en lecture seule"], ["reglages", "Réglages", "abonnement, code, thème"]];
+  const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes, messages, gains"], ["categories", "Catégories", "couleurs de la caisse, classement"], ["invest", "Investisseurs", "accès en lecture seule"], ["reglages", "Réglages", "abonnement, code, thème"]];
   if (PLUS === "site") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div class="carte"><div class="tag"><span>Site internet</span><span>sur option</span></div>
       <p>Vos produits de la caisse sur votre site de vente en ligne, avec le même stock.</p><p class="s">Option non activée. Contactez Uzel Caisse pour relier votre site.</p></div>`;
@@ -697,6 +697,10 @@ async function vPlus() {
   if (PLUS === "invest") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
     $("#p-ret").onclick = () => { PLUS = null; vPlus(); }; return vInvest();
+  }
+  if (PLUS === "categories") {
+    $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
+    $("#p-ret").onclick = () => { PLUS = null; vPlus(); }; return vCategories();
   }
   if (PLUS === "equipe" || PLUS === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(PLUS)) {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
@@ -710,7 +714,63 @@ async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
   $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
   document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
-    const k = b.dataset.pl; if (k === "site" || k === "invest" || k === "equipe" || k === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(k)) { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+    const k = b.dataset.pl; if (k === "site" || k === "invest" || k === "equipe" || k === "categories" || k === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(k)) { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+}
+
+/* ------------------------------------------------------------ catégories : nom, couleur douce, classement des articles (la caisse suit toute seule) */
+const CAT_COULEURS = ["#7da7e6", "#a78fe6", "#dd6a50", "#6fc79b", "#e3b45c", "#62bccb", "#e58bb2", "#aeb8c9", "#cf9f78"];
+let CAT = null;
+const catAppel = async (fn, a) => { CAT = await rpc("np_categories", { j: JETON, fn, a: a || {} }); return CAT; };
+const catPastille = (c, t) => `<span style="display:inline-block;width:${t || 14}px;height:${t || 14}px;border-radius:50%;background:${esc(c)};vertical-align:middle;margin-right:8px;flex:none"></span>`;
+async function vCategories(garde) {
+  $("#t-titre").textContent = "Catégories"; $("#t-sous").textContent = "Une couleur par catégorie sur la caisse";
+  const Z = $("#g-z"); if (!Z) return;
+  try { if (!garde || !CAT) await catAppel("liste"); } catch (e) { Z.innerHTML = `<p class="vide">Catégories indisponibles pour l'instant.</p>`; return dire(e); }
+  if (PLUS !== "categories" || !$("#g-z")) return;
+  const L = CAT.categories || [];
+  Z.innerHTML = `<div class="carte"><div class="tag">Vos catégories</div>
+    ${L.map((c, i) => `<div class="ligne"><div class="ligne-g" style="display:flex;align-items:center">${catPastille(c.couleur, 18)}<div>${esc(c.nom)}<div class="s">${c.nb} article${c.nb > 1 ? "s" : ""}</div></div></div>
+      <div class="ligne-d"><button type="button" class="btn petit" data-catc="${i}">Classer</button> <button type="button" class="btn petit" data-catm="${i}">Modifier</button></div></div>`).join("") || `<p class="s">Aucune catégorie.</p>`}
+    <div class="duo"><button type="button" class="p" id="cat-n">＋ Nouvelle catégorie</button></div>
+    <p class="s">La caisse reçoit les couleurs et le classement toute seule, en une minute environ (le PC doit être allumé et connecté).</p></div>`;
+  $("#cat-n").onclick = () => catFiche(null);
+  Z.querySelectorAll("[data-catm]").forEach((b) => b.onclick = () => catFiche(L[Number(b.dataset.catm)]));
+  Z.querySelectorAll("[data-catc]").forEach((b) => b.onclick = () => catClasser(L[Number(b.dataset.catc)]));
+}
+function catFiche(c) {
+  const L = (CAT.categories || []).filter((x) => !c || x.nom !== c.nom); let coul = c ? c.couleur : CAT_COULEURS[(CAT.categories || []).length % CAT_COULEURS.length];
+  fenetre(`<h2>${c ? "Modifier la catégorie" : "Nouvelle catégorie"}</h2><label>Nom</label><input type="text" id="m-cn" maxlength="30" value="${esc(c ? c.nom : "")}" placeholder="Ex. Figurines">
+    <label>Couleur</label><div id="m-cc" style="display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 10px"></div>
+    <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Enregistrer</button></div>
+    ${c ? `<div class="duo"><button type="button" class="btn non" id="m-sup">Supprimer cette catégorie</button></div>` : ""}`);
+  const dessin = () => { $("#m-cc").innerHTML = CAT_COULEURS.map((k) => `<button type="button" data-k="${k}" aria-label="couleur" style="width:38px;height:38px;border-radius:50%;background:${k};border:3px solid ${k === coul ? "var(--txt)" : "transparent"};padding:0;min-height:0"></button>`).join("");
+    $("#m-cc").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { coul = b.dataset.k; dessin(); }); };
+  dessin(); $("#m-x").onclick = fermer;
+  $("#m-ok").onclick = async () => { const nom = $("#m-cn").value.trim(); if (nom.length < 2) return dire("Nom trop court.");
+    $("#m-ok").disabled = true; try { await catAppel("ecrire", { nom, couleur: coul, avant: c ? c.nom : "" }); fermer(); vCategories(true); } catch (e) { $("#m-ok").disabled = false; dire(e); } };
+  if (c) $("#m-sup").onclick = async () => {
+    let vers = "";
+    if (c.nb > 0) { if (!L.length) return dire("Créez d'abord une autre catégorie pour y ranger ses articles.");
+      fenetre(`<h2>Supprimer « ${esc(c.nom)} »</h2><label>Ranger ses ${c.nb} articles dans</label><select id="m-v">${L.map((x) => `<option>${esc(x.nom)}</option>`).join("")}</select>
+        <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok2">Supprimer</button></div>`);
+      $("#m-x").onclick = fermer; return $("#m-ok2").onclick = async () => { try { await catAppel("supprimer", { nom: c.nom, vers: $("#m-v").value }); fermer(); vCategories(true); } catch (e) { dire(e); } }; }
+    if (!confirm(`Supprimer la catégorie « ${c.nom} » ?`)) return;
+    try { await catAppel("supprimer", { nom: c.nom, vers }); fermer(); vCategories(true); } catch (e) { dire(e); } };
+}
+/* Classer : on coche les articles à ranger dans cette catégorie. */
+function catClasser(c) {
+  const A = (CAT.articles || []).filter((x) => x.fam !== c.nom), coulDe = (f) => ((CAT.categories || []).find((x) => x.nom === f) || {}).couleur || "#888";
+  fenetre(`<h2>${catPastille(c.couleur, 16)}Ranger dans « ${esc(c.nom)} »</h2>
+    <input type="search" id="m-q" placeholder="Chercher un article…" autocomplete="off">
+    <div id="m-l" style="max-height:46vh;overflow:auto;margin:8px 0"></div>
+    <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Ranger ici</button></div>`);
+  const choisis = new Set(), cle = (x) => x.b + "|" + x.id;
+  const dessin = () => { const q = $("#m-q").value.trim().toLowerCase(), V = A.filter((x) => !q || (x.nom + " " + x.fam).toLowerCase().includes(q)).slice(0, 150);
+    $("#m-l").innerHTML = V.map((x) => `<label class="coche" style="margin:0;color:var(--txt);display:flex;align-items:center;gap:8px;padding:7px 0"><input type="checkbox" value="${esc(cle(x))}"${choisis.has(cle(x)) ? " checked" : ""} style="width:auto;flex:none"><span style="flex:1;min-width:0">${esc(x.nom)}<span class="s" style="display:block">${catPastille(coulDe(x.fam), 9)}${esc(x.fam)}</span></span></label>`).join("") || `<p class="s">Aucun article à ranger ici.</p>`;
+    $("#m-l").querySelectorAll("input").forEach((i) => i.onchange = () => { i.checked ? choisis.add(i.value) : choisis.delete(i.value); $("#m-ok").textContent = choisis.size ? `Ranger ${choisis.size} article${choisis.size > 1 ? "s" : ""} ici` : "Ranger ici"; }); };
+  dessin(); $("#m-q").oninput = dessin; $("#m-x").onclick = fermer;
+  $("#m-ok").onclick = async () => { if (!choisis.size) return dire("Cochez au moins un article.");
+    $("#m-ok").disabled = true; try { await catAppel("classer", { nom: c.nom, articles: [...choisis].map((k) => ({ b: k.split("|")[0], id: Number(k.split("|")[1]) })) }); fermer(); vCategories(true); } catch (e) { $("#m-ok").disabled = false; dire(e); } };
 }
 
 /* ------------------------------------------------------------ investisseurs : voient tout, ne touchent à rien */
