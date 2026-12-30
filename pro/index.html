@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-30-0310"; window.VERSION = ici;
+(function () { var ici = "12-30-0400"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -341,7 +341,7 @@ body.th-vc #deco i{background:var(--th-accent)}
 <div id="modal"></div>
 <div id="erreur"></div>
 
-<script src="i18n.js?v=12-30-0310"></script>
+<script src="i18n.js?v=12-30-0400"></script>
 <script src="horsligne.js?v=12-29-1340"></script>
 <script>
 "use strict";
@@ -882,7 +882,7 @@ let CAT = null;
 const catAppel = async (fn, a) => { CAT = await rpc("np_categories", { j: JETON, fn, a: a || {} }); return CAT; };
 const catPastille = (c, t) => `<span style="display:inline-block;width:${t || 14}px;height:${t || 14}px;border-radius:50%;background:${esc(c)};vertical-align:middle;margin-right:8px;flex:none"></span>`;
 /* ---------------- Parrainage : le gérant recommande un commerce ; quand ce commerce a payé, il gagne la récompense. ---------------- */
-const PAR_ETAT = { nouveau: "Reçu", contacte: "Contacté", paye: "A payé", refuse: "Sans suite" };
+const PAR_ETAT = { nouveau: "Reçu", contacte: "Contacté", signe: "A signé", paye: "A payé", refuse: "Sans suite", expire: "Expiré" };
 const parLien = (code) => "https://direction.maison-selena.com/pro/parrainage.html?p=" + encodeURIComponent(code);
 async function vParrainage() {
   $("#t-titre").textContent = "Parrainage"; $("#t-sous").textContent = "Recommandez Uzel Caisse";
@@ -893,9 +893,10 @@ async function vParrainage() {
   const texte = "Bonjour, j'utilise Uzel Caisse pour ma caisse et mon stock. Si ça vous intéresse, laissez vos coordonnées ici : " + lien;
   Z.innerHTML = `<div class="carte"><div class="tag">Votre code de parrainage</div>
       <div dir="ltr" translate="no" style="font-size:30px;font-weight:700;letter-spacing:6px;text-align:center;margin:6px 0 10px">${esc(P.code)}</div>
-      <p class="s">Vous connaissez un commerce qui a besoin d'une caisse ? Envoyez-lui votre lien. Quand il s'abonne et paie, vous gagnez <b>${Number(P.recompense || 0).toLocaleString("fr-FR")} DA</b>.</p>
+      <p class="s">1. Envoyez votre lien à un commerçant.<br>2. Quand il s'abonne, il nous donne votre code.<br>3. Dès qu'il a payé, vous gagnez <b>${Number(P.recompense || 0).toLocaleString("fr-FR")} DA</b>.</p>
+      <p class="s">C'est le nouveau client qui confirme votre code, à la signature. Dites-lui bien de le donner.</p>
       <div class="duo"><button type="button" class="p" id="par-wa">Envoyer par WhatsApp</button><button type="button" class="btn" id="par-cp">Copier le lien</button></div>
-      <div class="duo"><button type="button" class="btn" id="par-n">＋ Recommander moi-même un commerce</button></div></div>
+      <div class="duo"><button type="button" class="btn" id="par-n">＋ Signaler un commerce intéressé</button></div></div>
     <div class="carte"><div class="tag"><span>Vos gains</span><span>${da(P.gagne)}</span></div>
       <p class="s">${reste > 0 ? "À recevoir : " + da(reste) + "." : P.gagne ? "Tout a été réglé." : "Aucun gain pour l'instant."}</p></div>
     <div class="carte"><div class="tag">Vos recommandations</div>
@@ -904,14 +905,14 @@ async function vParrainage() {
   $("#par-wa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(texte), "_blank");
   $("#par-cp").onclick = async () => { try { await navigator.clipboard.writeText(lien); dire("Lien copié."); } catch (_) { fenetre(`<h2>Votre lien</h2><p style="word-break:break-all" dir="ltr">${esc(lien)}</p><div class="duo"><button type="button" class="btn" id="m-x">Fermer</button></div>`); $("#m-x").onclick = fermer; } };
   $("#par-n").onclick = () => {
-    fenetre(`<h2>Recommander un commerce</h2><label>Nom du commerce</label><input id="pa-c" maxlength="80">
+    fenetre(`<h2>Signaler un commerce intéressé</h2><p class="s">Nous le contacterons. Votre gain reste lié au code qu'il nous donnera à la signature. Un signalement expire après 60 jours.</p><label>Nom du commerce</label><input id="pa-c" maxlength="80">
       <label>Nom de la personne</label><input id="pa-n" maxlength="60"><label>Téléphone</label><input id="pa-t" type="tel" inputmode="tel" maxlength="20">
       <label>Ville</label><input id="pa-v" maxlength="60"><label>Activité (vêtements, restaurant…)</label><input id="pa-a" maxlength="60">
       <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Envoyer</button></div>`);
     $("#m-x").onclick = fermer;
     $("#m-ok").onclick = async () => { $("#m-ok").disabled = true;
       try { const r = await app("parrainage_ajouter", { commerce: $("#pa-c").value, contact: $("#pa-n").value, telephone: $("#pa-t").value, ville: $("#pa-v").value, activite: $("#pa-a").value });
-        fermer(); dire(r && r.deja ? "Vous avez déjà recommandé ce numéro." : "Merci. Uzel Tech va contacter ce commerce."); vParrainage(); }
+        fermer(); dire(r && r.deja ? "Vous avez déjà recommandé ce numéro." : "Merci. Nous allons contacter ce commerce."); vParrainage(); }
       catch (e) { $("#m-ok").disabled = false; dire(e); } };
   };
 }
