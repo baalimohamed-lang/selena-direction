@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-30-1745";
+  const ici = "12-30-1810";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -840,6 +840,7 @@ $("#nav").onclick = (e) => { const b = e.target.closest("button"); if (b) montre
 let HISTO_VUES = [];
 function montrer(v, retour) {
   if (!retour && vueActive && vueActive !== v) { HISTO_VUES.push(vueActive); if (HISTO_VUES.length > 20) HISTO_VUES.shift(); }
+  if (v !== vueActive) vVentes.sec = null;
   vueActive = v;
   try { if (MOI) localStorage.setItem("selena.onglet", JSON.stringify({ qui: MOI.personne, v, t: Date.now() })); } catch (_) {}
   document.querySelectorAll(".vue").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
@@ -901,7 +902,7 @@ async function rafraichir() {
   catch (e) { dire(e); }
   occupe = false;
 }
-setInterval(() => { if (!document.hidden && vueActive !== "fiche" && vueActive !== "photos") rafraichir(); }, 90000);
+setInterval(() => { if (!document.hidden && vueActive !== "fiche" && vueActive !== "photos" && !(vueActive === "ventes" && vVentes.sec === "comp")) rafraichir(); }, 90000);
 
 /* ------------------------------------------------------------ photos du site : accès temporaire de Mohammed */
 const heureDe = (d) => new Date(d).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
@@ -1493,13 +1494,13 @@ async function vVentes() {
   const tot = (r) => Number(r.ventes) + Number(r.acomptes), maxB = Math.max(1, ...L.flatMap((r) => [Number(r.rouiba) || 0, Number(r.lyre) || 0]));
   $("#t-titre").textContent = "Ventes"; $("#t-sous").textContent = "Jour par jour et mois par mois";
   const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-  const VT = [["mois", "Mois par mois", "l'évolution", "t-sable"], ["comp", "Comparer", "deux périodes", "t-taupe"], ["meil", "Meilleurs tissus", "ce mois", "t-olive"], ["equipe", "Les vendeuses", "dans Équipe ›", "t-rose"]];
+  const VT = [["mois", "Mois par mois", "l'évolution", "t-sable"], ["comp", "Comparer", "deux périodes", "t-taupe"], ["meil", "Meilleurs tissus", "ce mois", "t-olive"], ["equipe", "Les vendeuses", "dans Équipe ›", "t-rose"], ["rentab", "Rentabilité", "quelle boutique rapporte le plus ›", "t-or"]];
   $("#v-ventes").innerHTML = `<div id="vt-grille">
       <div class="bq-duo">${[["rouiba", "Rouiba"], ["lyre", "Alger"]].map(([c, n]) => `<button type="button" class="carte carte-bq bq-tuile" data-jr="${c}|">
         <span class="bq-nom">${n}</span><span class="s">Ventes du jour, tickets et caisse ›</span>
         <span class="bq-hier" data-jr="${c}|${hier}">hier ›</span>${miniBarres(L, c)}</button>`).join("")}</div>
       ${L.length > 1 ? `<div class="carte" data-vsec="mois" style="cursor:pointer"><div class="gr-titre">Ventes</div><div class="s">par mois · touchez pour le détail</div>${grapheMois(L)}</div>` : ""}
-      <div class="tuiles vt-tuiles">${VT.map(([k, t, v, c]) => `<button type="button" class="${c}" data-vsec="${k}"><b>${t}</b><i>${v}</i></button>`).join("")}</div></div>
+      <div class="tuiles vt-tuiles">${VT.map(([k, t, v, c]) => `<button type="button" class="${c}"${k === "rentab" ? ` style="grid-column:1/-1"` : ""} data-vsec="${k}"><b>${t}</b><i>${v}</i></button>`).join("")}</div></div>
     <button type="button" id="vt-retour" class="cache" style="margin-bottom:10px">← Toutes les rubriques</button>
     <div class="carte" data-vs="mois"><div class="tag">Mois par mois</div>${L.map((r) => {
       const p = L.find((x) => x.mois < r.mois); const e = p ? Math.round((tot(r) - tot(p)) / tot(p) * 100) : null;
@@ -1510,11 +1511,12 @@ async function vVentes() {
         ${r.mois === aujourdhui().slice(0, 7) ? `<div class="s">mois en cours</div>` : e != null && p.mois > "2026-09" ? `<div class="s">Les deux ensemble : <b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b> par rapport à ${esc(nomMois(p.mois).split(" ")[0])}</div>` : r.mois === "2026-09" ? `<div class="s">mois incomplet : Navette a démarré le 29</div>` : ""}</div>`; }).join("")}
     <p class="s">Ventes + acomptes encaissés.</p></div><div id="vt-plus"></div>`;
   document.querySelectorAll("#v-ventes [data-jr]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const [c, d] = b.dataset.jr.split("|"); ACTIONS.journee(c, d || null); });
-  const ouvrirV = (k) => { if (k === "equipe") { vVentes.sec = null; return montrer("equipe"); } vVentes.sec = k; $("#vt-grille").style.display = k ? "none" : ""; $("#vt-retour").classList.toggle("cache", !k);
-    document.querySelectorAll("#v-ventes [data-vs]").forEach((el) => { el.style.display = el.dataset.vs === k ? "" : "none"; }); window.scrollTo(0, 0); };
+  let avantV = VT.some((x) => x[0] === vVentes.sec) ? vVentes.sec : null;
+  const ouvrirV = (k) => { if (k === "rentab") { vVentes.sec = null; sousBilan = "rentab"; return montrer("bilan"); } if (k === "equipe") { vVentes.sec = null; return montrer("equipe"); } vVentes.sec = k; $("#vt-grille").style.display = k ? "none" : ""; $("#vt-retour").classList.toggle("cache", !k);
+    document.querySelectorAll("#v-ventes [data-vs]").forEach((el) => { el.style.display = el.dataset.vs === k ? "" : "none"; }); if (k !== avantV) window.scrollTo(0, 0); avantV = k; };
   document.querySelectorAll("#v-ventes [data-vsec]").forEach((b) => b.onclick = () => ouvrirV(b.dataset.vsec));
   $("#vt-retour").onclick = () => ouvrirV(null);
-  ouvrirV(null);
+  ouvrirV(avantV); // la mise à jour automatique garde la rubrique ouverte (Comparer, Meilleurs tissus…)
   ventesPlus(L).then(() => { const k = ["comp", "meil"];
     [...($("#vt-plus") || { children: [] }).children].forEach((el, i) => { if (k[i]) el.dataset.vs = k[i]; });
     ouvrirV(VT.some((x) => x[0] === vVentes.sec) ? vVentes.sec : null); }).catch(() => {});
@@ -1973,33 +1975,66 @@ function bornesR() {
   if (periodeR === "trois") { const d = new Date(Date.UTC(y, m - 3, 1)).toISOString().slice(0, 10); return [d, a, "3 derniers mois"]; }
   return [y + "-01-01", a, "Cette année"];
 }
+/* Charges du mois par boutique : enregistrées dans « Charges et échéances » de la Trésorerie, une seule fois. */
+const CH_R = [["loyer", "Loyer par mois"], ["salaires", "Salaires des vendeuses par mois"], ["électricité / eau", "Électricité et eau par mois"], ["internet / téléphone", "Internet et téléphone par mois"]];
+const parMois = (c) => Number(c.montant) / (c.frequence === "mensuelle" ? 1 : c.frequence === "trimestrielle" ? 3 : 12);
+function fenetreCharges(b, charges) {
+  const de = (cat) => (charges || []).filter((c) => c.portee === b && String(c.categorie).toLowerCase() === cat), val = (cat) => Math.round(de(cat).reduce((t, c) => t + parMois(c), 0));
+  fenetre("Charges " + (b === "lyre" ? "d'Alger" : "de " + BQ[b]), `<p class="s">En DA, pour un mois normal. Laissez vide ce que vous ne savez pas. Si la même charge est aussi notée en dépense, elle n'est pas comptée deux fois.</p>
+    ${CH_R.map(([cat, t], i) => `<label>${t}</label><input id="ch-${i}" inputmode="numeric" value="${val(cat) || ""}" placeholder="${cat === "loyer" && b === "lyre" ? "Loyer 2027 noté : 180 000 par mois" : ""}">`).join("")}`, async () => {
+    const V = CH_R.map(([cat], i) => { const x = $("#ch-" + i).value.trim(), m = x ? nombre(x) : 0; if (!(m >= 0)) throw new Error("Montant invalide : " + cat + "."); return m; });
+    for (let i = 0; i < CH_R.length; i++) { const cat = CH_R[i][0]; if (V[i] === val(cat)) continue;
+      const vieux = de(cat);
+      if (V[i] > 0) await app("tresor_ecrire", { quoi: "charge", donnees: { libelle: cat[0].toUpperCase() + cat.slice(1) + " " + BQ[b], montant: V[i], categorie: cat, portee: b, frequence: "mensuelle", jour: "", mois: "" } });
+      for (const c of vieux) await app("tresor_ecrire", { quoi: "charge", donnees: { id: Number(c.id) } }); }
+  });
+}
+let RENT_VU = "";
 async function vRentab(onglets) {
-  const [d1, d2, lib] = bornesR();
-  $("#v-bilan").innerHTML = onglets + `<p class="s">Chargement…</p>`;
-  let R; try { R = await app("rentabilite", { debut: d1, fin: d2 }); } catch (e) { $("#v-bilan").innerHTML = onglets + `<p class="err">${esc(e.message)}</p>`; return; }
-  const B = R.boutiques || [];
+  const [d1, d2, lib] = bornesR(), Z = $("#v-bilan");
+  if (RENT_VU !== periodeR || !$("#r-verdict")) Z.innerHTML = onglets + `<p class="s">Chargement…</p>`;
+  const cour = aujourdhui().slice(0, 7), M = [0, -1, -2, -3].map((k) => moisPlus(cour, k)).filter((m) => m >= "2026-10");
+  let R, H; try { [R, ...H] = await Promise.all([app("rentabilite", { debut: d1, fin: d2 }), ...M.map((m) => app("rentabilite", { debut: m + "-01", fin: m === cour ? aujourdhui() : finMois(m) }))]); }
+  catch (e) { Z.innerHTML = onglets + `<p class="err">${esc(e.message)}</p>`; return; }
+  RENT_VU = periodeR;
+  const B = R.boutiques || [], N = Number, nomB = (b) => esc(BQ[b.boutique] || b.boutique), cl = (b) => b.boutique === "rouiba" ? "br-r" : "br-a", pt = (b) => b.boutique === "rouiba" ? "pt-r" : "pt-a";
+  const deB = (b) => b.boutique === "lyre" ? "d'Alger" : "de " + nomB(b);
+  const ca = (b) => N(b.ventes) + N(b.commandes), pc = (v, t) => t > 0 ? Math.round(v / t * 100) : null;
   const per = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px">${[["mois", "Ce mois"], ["prec", "Mois dernier"], ["trois", "3 mois"], ["an", "Année"]].map(([k, t]) => `<button type="button" data-action="perR" data-p="${k}" class="${periodeR === k ? "p" : ""}" style="padding:0 4px;font-size:14px;min-height:38px">${t}</button>`).join("")}</div>`;
-  const lg = (t, v, cls, sous) => `<div class="ligne"><div class="ligne-g">${t}${sous ? `<div class="s">${sous}</div>` : ""}</div><div class="ligne-d"><b class="${cls || ""}">${v}</b></div></div>`;
-  const moins = (v) => (Number(v) ? "− " + da(v) : "0 DA");
-  const maxR = Math.max(1, ...B.map((b) => Math.abs(Number(b.resultat))));
-  const comparer = `<div class="carte"><div class="tag">${esc(lib)} · résultat de chaque boutique</div>${B.map((b) => { const r = Number(b.resultat), ca = Number(b.ventes) + Number(b.commandes);
-      return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(BQ[b.boutique] || b.boutique)}</b><b class="${r >= 0 ? "vert" : "rouge"}">${da(r)}</b></div>
-        <div class="barre"><i style="width:${(Math.abs(r) / maxR * 100).toFixed(1)}%;${r < 0 ? "background:var(--rouge,#b3412f)" : ""}"></i></div>
-        <div class="s">${ca ? Math.round(r / ca * 100) + " % de ce qui est encaissé" : "rien encaissé"}</div></div>`; }).join("")}</div>`;
-  const carte = (b) => { const ca = Number(b.ventes) + Number(b.commandes);
-    return `<div class="carte"><div class="tag">${esc(BQ[b.boutique] || b.boutique)}</div>
+  const lg = (t, v, c, sous) => `<div class="ligne"><div class="ligne-g">${t}${sous ? `<div class="s">${sous}</div>` : ""}</div><div class="ligne-d"><b class="${c || ""}">${v}</b></div></div>`;
+  const moins = (v) => (N(v) ? "− " + da(v) : "0 DA");
+  /* une barre par boutique, même échelle */
+  const barres = (L, val, sous) => { const mx = Math.max(1, ...L.map((b) => Math.abs(val(b)))); return L.map((b) => { const v = val(b);
+    return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span><span class="pt-b ${pt(b)}"></span>${nomB(b)}</span><b class="${v < 0 ? "rouge" : ""}">${da(v)}</b></div>
+      <div class="barre duo"><i class="${cl(b)}" style="width:${(Math.abs(v) / mx * 100).toFixed(1)}%${v < 0 ? ";opacity:.45" : ""}"></i></div>${sous ? `<div class="s">${sous(b)}</div>` : ""}</div>`; }).join(""); };
+  const res = (b) => N(b.resultat), mt = (b) => N(b.marge) - N(b.marge_couture), mc = (b) => N(b.marge_couture);
+  const tri = [...B].sort((x, y) => res(y) - res(x)), g = tri[0], p = tri[1];
+  const manque = B.flatMap((b) => [!b.loyer && "le loyer " + deB(b), !b.salaires && "les salaires " + deB(b)].filter(Boolean));
+  const coutureSans = !R.main_oeuvre && B.some((b) => N(b.couture) > 0); if (coutureSans) manque.push("le travail des couturières");
+  const meilleurT = [...B].sort((x, y) => mt(y) - mt(x))[0], rien = !B.some((b) => ca(b));
+  const verdict = `<div class="carte" id="r-verdict"><div class="tag">${esc(lib)}${manque.length ? " · provisoire" : ""}</div>
+    ${rien ? `<p>Rien encaissé sur cette période.</p>` : `<div style="font-size:20px;font-weight:700;margin:2px 0 4px">${nomB(g)} rapporte le plus</div>
+    <div class="s">${da(res(g) - res(p))} de plus ${p.boutique === "lyre" ? "qu'Alger" : "que " + nomB(p)}.${meilleurT.boutique !== g.boutique ? ` Mais sur le tissu seul, c'est ${nomB(meilleurT)} : l'avance ${deB(g)} vient de la couture.` : ""}</div>
+    ${barres(B, res, (b) => { const x = pc(res(b), ca(b)); return x == null ? "rien encaissé" : `garde ${x} DA sur 100 encaissés`; })}`}
+    ${manque.length ? `<p class="s" style="margin-top:8px"><b>Il manque :</b> ${manque.join(", ")}. Le vrai bénéfice est donc plus bas, et l'ordre peut changer.</p>` : ""}
+    <div class="duo" style="margin-top:8px">${B.map((b) => `<button type="button" data-rch="${esc(b.boutique)}">Charges ${nomB(b)}</button>`).join("")}</div></div>`;
+  const origine = rien ? "" : `<div class="carte"><div class="tag">Le tissu seul</div><div class="s">Ventes et commandes de tissu, moins leur prix d'achat</div>${barres(B, mt, (b) => { const x = pc(mt(b), ca(b) - N(b.couture)); return x == null ? "" : x + " % de marge"; })}</div>
+    ${B.some((b) => N(b.couture)) ? `<div class="carte"><div class="tag">La couture seule</div><div class="s">Versements des clientes, moins le tissu utilisé${coutureSans ? ". Le travail des couturières n'est pas noté : ce n'est pas encore un bénéfice" : ", avant le travail de l'atelier"}</div>${barres(B, mc)}</div>` : ""}`;
+  const histo = M.length > 1 ? `<div class="carte"><div class="tag">Mois par mois</div>${M.map((m, i) => { const L = (H[i].boutiques || []); if (!L.some((b) => ca(b))) return ""; const o = [...L].sort((x, y) => res(y) - res(x));
+    return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nomMois(m))}</b><span class="s">${Math.abs(res(o[0]) - res(o[1])) < 0.05 * Math.max(1, Math.abs(res(o[0]))) ? "presque égales" : nomB(o[0]) + " devant"}${m === cour ? " · en cours" : ""}</span></div>${barres(L, res)}</div>`; }).join("")}</div>` : "";
+  const carte = (b) => { const est = N(b.cout_estime);
+    return `<details class="carte"><summary><b>Le calcul ${deB(b)}</b></summary>
       ${lg("Ventes de tissu", da(b.ventes))}
-      ${lg("− Prix d'achat du tissu vendu", moins(Number(b.cout_connu) + Number(b.cout_estime)), "rouge", Number(b.cout_estime) ? `dont ${da(b.cout_estime)} estimé (articles sans prix d'achat : ${100 - Number(b.couverture || 0)} % des ventes, calculé à ${esc(R.marge_pct)} % de marge)` : "")}
-      ${lg("Couture : versements encaissés", da(b.commandes))}
-      ${Number(b.tissu_commandes) ? lg("− Tissu pris pour les commandes", moins(b.tissu_commandes), "rouge") : ""}
+      ${lg("− Prix d'achat du tissu vendu", moins(N(b.cout_connu) + est), "rouge", est ? `dont ${da(est)} estimé : ${100 - N(b.couverture || 0)} % des ventes sans prix d'achat, compté à ${esc(R.marge_pct)} % de marge` : "")}
+      ${lg("Commandes : versements encaissés", da(b.commandes), "", N(b.couture) ? `dont couture ${da(b.couture)}` : "")}
+      ${N(b.tissu_commandes) ? lg("− Tissu pris pour les commandes", moins(b.tissu_commandes), "rouge") : ""}
       ${lg("− Atelier (main d'œuvre, dépenses)", moins(b.atelier), "rouge")}
-      ${lg("− Dépenses de la boutique", moins(b.dep_directes), "rouge", "loyer, salaires, électricité… notés pour cette boutique")}
-      ${lg("− Sa part des dépenses communes", moins(b.part_generale), "rouge", "« Selena en général », au prorata de ce qu'elle encaisse")}
-      ${lg("<b>= Ce qu'elle rapporte</b>", da(b.resultat), Number(b.resultat) >= 0 ? "vert" : "rouge", ca ? Math.round(Number(b.resultat) / ca * 100) + " % de l'encaissé" : "")}</div>`; };
-  const vide = !B.some((b) => Number(b.dep_directes)) && !Number(R.general);
-  $("#v-bilan").innerHTML = onglets + per + comparer + B.map(carte).join("") + `
-    <div class="carte">${vide ? `<p><b>Aucune dépense notée pour cette période.</b> Le résultat est donc trop beau : notez le loyer, les salaires, l'électricité… de chaque boutique (Trésorerie → Dépense → Selena → la boutique, « Déjà payé avant » pour les anciennes).</p>` : ""}
-      <p class="s">Ne compte pas : les dépenses de la maison, les achats de marchandise et paiements fournisseurs (déjà comptés dans le prix d'achat du tissu vendu), ta poche. Plus il y a de codes d'achat remplis, plus le chiffre est juste.</p></div>`;
+      ${(b.depenses || []).map((x) => lg("− " + esc(x.categorie[0].toUpperCase() + x.categorie.slice(1)), moins(x.montant), "rouge")).join("") || lg("− Dépenses de la boutique", "0 DA")}
+      ${lg("− Sa part des dépenses communes", moins(b.part_generale), "rouge", "« Selena en général », selon ce qu'elle encaisse")}
+      ${lg("<b>= Ce qu'elle rapporte</b>", da(b.resultat), res(b) >= 0 ? "vert" : "rouge")}</details>`; };
+  Z.innerHTML = onglets + per + verdict + origine + histo + B.map(carte).join("") + `
+    <p class="s">Un loyer payé pour l'année (« Loyer 2027 ») est réparti sur ses 12 mois. Ne sont pas comptés : la maison, votre poche, et les achats de marchandise (déjà dans le prix d'achat du tissu vendu).</p>`;
+  Z.querySelectorAll("[data-rch]").forEach((x) => x.onclick = () => fenetreCharges(x.dataset.rch, R.charges));
 }
 /* Vidéo du site : adresse d'envoi signée (fonction site-media), puis envoi direct du téléphone au stockage public. */
 /* Envoi d'un fichier : en cas de coupure, deux nouveaux essais tout seuls. */
@@ -2872,20 +2907,21 @@ async function evolutionEquipe() {
 }
 async function ventesPlus(L) {
   const el = $("#vt-plus"); if (!el) return;
-  const cour = aujourdhui().slice(0, 7), T = TD || await app("tableau_direction", {});
+  const cour = aujourdhui().slice(0, 7), CH = ventesPlus.choix || {}, T = TD || await app("tableau_direction", {});
   const mois = [...new Set([cour, ...L.map((r) => r.mois)])].sort().reverse();
   const opt = (sel) => mois.map((m) => `<option value="${m}"${m === sel ? " selected" : ""}>${esc(nomMois(m))}</option>`).join("");
   const vm = T.vendeuses_mois || [], max = Math.max(1, ...vm.map((v) => Number(v.total)));
   el.innerHTML = `
     <div class="carte"><div class="tag">Comparer deux périodes</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Période A</label><select id="cp-a">${opt(cour)}</select></div><div><label>Comparée à</label><select id="cp-b">${opt(moisPlus(cour, -1))}</select></div></div>
-      <label class="bascule"><input type="checkbox" id="cp-j" checked> <span>Même nombre de jours (mois en cours)</span></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Période A</label><select id="cp-a">${opt(CH.a || cour)}</select></div><div><label>Comparée à</label><select id="cp-b">${opt(CH.b || moisPlus(cour, -1))}</select></div></div>
+      <label class="bascule"><input type="checkbox" id="cp-j"${CH.j === false ? "" : " checked"}> <span>Même nombre de jours (mois en cours)</span></label>
       <div id="cp-r"></div></div>
     <div class="carte"><div class="tag">Meilleurs tissus ce mois</div>${(T.meilleurs_mois || []).map((b) => `<div class="ligne"><div class="ligne-g">${esc(b.des)}</div><div class="ligne-d"><b>${da(b.montant)}</b><span class="s">${qte(b.qte)}</span></div></div>`).join("") || `<p class="s">Rien.</p>`}
       ${Number(T.sous_mini_mois) ? `<p class="s">${esc(T.sous_mini_mois)} ligne(s) vendue(s) sous le prix minimum ce mois.</p>` : ""}</div>`;
   const comparer = async () => {
     const a = $("#cp-a").value, b = $("#cp-b").value, n = $("#cp-j").checked && (a === cour || b === cour) ? Number(aujourdhui().slice(8, 10)) : null;
     const per = (m) => { const f = finMois(m); return [m + "-01", n ? `${m}-${String(Math.min(n, Number(f.slice(8)))).padStart(2, "0")}` : f]; };
+    ventesPlus.choix = { a, b, j: $("#cp-j").checked };
     $("#cp-r").innerHTML = `<p class="s">Calcul…</p>`;
     const [A, B] = await Promise.all([app("ventes_bilan", { du: per(a)[0], au: per(a)[1] }), app("ventes_bilan", { du: per(b)[0], au: per(b)[1] })]);
     const tot = (x) => Number(x.ventes) + Number(x.acomptes), bq = (x, k) => { const r = (x.boutiques || []).find((y) => y.boutique === k); return r ? Number(r.ventes) + Number(r.acomptes) : 0; };
