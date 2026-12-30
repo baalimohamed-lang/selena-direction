@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-30-1010";
+  const ici = "12-30-1540";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -2631,30 +2631,37 @@ function couleurFiche(a) {
   const brut = a.coul || String(a.des).replace(/^\s*satin super italien/i, "").replace(/-?\s*n\s*°\s*\d+/gi, "").replace(/[-\d]/g, " ");
   return brut.toLowerCase().split(/\s+/).filter(Boolean).map((m) => COUL_ALIAS[m] || m).join(" ");
 }
-const totalCoupons = (a) => Math.round((a.morceaux || []).reduce((t, x) => t + Number(x), 0) * 100) / 100;
+/* Les coupons viennent de la caisse : { i, m: métrage, l: étagère ou réserve, n: ancien N° }. */
+const LIEU_CP = { etagere: "étagère", reserve: "réserve" };
+const totalCoupons = (a) => Math.round((a.coupons || []).reduce((t, x) => t + Number(x.m), 0) * 100) / 100;
 function ligneCoupons(a) {
   if (a.unite && a.unite !== "m") return "";
-  const M = a.morceaux || []; if (!M.length) return "";
+  const M = a.coupons || []; if (!M.length) return "";
   const e = Math.round((Number(a.stock) - totalCoupons(a)) * 100) / 100;
-  return `<div class="s" style="margin-top:3px">${M.length} coupon${M.length > 1 ? "s" : ""} : <b>${M.map((x) => qte(x) + " m").join(" + ")}</b></div>`
-    + (Math.abs(e) >= 0.01 ? `<div class="s rouge">${e > 0 ? `La caisse a ${qte(e)} m de plus que les coupons : vente à saisir ?` : `${qte(-e)} m sortis de la caisse depuis : coupons à mettre à jour.`}</div>` : "");
+  return `<div class="s" style="margin-top:3px">${M.length} coupon${M.length > 1 ? "s" : ""}${a.coupons_attente ? " · envoyés, la caisse les prend dans la minute" : ""}</div>`
+    + M.map((x) => `<div class="s"><b>${qte(x.m)} m</b>${x.l ? " · " + LIEU_CP[x.l] : ""}${x.n ? " · " + esc(x.n) : ""}</div>`).join("")
+    + (Math.abs(e) >= 0.01 ? `<div class="s rouge">${e > 0 ? `La caisse a ${qte(e)} m de plus que les coupons : vente à saisir ?` : `${qte(-e)} m sortis sans dire de quel coupon : la vendeuse doit le préciser à la caisse.`}</div>` : "");
 }
 function fenetreCoupons(a, apres) {
   fenetre("Coupons · " + [a.num ? "N°" + a.num : "", couleurFiche(a) || a.coul].filter(Boolean).join(" · "), `<p class="s">${esc(a.des)} · ${esc(nb(a.boutique))} · stock caisse <b>${qte(a.stock)} m</b></p>
-    <label>Métrage de chaque coupon</label><input id="cp-l" value="${esc((a.morceaux || []).map(qte).join(" + "))}" placeholder="Ex. 15 + 11,90" autocomplete="off">
+    <div id="cp-z"></div><button type="button" id="cp-plus" class="petit">＋ Ajouter un coupon</button>
     <p class="s" id="cp-t"></p>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="cp-st" style="width:auto"> Mettre aussi le stock de la caisse à ce total</label>`, async () => {
-    const M = lire(); if (M.some((x) => !(x > 0))) throw new Error("Écrivez les métrages séparés par +, par exemple 15 + 11,90.");
-    const t = Math.round(M.reduce((u, x) => u + x, 0) * 100) / 100, st = $("#cp-st").checked && t !== Number(a.stock);
-    if (st && !M.length) throw new Error("Écrivez au moins un coupon pour changer le stock.");
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="cp-st" style="width:auto"> Mettre aussi le stock de la caisse à ce total</label>
+    <p class="s">Pour retirer un coupon, videz son métrage. La caisse de ${esc(nb(a.boutique))} se met à jour en une minute environ.</p>`, async () => {
+    const C = lire(); if (C.some((x) => !(x.m > 0))) throw new Error("Vérifiez les métrages.");
+    const t = Math.round(C.reduce((u, x) => u + x.m, 0) * 100) / 100, st = $("#cp-st").checked && t !== Number(a.stock);
+    if (st && !C.length) throw new Error("Écrivez au moins un coupon pour changer le stock.");
     if (HL.hors) throw new Error("Il faut Internet pour enregistrer les coupons.");
-    await rpc("app_coupons", { j: JETON, b: a.boutique, i: a.id, morceaux: M });
-    if (st) await app("article_modifier", { b: a.boutique, id: a.id, champs: { stock: String(t), motif: "Coupons mesurés : " + M.map(qte).join(" + ") + " m" } });
+    await rpc("app_coupons", { j: JETON, b: a.boutique, i: a.id, morceaux: C });
+    if (st) await app("article_modifier", { b: a.boutique, id: a.id, champs: { stock: String(t), motif: "Coupons mesurés : " + C.map((x) => qte(x.m)).join(" + ") + " m" } });
     ST_L = {}; if (apres) setTimeout(apres, 0);
   });
-  const lire = () => $("#cp-l").value.split(/[+;\n]/).map((x) => x.trim()).filter(Boolean).map((x) => /^\d+([.,]\d+)?\s*m?$/i.test(x) ? nombre(x) : NaN);
-  const maj = () => { const M = lire(); $("#cp-t").textContent = M.length && M.every((x) => x > 0) ? `${M.length} coupon${M.length > 1 ? "s" : ""} · total ${qte(M.reduce((u, x) => u + x, 0))} m` : ""; };
-  $("#cp-l").oninput = maj; maj();
+  const rangee = (x = {}) => { const d = document.createElement("div"); d.dataset.cp = x.i || ""; d.style.cssText = "display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:6px;margin-bottom:6px";
+    d.innerHTML = `<input inputmode="decimal" placeholder="Mètres" value="${x.m ? esc(qte(x.m)) : ""}"><select><option value="">Où ?</option>${Object.entries(LIEU_CP).map(([k, t]) => `<option value="${k}"${x.l === k ? " selected" : ""}>${t}</option>`).join("")}</select><input placeholder="N° écrit" value="${esc(x.n || "")}">`;
+    $("#cp-z").appendChild(d); d.querySelectorAll("input").forEach((y) => y.oninput = maj); };
+  const lire = () => [...$("#cp-z").children].map((d) => { const [m, l, n] = d.children; return { i: d.dataset.cp || undefined, brut: m.value.trim(), m: nombre(m.value), l: l.value || null, n: n.value.trim() || null }; }).filter((x) => x.brut).map(({ brut, ...x }) => x);
+  const maj = () => { const C = lire(); $("#cp-t").textContent = C.length ? `${C.length} coupon${C.length > 1 ? "s" : ""} · total ${qte(C.reduce((u, x) => u + (x.m || 0), 0))} m` : ""; };
+  ((a.coupons || []).length ? a.coupons : [{}]).forEach(rangee); $("#cp-plus").onclick = () => rangee(); maj();
 }
 async function vStock() {
   const [I, P, CPT] = await Promise.all([app("inventaire_jour", {}), app("promos", {}).catch(() => []), app("comptages", {}).catch(() => [])]);
