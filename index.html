@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-30-1540";
+  const ici = "12-30-1645";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -330,7 +330,7 @@ html:has(#verrou:not(.cache)),html:has(#verrou:not(.cache)) body{background:#0F1
 .ecran button.p,html.sombre .ecran button.p{background:#D9BC82;color:#1C1B19;border:0;font-weight:600}
 .tk-l{background:#E4E1DA;color:#1C1B19;border-radius:10px;padding:7px 12px;margin-top:6px}
 .tk-n{font-size:15px;font-weight:600;color:#1C1B19}.tk-d{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:#45413B}.tk-d b{color:#1C1B19}
-.barre.duo{display:flex;height:10px;overflow:hidden}.barre.duo i{border-radius:0}.barre i.br-r{background:var(--sauge)}.barre i.br-a{background:var(--bleu)}
+.barre.duo{display:flex;flex-wrap:nowrap;gap:0;height:10px;margin-top:6px;overflow:hidden}.barre.duo i{border-radius:0;flex:none}.barre i.br-r{background:var(--sauge)}.barre i.br-a{background:var(--bleu)}
 div[style*="overflow-x:auto"]>button{flex:none;white-space:nowrap}
 .pt-b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px}.pt-r{background:var(--sauge)}.pt-a{background:var(--bleu)}
 .recad{position:fixed;inset:0;z-index:9999;background:#0b0f14;color:#f4efe6;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px)}
@@ -1505,7 +1505,9 @@ async function vVentes() {
       const p = L.find((x) => x.mois < r.mois); const e = p ? Math.round((tot(r) - tot(p)) / tot(p) * 100) : null;
       return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nomMois(r.mois))}</b><b>${da(tot(r))}</b></div>
         <div class="barre duo"><i class="br-r" style="width:${(tot(r) / max * 100 * (Number(r.rouiba) || 0) / Math.max(1, (Number(r.rouiba) || 0) + (Number(r.lyre) || 0))).toFixed(1)}%"></i><i class="br-a" style="width:${(tot(r) / max * 100 * (Number(r.lyre) || 0) / Math.max(1, (Number(r.rouiba) || 0) + (Number(r.lyre) || 0))).toFixed(1)}%"></i></div>
-        <div class="s" style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span><span class="pt-b pt-r"></span>Rouiba ${da(r.rouiba)} &nbsp; <span class="pt-b pt-a"></span>Alger ${da(r.lyre)}</span>${e != null && r.mois !== aujourdhui().slice(0, 7) ? `<b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b>` : ""}</div></div>`; }).join("")}
+        ${[["rouiba", "Rouiba", "pt-r"], ["lyre", "Alger", "pt-a"]].map(([c, n, pt]) => { const v = Number(r[c]) || 0, w = p && p.mois > "2026-09" ? Number(p[c]) || 0 : 0, x = w && r.mois !== aujourdhui().slice(0, 7) ? Math.round((v - w) / w * 100) : null;
+          return `<div class="s" style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span><span class="pt-b ${pt}"></span>${n} ${da(v)}</span>${x != null ? `<b class="${x >= 0 ? "vert" : "rouge"}">${x >= 0 ? "+" : ""}${x} %</b>` : ""}</div>`; }).join("")}
+        ${r.mois === aujourdhui().slice(0, 7) ? `<div class="s">mois en cours</div>` : e != null && p.mois > "2026-09" ? `<div class="s">Les deux ensemble : <b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b> par rapport à ${esc(nomMois(p.mois).split(" ")[0])}</div>` : r.mois === "2026-09" ? `<div class="s">mois incomplet : Navette a démarré le 29</div>` : ""}</div>`; }).join("")}
     <p class="s">Ventes + acomptes encaissés.</p></div><div id="vt-plus"></div>`;
   document.querySelectorAll("#v-ventes [data-jr]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const [c, d] = b.dataset.jr.split("|"); ACTIONS.journee(c, d || null); });
   const ouvrirV = (k) => { if (k === "equipe") { vVentes.sec = null; return montrer("equipe"); } vVentes.sec = k; $("#vt-grille").style.display = k ? "none" : ""; $("#vt-retour").classList.toggle("cache", !k);
