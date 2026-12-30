@@ -249,6 +249,12 @@ Envoyer une notification d'essai|إرسال إشعار تجريبي|Send a test 
 Sans Internet|بدون إنترنت|Offline
 Sécurité|الأمان|Security
 Verrouiller|قفل|Lock
+Ouvrir avec Face ID|فتح بـ Face ID|Open with Face ID
+Face ID / empreinte|Face ID / البصمة|Face ID / fingerprint
+Activer sur cet appareil|تفعيل على هذا الجهاز|Turn on for this device
+Désactiver|إيقاف|Turn off
+Activé sur cet appareil. Votre code à 6 chiffres reste valable.|مفعّل على هذا الجهاز. رمزك المكوّن من 6 أرقام يبقى صالحاً.|On for this device. Your 6-digit code still works.
+Ouvrez l'appli avec votre visage ou votre empreinte, sans taper le code. Le code reste valable en secours.|افتح التطبيق بوجهك أو ببصمتك دون كتابة الرمز. يبقى الرمز صالحاً كحلّ بديل.|Open the app with your face or fingerprint, without typing the code. The code still works as a backup.
 Changer mon code|تغيير رمزي|Change my code
 Oublier ce téléphone|نسيان هذا الهاتف|Forget this phone
 Installer sur l'écran d'accueil|التثبيت على الشاشة الرئيسية|Install on the home screen
