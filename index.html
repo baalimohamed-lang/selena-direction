@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-30-0420";
+  const ici = "12-30-0440";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -316,6 +316,12 @@ html:has(#verrou:not(.cache)),html:has(#verrou:not(.cache)) body{background:#0F1
 @keyframes uzel-souffle{0%,100%{opacity:.55;filter:drop-shadow(0 0 0 rgba(70,174,235,0))}50%{opacity:1;filter:drop-shadow(0 0 5px rgba(108,198,245,.95)) drop-shadow(0 0 12px rgba(70,174,235,.55))}}
 @media (prefers-reduced-motion:reduce){.pw-uzel svg{animation:none;opacity:1}}
 .pw-uzel{opacity:.9}
+/* Reflet doré discret qui glisse sur le S, toutes les 7 secondes. */
+.logo-s::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,rgba(255,244,214,.95) 50%,transparent 60%) 100% 0/260% 100% no-repeat;
+  -webkit-mask:var(--m) center/var(--ms,27px) var(--ms,27px) no-repeat;mask:var(--m) center/var(--ms,27px) var(--ms,27px) no-repeat;animation:reflet-s 7s ease-in-out infinite}
+.ecran .logo-s{position:relative!important}
+@keyframes reflet-s{0%,82%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.logo-s::after{animation:none;opacity:0}}
 .ecran .logo-s{position:static;margin:0 auto 12px;width:64px;height:64px;border-radius:18px;background:#0C1016;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.ecran .logo-s svg{width:40px;height:40px}
 .ecran h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:40px;letter-spacing:.5px;color:#F3EEE4}
 .ecran p{color:#B9C0CA}.ecran a{color:#D9BC82}
@@ -675,11 +681,14 @@ document.addEventListener("click", async (e) => {
 });
 async function activerFaceID() {
   const D = await app("faceid_defi", {});
-  const c = await navigator.credentials.create({ publicKey: { challenge: b64uDec(D.defi), rp: { name: "Selena Direction", id: location.hostname },
+  /* « Invalid state » = cet iPhone a déjà une clé Face ID pour ce compte (ex. appli réinstallée) : on la réutilise, sans erreur. */
+  const creer = (o) => navigator.credentials.create(o).catch((er) => { if (er && er.name === "InvalidStateError") return null; throw er; });
+  const c = await creer({ publicKey: { challenge: b64uDec(D.defi), rp: { name: "Selena Direction", id: location.hostname },
     user: { id: b64uDec(D.user), name: MOI.nom || MOI.personne, displayName: MOI.nom || "Selena" },
     pubKeyCredParams: [{ type: "public-key", alg: -7 }], attestation: "none", timeout: 60000,
     authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
     excludeCredentials: (D.deja || []).map((id) => ({ type: "public-key", id: b64uDec(id) })) } });
+  if (!c) { localStorage.setItem("selena.faceid", JSON.stringify({ id: "", personne: MOI.personne })); dire("Face ID était déjà enregistré sur cet iPhone : il est réactivé."); return; }
   const R = c.response, pk = R.getPublicKey && R.getPublicKey();
   if (!pk) throw new Error("Ce téléphone ne permet pas Face ID ici : mettez l'iPhone à jour.");
   await app("faceid_enregistrer", { id: b64uEnc(c.rawId), cle: btoa(String.fromCharCode(...new Uint8Array(pk))), alg: R.getPublicKeyAlgorithm(), clientData: b64uEnc(R.clientDataJSON), appareil: navigator.userAgent.slice(0, 80) });
@@ -4838,5 +4847,12 @@ async function envoyerAttente() {
 window.addEventListener("online", () => envoyerAttente());
 
 preparerVerrou();
+</script>
+<script>
+/* Le reflet prend la forme exacte du S : on se sert du dessin déjà dans la page comme masque. */
+(function () { try { document.querySelectorAll(".logo-s").forEach(function (el) { var sv = el.querySelector("svg"); if (!sv) return;
+  var c = sv.cloneNode(true); c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.removeAttribute("style"); c.removeAttribute("class");
+  el.style.setProperty("--m", 'url("data:image/svg+xml,' + encodeURIComponent(c.outerHTML) + '")');
+  var r = function () { var w = sv.getBoundingClientRect().width; if (w) el.style.setProperty("--ms", w + "px"); }; r(); window.addEventListener("resize", r); setTimeout(r, 800); }); } catch (_) {} })();
 </script>
 </body></html>

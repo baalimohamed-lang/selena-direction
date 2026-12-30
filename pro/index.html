@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-30-0420"; window.VERSION = ici;
+(function () { var ici = "12-30-0440"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -114,6 +114,16 @@ details.ticket .lg{padding:0 0 10px 10px;font-size:14px}
 @keyframes uzel-souffle{0%,100%{opacity:.55;filter:drop-shadow(0 0 0 rgba(70,174,235,0))}50%{opacity:1;filter:drop-shadow(0 0 5px rgba(108,198,245,.95)) drop-shadow(0 0 12px rgba(70,174,235,.55))}}
 @media (prefers-reduced-motion:reduce){.pw-uzel svg{animation:none;opacity:1}}
 .pw-uzel{opacity:.9}
+/* Reflet discret qui glisse sur le logo, toutes les 7 secondes, comme la lumière sur un bijou. */
+.reflet{position:relative;display:inline-flex;flex:none;line-height:0;overflow:hidden}
+.reflet>img{margin:0!important}
+#verrou .reflet{margin-bottom:12px}
+.reflet:has(>img[style*="none"]){display:none}
+.reflet::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.34) 50%,transparent 58%) 100% 0/260% 100% no-repeat;
+  -webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat;animation:reflet 7s ease-in-out infinite}
+#verrou .reflet::after{animation-delay:.8s}
+@keyframes reflet{0%,82%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.reflet::after{animation:none;opacity:0}}
 #verrou .pw-uzel{margin-top:26px}
 #verrou{position:fixed;inset:0;z-index:40;background:var(--teal);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 22px calc(env(safe-area-inset-bottom) + 20px);overflow:auto}
 #verrou img{width:76px;height:76px;border-radius:18px;margin-bottom:12px}
@@ -346,7 +356,7 @@ body.th-vc #deco i{background:var(--th-accent)}
 <div id="modal"></div>
 <div id="erreur"></div>
 
-<script src="i18n.js?v=12-30-0420"></script>
+<script src="i18n.js?v=12-30-0440"></script>
 <script src="horsligne.js?v=12-29-1340"></script>
 <script>
 "use strict";
@@ -400,6 +410,17 @@ function appliquerTheme(T) {
     else { el.style.display = T && T.sceau ? "none" : ""; el.src = T && /^logos\/[a-z0-9-]+\.png$/.test(T.logo || "") ? T.logo : window.MARQUE ? window.MARQUE.icone : "icone-192.png"; } });
   if (T && T.sceau) [["header", "afterbegin"], ["#verrou", "afterbegin"]].forEach(([q, w]) => {
     const z = document.querySelector(q); if (z) z.insertAdjacentHTML(w, `<span class="sceau" aria-hidden="true">${esc(String(T.sceau).slice(0, 2))}</span>`); });
+  try { poserReflets(); } catch (_) {}
+}
+/* Reflet sur le logo : l'image est enveloppée une fois ; le reflet suit la forme du logo (même quand le thème le change). */
+function poserReflets() {
+  document.querySelectorAll("header img, #verrou img").forEach((im) => {
+    let w = im.parentNode;
+    if (!w.classList.contains("reflet")) { w = document.createElement("span"); w.className = "reflet"; im.parentNode.insertBefore(w, im); w.appendChild(im);
+      new MutationObserver(() => regler(im, w)).observe(im, { attributes: true, attributeFilter: ["src", "style"] }); }
+    regler(im, w);
+  });
+  function regler(im, w) { w.style.setProperty("--m", 'url("' + im.getAttribute("src") + '")'); requestAnimationFrame(() => { w.style.borderRadius = getComputedStyle(im).borderRadius; }); }
 }
 /* Coup de sabre : a l'ouverture (plein ecran, avec le nom) et, en plus leger, quand une vente tombe pendant que l'appli est ouverte. */
 function sabre(texte, leger) { const T = themeGarde(); if (!T || !T.sabre) return; const v = document.getElementById("sabre"); if (v) v.remove();
@@ -611,11 +632,13 @@ async function faceEntrer() {
 async function faceActiver() {
   if (!facePossible()) throw new Error("Cet appareil ne propose pas Face ID ou l'empreinte dans ce navigateur.");
   const D = await app("faceid_defi", {});
-  const c = await navigator.credentials.create({ publicKey: { challenge: b64uDec(D.defi), rp: { name: lire("np.commerce") || "Uzel Caisse", id: location.hostname },
+  const creer = (o) => navigator.credentials.create(o).catch((er) => { if (er && er.name === "InvalidStateError") return null; throw er; });
+  const c = await creer({ publicKey: { challenge: b64uDec(D.defi), rp: { name: lire("np.commerce") || "Uzel Caisse", id: location.hostname },
     user: { id: b64uDec(D.user), name: lire("np.commerce") || "Gérant", displayName: lire("np.commerce") || "Gérant" },
     pubKeyCredParams: [{ type: "public-key", alg: -7 }], timeout: 60000, attestation: "none",
     authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
     excludeCredentials: (D.deja || []).map((id) => ({ type: "public-key", id: b64uDec(id) })) } });
+  if (!c) { ecrire("np.faceid", JSON.stringify({ id: "", org: ORG })); return; } /* clé déjà présente sur cet appareil : on la réutilise */
   const R = c.response, pk = R.getPublicKey && R.getPublicKey();
   if (!pk) throw new Error("Ce navigateur ne donne pas la clé : mettez-le à jour.");
   await app("faceid_enregistrer", { id: b64uEnc(c.rawId), cle: btoa(String.fromCharCode(...new Uint8Array(pk))), alg: R.getPublicKeyAlgorithm(), clientData: b64uEnc(R.clientDataJSON), appareil: navigator.userAgent.slice(0, 80) });
@@ -635,7 +658,7 @@ function carteFace() {
     catch (e) { dire(e && e.name === "NotAllowedError" ? "Activation annulée." : e && e.name === "InvalidStateError" ? "Cet appareil est déjà enregistré." : e); }
     carteFace(); };
   if (non) non.onclick = async () => { non.disabled = true;
-    try { await app("faceid_retirer", { id: f.id }); ecrire("np.faceid", null); dire("Face ID désactivé sur cet appareil."); } catch (e) { dire(e); }
+    try { if (f.id) await app("faceid_retirer", { id: f.id }); ecrire("np.faceid", null); dire("Face ID désactivé sur cet appareil."); } catch (e) { dire(e); }
     carteFace(); };
 }
 function ouvert(r) {
