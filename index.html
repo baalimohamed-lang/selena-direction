@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-29-1300";
+  const ici = "12-30-0310";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -982,10 +982,29 @@ function phProduit() {
 /* ------------------------------------------------------------ Uzel Caisse : les clients */
 const NP_ETAT = { essai: "Essai gratuit", actif: "Abonné", suspendu: "Suspendu" };
 const dateFr = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "—";
-let NP = [];
+let NP = [], NPAR = { parrains: [], liste: [], recompense: 10000 };
+const NPAR_ETAT = { nouveau: "Nouveau", contacte: "Contacté", paye: "A payé", refuse: "Sans suite" };
+const NPAR_LIEN = (code) => "https://direction.maison-selena.com/pro/parrainage.html?p=" + encodeURIComponent(code);
+function npParHTML() {
+  const P = NPAR.parrains || [], L = NPAR.liste || [], du = P.reduce((t, x) => t + (x.du || 0), 0);
+  return `<h3 style="margin:22px 0 10px">Parrainage</h3>
+    <div class="carte"><div class="tag" style="display:flex;justify-content:space-between;gap:8px"><span>Recommandations reçues</span><span class="${du ? "rouge" : "s"}">${du ? "Récompenses à régler : " + da(du) : "rien à régler"}</span></div>
+      ${L.length ? L.map((x, i) => `<div class="ligne"><div class="ligne-g"><b>${esc(x.commerce)}</b>
+          <div class="s">${esc([x.contact, x.telephone, x.ville, x.activite].filter(Boolean).join(" · "))}</div>
+          <div class="s">par ${esc(x.parrain)}${x.type === "commercial" ? " (commercial)" : ""} · ${dateFr(x.cree)} · ${esc(NPAR_ETAT[x.etat] || x.etat)}${x.etat === "paye" ? (x.regle_le ? " · récompense réglée le " + dateFr(x.regle_le) + (x.regle_note ? " (" + esc(x.regle_note) + ")" : "") : " · " + da(x.recompense) + " à régler") : ""}</div>
+          ${x.autre ? `<div class="s rouge">Déjà recommandé avant par : ${esc(x.autre)}</div>` : ""}${x.note ? `<div class="s">« ${esc(x.note)} »</div>` : ""}</div>
+          ${x.regle_le ? "" : `<button type="button" class="petit-btn" data-action="${x.etat === "paye" ? "parregle" : "paretat"}" data-i="${i}">${x.etat === "paye" ? "Régler" : "Suivi"}</button>`}</div>`).join("")
+        : `<p class="s">Aucune recommandation pour l'instant.</p>`}</div>
+    <div class="carte"><div class="tag">Codes de parrainage</div>
+      ${P.map((x, i) => `<div class="ligne"><div class="ligne-g"><b>${esc(x.nom)}</b><div class="s">${x.type === "commercial" ? "Commercial" : "Client"} · ${esc(x.nb)} recommandation(s)${x.actif ? "" : " · désactivé"}</div></div>
+        <button type="button" class="petit-btn" data-action="parcode" data-i="${i}">${esc(x.code)}</button></div>`).join("") || `<p class="s">Aucun code.</p>`}
+      <div class="duo" style="margin-top:10px"><button type="button" data-action="parnouv">＋ Nouveau commercial</button></div>
+      <p class="s">Chaque client a son code dans son appli (Plus → Parrainage). Quand le commerce recommandé a payé, touchez « Suivi » → « A payé » : le parrain gagne ${da(NPAR.recompense)}, à régler en espèces ou en mois offert.</p></div>`;
+}
 async function vPro() {
   $("#t-titre").textContent = "Uzel Caisse"; $("#t-sous").textContent = "Clients, abonnements, installations";
   NP = await app("np_liste", {}) || [];
+  try { NPAR = await app("np_parrainages", {}) || NPAR; } catch (_) {}
   const auj = new Date().toISOString().slice(0, 10);
   $("#v-pro").innerHTML = `<div class="duo" style="margin-bottom:12px"><button type="button" class="p" data-action="npnouv">＋ Nouveau client</button></div>
     ${NP.length ? NP.map((c, i) => { const fin = c.etat === "essai" ? c.essai_fin : c.paye_jusqua; const echu = fin && fin < auj;
@@ -999,7 +1018,7 @@ async function vPro() {
           <button type="button" data-action="npdir" data-i="${i}">Code du gérant</button>
           <button type="button" data-action="npcaisses" data-i="${i}">Caisses</button>
           <button type="button" data-action="npvoix" data-i="${i}" class="${c.voix ? "p" : ""}">🎤 Parler à l'appli : ${c.voix ? "activée" : "désactivée"}</button></div></div>`; }).join("")
-      : `<p class="vide">Aucun client pour l'instant. « Nouveau client » crée son espace, ses codes d'installation et son mois d'essai gratuit.</p>`}`;
+      : `<p class="vide">Aucun client pour l'instant. « Nouveau client » crée son espace, ses codes d'installation et son mois d'essai gratuit.</p>`}${npParHTML()}`;
 }
 function npCodes(titre, lignes, note) {
   $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>${esc(titre)}</h2>
@@ -3867,6 +3886,20 @@ Object.assign(ACTIONS, {
     $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
     document.querySelectorAll("[data-rouvrir]").forEach((k) => k.onclick = async () => { try { await app("alerte_rouvrir", { cle: k.dataset.rouvrir }); $("#modal").innerHTML = ""; await rafraichir(); } catch (e) { dire(e); } });
   } catch (e) { dire(e); } },
+  parnouv: () => fenetre("Nouveau commercial", `<label>Nom</label><input id="m-nom" required maxlength="60"><label>Téléphone</label><input id="m-tel" inputmode="tel" maxlength="20">
+      <p class="s">Il reçoit un code et un lien de parrainage, comme les clients.</p>`,
+      async () => { const r = await app("np_parrain_creer", { nom: $("#m-nom").value, telephone: $("#m-tel").value });
+        setTimeout(() => npCodes("Code de parrainage", [["Code", r.code]], "Son lien : " + NPAR_LIEN(r.code)), 50); }, "Créer"),
+  parcode: (b) => { const x = NPAR.parrains[+b.dataset.i]; npCodes("Parrainage · " + x.nom, [["Code", x.code]], "Son lien à partager : " + NPAR_LIEN(x.code)); },
+  paretat: (b) => { const x = NPAR.liste[+b.dataset.i];
+    fenetre("Suivi · " + x.commerce, `<label>Où en est ce commerce ?</label><select id="m-et">${Object.entries(NPAR_ETAT).map(([k, v]) => `<option value="${k}"${x.etat === k ? " selected" : ""}>${v}</option>`).join("")}</select>
+      <p class="s">« A payé » : ${esc(x.parrain)} gagne ${da(NPAR.recompense)}. À choisir seulement quand l'argent du client est encaissé.</p>`,
+      () => app("np_parrainage_etat", { id: x.id, etat: $("#m-et").value })); },
+  parregle: (b) => { const x = NPAR.liste[+b.dataset.i];
+    fenetre("Régler la récompense · " + x.parrain, `<p>${da(x.recompense)} pour avoir recommandé ${esc(x.commerce)}.</p>
+      <label>Comment ?</label><select id="m-co"><option>mois offert</option><option>espèces</option><option>virement</option></select>
+      <p class="s">Pour un mois offert, pensez à prolonger son abonnement avec « Paiement reçu ». Une fois réglé, on ne modifie plus ce parrainage.</p>`,
+      () => app("np_parrainage_regle", { id: x.id, note: $("#m-co").value }), "Réglé"); },
   npnouv: () => fenetre("Nouveau client Uzel Caisse", `
       <label>Nom du commerce</label><input id="m-com" required maxlength="60" placeholder="ex. Tissus El Bahia">
       <label>Gérant (prénom et nom)</label><input id="m-con" maxlength="60">

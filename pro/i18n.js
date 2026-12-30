@@ -249,6 +249,20 @@ Envoyer une notification d'essai|إرسال إشعار تجريبي|Send a test 
 Sans Internet|بدون إنترنت|Offline
 Sécurité|الأمان|Security
 Verrouiller|قفل|Lock
+Parrainage|الإحالة|Referral
+recommandez, gagnez 10 000 DA|أوصِ واربح 10 000 دج|recommend, earn 10,000 DA
+Recommandez Uzel Caisse|أوصِ بـ Uzel Caisse|Recommend Uzel Caisse
+Votre code de parrainage|رمز الإحالة الخاص بك|Your referral code
+Envoyer par WhatsApp|إرسال عبر واتساب|Send by WhatsApp
+Copier le lien|نسخ الرابط|Copy link
+＋ Recommander moi-même un commerce|＋ أوصي بمحل بنفسي|＋ Recommend a shop myself
+Vos gains|أرباحك|Your earnings
+Vos recommandations|توصياتك|Your referrals
+Aucune recommandation pour l'instant.|لا توجد توصيات حالياً.|No referrals yet.
+Aucun gain pour l'instant.|لا أرباح حالياً.|No earnings yet.
+Recommander un commerce|التوصية بمحل|Recommend a shop
+Nom du commerce|اسم المحل|Shop name
+Nom de la personne|اسم الشخص|Contact name
 Ouvrir avec Face ID|فتح بـ Face ID|Open with Face ID
 Face ID / empreinte|Face ID / البصمة|Face ID / fingerprint
 Activer sur cet appareil|تفعيل على هذا الجهاز|Turn on for this device

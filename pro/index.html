@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-30-0245"; window.VERSION = ici;
+(function () { var ici = "12-30-0310"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -341,7 +341,7 @@ body.th-vc #deco i{background:var(--th-accent)}
 <div id="modal"></div>
 <div id="erreur"></div>
 
-<script src="i18n.js?v=12-30-0245"></script>
+<script src="i18n.js?v=12-30-0310"></script>
 <script src="horsligne.js?v=12-29-1340"></script>
 <script>
 "use strict";
@@ -836,7 +836,7 @@ async function vAnalyse(SO) {
 /* ------------------------------------------------------------ plus */
 let PLUS = null, CARTE_L = null;
 async function vPlus() {
-  const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes, messages, gains"], ["categories", "Catégories", "couleurs de la caisse, classement"], ["invest", "Investisseurs", "accès en lecture seule"], ["reglages", "Réglages", "abonnement, code, thème"]];
+  const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes, messages, gains"], ["categories", "Catégories", "couleurs de la caisse, classement"], ["invest", "Investisseurs", "accès en lecture seule"], ["parrainage", "Parrainage", "recommandez, gagnez 10 000 DA"], ["reglages", "Réglages", "abonnement, code, thème"]];
   if (PLUS === "site") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div class="carte"><div class="tag"><span>Site internet</span><span>sur option</span></div>
       <p>Vos produits de la caisse sur votre site de vente en ligne, avec le même stock.</p><p class="s">Option non activée. Contactez Uzel Caisse pour relier votre site.</p></div>`;
@@ -845,6 +845,10 @@ async function vPlus() {
   if (PLUS === "invest") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
     $("#p-ret").onclick = () => { PLUS = null; vPlus(); }; return vInvest();
+  }
+  if (PLUS === "parrainage") {
+    $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
+    $("#p-ret").onclick = () => { PLUS = null; vPlus(); }; return vParrainage();
   }
   if (PLUS === "categories") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div id="g-z"><p class="vide">Chargement…</p></div>`;
@@ -869,7 +873,7 @@ async function vPlus() {
     $("#v-plus").querySelectorAll("[data-langue]").forEach((x) => { x.onclick = () => window.LANGUES && LANGUES.choisir(x.dataset.langue); });
   }
   document.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
-    const k = b.dataset.pl; if (k === "site" || k === "invest" || k === "equipe" || k === "categories" || k === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(k)) { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
+    const k = b.dataset.pl; if (k === "site" || k === "invest" || k === "equipe" || k === "categories" || k === "parrainage" || k === "carte" || ["commandes", "contacts", "prix", "horaires"].includes(k)) { PLUS = k; vPlus(); } else { if (k === "stock") STOCK.onglet = null; montrer(k); } });
 }
 
 /* ------------------------------------------------------------ catégories : nom, couleur douce, classement des articles (la caisse suit toute seule) */
@@ -877,6 +881,40 @@ const CAT_COULEURS = ["#7da7e6", "#a78fe6", "#dd6a50", "#6fc79b", "#e3b45c", "#6
 let CAT = null;
 const catAppel = async (fn, a) => { CAT = await rpc("np_categories", { j: JETON, fn, a: a || {} }); return CAT; };
 const catPastille = (c, t) => `<span style="display:inline-block;width:${t || 14}px;height:${t || 14}px;border-radius:50%;background:${esc(c)};vertical-align:middle;margin-right:8px;flex:none"></span>`;
+/* ---------------- Parrainage : le gérant recommande un commerce ; quand ce commerce a payé, il gagne la récompense. ---------------- */
+const PAR_ETAT = { nouveau: "Reçu", contacte: "Contacté", paye: "A payé", refuse: "Sans suite" };
+const parLien = (code) => "https://direction.maison-selena.com/pro/parrainage.html?p=" + encodeURIComponent(code);
+async function vParrainage() {
+  $("#t-titre").textContent = "Parrainage"; $("#t-sous").textContent = "Recommandez Uzel Caisse";
+  const Z = $("#g-z"); if (!Z) return; let P;
+  try { P = await app("parrainage", {}); } catch (e) { Z.innerHTML = `<p class="vide">Parrainage indisponible pour l'instant.</p>`; return dire(e); }
+  if (PLUS !== "parrainage" || !$("#g-z")) return;
+  const lien = parLien(P.code), L = P.liste || [], reste = (P.gagne || 0) - (P.regle || 0);
+  const texte = "Bonjour, j'utilise Uzel Caisse pour ma caisse et mon stock. Si ça vous intéresse, laissez vos coordonnées ici : " + lien;
+  Z.innerHTML = `<div class="carte"><div class="tag">Votre code de parrainage</div>
+      <div dir="ltr" translate="no" style="font-size:30px;font-weight:700;letter-spacing:6px;text-align:center;margin:6px 0 10px">${esc(P.code)}</div>
+      <p class="s">Vous connaissez un commerce qui a besoin d'une caisse ? Envoyez-lui votre lien. Quand il s'abonne et paie, vous gagnez <b>${Number(P.recompense || 0).toLocaleString("fr-FR")} DA</b>.</p>
+      <div class="duo"><button type="button" class="p" id="par-wa">Envoyer par WhatsApp</button><button type="button" class="btn" id="par-cp">Copier le lien</button></div>
+      <div class="duo"><button type="button" class="btn" id="par-n">＋ Recommander moi-même un commerce</button></div></div>
+    <div class="carte"><div class="tag"><span>Vos gains</span><span>${da(P.gagne)}</span></div>
+      <p class="s">${reste > 0 ? "À recevoir : " + da(reste) + "." : P.gagne ? "Tout a été réglé." : "Aucun gain pour l'instant."}</p></div>
+    <div class="carte"><div class="tag">Vos recommandations</div>
+      ${L.map((x) => `<div class="ligne"><div class="ligne-g">${esc(x.commerce)}<div class="s">${esc([x.ville, dateFr(String(x.cree).slice(0, 10), { day: "numeric", month: "short" })].filter(Boolean).join(" · "))}</div></div>
+        <div class="ligne-d"><div>${esc(PAR_ETAT[x.etat] || x.etat)}</div>${x.etat === "paye" ? `<div class="s">${da(x.recompense)}${x.regle_le ? " · réglé" : " · à recevoir"}</div>` : ""}</div></div>`).join("") || `<p class="s">Aucune recommandation pour l'instant.</p>`}</div>`;
+  $("#par-wa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(texte), "_blank");
+  $("#par-cp").onclick = async () => { try { await navigator.clipboard.writeText(lien); dire("Lien copié."); } catch (_) { fenetre(`<h2>Votre lien</h2><p style="word-break:break-all" dir="ltr">${esc(lien)}</p><div class="duo"><button type="button" class="btn" id="m-x">Fermer</button></div>`); $("#m-x").onclick = fermer; } };
+  $("#par-n").onclick = () => {
+    fenetre(`<h2>Recommander un commerce</h2><label>Nom du commerce</label><input id="pa-c" maxlength="80">
+      <label>Nom de la personne</label><input id="pa-n" maxlength="60"><label>Téléphone</label><input id="pa-t" type="tel" inputmode="tel" maxlength="20">
+      <label>Ville</label><input id="pa-v" maxlength="60"><label>Activité (vêtements, restaurant…)</label><input id="pa-a" maxlength="60">
+      <div class="duo"><button type="button" class="btn" id="m-x">Annuler</button><button type="button" class="p" id="m-ok">Envoyer</button></div>`);
+    $("#m-x").onclick = fermer;
+    $("#m-ok").onclick = async () => { $("#m-ok").disabled = true;
+      try { const r = await app("parrainage_ajouter", { commerce: $("#pa-c").value, contact: $("#pa-n").value, telephone: $("#pa-t").value, ville: $("#pa-v").value, activite: $("#pa-a").value });
+        fermer(); dire(r && r.deja ? "Vous avez déjà recommandé ce numéro." : "Merci. Uzel Tech va contacter ce commerce."); vParrainage(); }
+      catch (e) { $("#m-ok").disabled = false; dire(e); } };
+  };
+}
 async function vCategories(garde) {
   $("#t-titre").textContent = "Catégories"; $("#t-sous").textContent = "Une couleur par catégorie sur la caisse";
   const Z = $("#g-z"); if (!Z) return;
@@ -1266,7 +1304,7 @@ const TIC = { boite: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7.6 12 
   feuille: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', bouclier: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   sac: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>', horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   tel: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>', calendrier: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', etoile: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>'  };
-const TIC_DE = { stock: "boite", equipe: "gens", categories: "etiq", invest: "mallette", reglages: "roue", site: "boutique", jour: "recu", mois: "graphe", alertes: "alerte", fournisseurs: "boite", charges: "feuille", depenses: "billet",
+const TIC_DE = { stock: "boite", equipe: "gens", categories: "etiq", parrainage: "etoile", invest: "mallette", reglages: "roue", site: "boutique", jour: "recu", mois: "graphe", alertes: "alerte", fournisseurs: "boite", charges: "feuille", depenses: "billet",
   bilan: "graphe", finannee: "bouclier", articles: "etiq", rupture: "alerte", semaine: "calendrier", meilleurs: "etoile", commandes: "sac", carte: "feuille", prix: "etiq", horaires: "horloge", contacts: "tel", ventes: "recu", jours: "calendrier",
   etablissements: "boutique", vendeurs: "gens", produits: "etoile", detail: "recu", modeles: "boite", dort: "horloge" };
 const tuilesHTML = (liste, attr) => `<div class="tuiles">${liste.map(([k, t, sous, point], i) => `<button type="button" class="${TEINTES[i % 6]}" ${attr}="${esc(k)}">${document.body.classList.contains("th-v3") ? `<span class="t-ic"><svg viewBox="0 0 24 24">${TIC[TIC_DE[k] || "feuille"]}</svg></span>` : ""}<b>${esc(t)}${point ? '<span class="point-r"></span>' : ""}</b><i>${esc(sous || "ouvrir ›")}</i></button>`).join("")}</div>`;

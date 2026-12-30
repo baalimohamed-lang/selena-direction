@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Uzel Caisse — Recommandation</title>
+<link rel="icon" href="icone-192.png">
+<style>
+  :root { --ink:#14181f; --soft:#667085; --bleu:#2f8fd6; --fond:#f4f6f9; --bord:#dfe4ea; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--fond); }
+  main { max-width: 460px; margin: 0 auto; padding: 28px 18px 40px; }
+  .marque { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.14em; font-size:14px; }
+  .marque img { width:34px; height:34px; border-radius:9px; }
+  h1 { font-size: 25px; line-height:1.2; margin: 22px 0 8px; }
+  p.intro { color:var(--soft); margin:0 0 20px; }
+  .par { background:#e9f3fb; color:#1c5f93; border-radius:12px; padding:10px 14px; margin-bottom:18px; font-size:15px; }
+  form { background:#fff; border:1px solid var(--bord); border-radius:18px; padding:18px; }
+  label { display:block; font-size:14px; font-weight:600; margin: 14px 0 6px; }
+  label:first-child { margin-top:0; }
+  input, select, textarea { width:100%; font: inherit; padding: 12px 13px; border:1px solid var(--bord); border-radius:12px; background:#fff; color:var(--ink); }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--bleu); outline-offset:1px; }
+  button { width:100%; margin-top:18px; font: inherit; font-weight:700; padding:14px; border:0; border-radius:14px; background:var(--bleu); color:#fff; }
+  button:disabled { opacity:.6; }
+  #msg { margin-top:12px; font-size:15px; color:#b42318; min-height:22px; }
+  .ok { background:#fff; border:1px solid var(--bord); border-radius:18px; padding:26px 18px; text-align:center; }
+  .ok b { display:block; font-size:20px; margin-bottom:6px; }
+  .pts { margin:22px 0 0; padding:0; list-style:none; color:var(--soft); font-size:15px; }
+  .pts li { padding:6px 0 6px 24px; position:relative; }
+  .pts li::before { content:"✓"; position:absolute; left:0; color:var(--bleu); font-weight:700; }
+  .cache { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marque"><img src="icone-192.png" alt=""> UZEL CAISSE</div>
+  <h1>Une caisse simple pour votre commerce</h1>
+  <p class="intro">Ventes, stock et chiffres du jour sur votre téléphone. Laissez vos coordonnées, on vous rappelle pour une démonstration.</p>
+  <div class="par cache" id="par"></div>
+  <form id="f">
+    <label for="c">Nom du commerce</label><input id="c" maxlength="80" required autocomplete="organization">
+    <label for="n">Votre nom</label><input id="n" maxlength="60" autocomplete="name">
+    <label for="t">Téléphone</label><input id="t" type="tel" inputmode="tel" maxlength="20" required autocomplete="tel" placeholder="05 50 12 34 56">
+    <label for="v">Ville</label><input id="v" maxlength="60" autocomplete="address-level2">
+    <label for="a">Activité</label>
+    <select id="a"><option value="">Choisir…</option><option>Vêtements</option><option>Alimentation</option><option>Restaurant / fast-food</option><option>Cosmétique / parfumerie</option><option>Téléphonie / électronique</option><option>Tissus / mercerie</option><option>Autre</option></select>
+    <label for="m">Message (facultatif)</label><textarea id="m" rows="2" maxlength="400"></textarea>
+    <button type="submit" id="b">Être rappelé</button>
+    <div id="msg" role="alert"></div>
+  </form>
+  <div class="ok cache" id="ok"><b>Merci, c'est bien reçu.</b>Nous vous appelons très vite.</div>
+  <ul class="pts"><li>Fonctionne même sans Internet</li><li>Vos chiffres sur votre téléphone</li></ul>
+</main>
+<script>
+"use strict";
+const URL_BASE = "https://qzijtzghhoclejdnscss.supabase.co", CLE = "sb_publishable_cQZybUrA7fs3F5SC1rp7tQ_XCN2bt6u";
+const $ = (s) => document.querySelector(s);
+const CODE = (new URLSearchParams(location.search).get("p") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+async function rpc(nom, corps) {
+  const r = await fetch(URL_BASE + "/rest/v1/rpc/" + nom, { method: "POST", headers: { apikey: CLE, Authorization: "Bearer " + CLE, "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((d && d.message) || "Envoi impossible. Réessayez.");
+  return d;
+}
+(async () => {
+  if (!CODE) return fermerForm("Ce lien est incomplet. Demandez-le de nouveau à la personne qui vous l'a envoyé.");
+  try { const i = await rpc("np_parrainage_info", { code: CODE });
+    if (!i || !i.ok) return fermerForm("Ce lien n'est plus valable. Demandez-le de nouveau à la personne qui vous l'a envoyé.");
+    $("#par").textContent = "Recommandé par " + i.parrain; $("#par").classList.remove("cache");
+  } catch (_) {}
+})();
+function fermerForm(t) { $("#f").classList.add("cache"); $("#par").textContent = t; $("#par").classList.remove("cache"); }
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("#msg").textContent = ""; $("#b").disabled = true;
+  try { await rpc("np_parrainage_envoyer", { code: CODE, a: { commerce: $("#c").value, contact: $("#n").value, telephone: $("#t").value, ville: $("#v").value, activite: $("#a").value, note: $("#m").value } });
+    $("#f").classList.add("cache"); $("#ok").classList.remove("cache"); }
+  catch (x) { $("#msg").textContent = /Failed to fetch|NetworkError/i.test(x.message) ? "Pas de connexion Internet." : x.message; $("#b").disabled = false; }
+});
+</script>
+</body>
+</html>
