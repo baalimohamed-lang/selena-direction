@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-30-0440";
+  const ici = "12-30-0500";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -821,7 +821,7 @@ function discretDemarrer() {
     o.onclick = () => { const on = document.body.classList.toggle("discret"); if (on) document.querySelectorAll(".mt.vu").forEach((x) => x.classList.remove("vu")); oeilIcone(); };
     document.addEventListener("click", (e) => { if (!document.body.classList.contains("discret")) return;
       const m = e.target && e.target.closest && e.target.closest(".mt:not(.vu)"); if (!m) return;
-      e.preventDefault(); e.stopPropagation();
+      if (!m.closest("summary")) { e.preventDefault(); e.stopPropagation(); } /* ligne qui se déplie : on montre ET on ouvre */
       const zone = m.closest(".carte,.solde,.fi-carte,.boite,.lg,table") || m.parentElement; zone.querySelectorAll(".mt").forEach((x) => x.classList.add("vu")); }, true); }
   marquerMontants();
 }
