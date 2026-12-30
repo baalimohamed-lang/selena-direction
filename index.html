@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-30-1645";
+  const ici = "12-30-1745";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -1490,7 +1490,7 @@ function grapheMois(L) {
 const miniBarres = (L, c) => { const M = L.slice(0, 6).reverse(), mx = Math.max(1, ...M.map((r) => Number(r[c]) || 0)); return M.length < 2 ? "" : `<span class="mini" aria-hidden="true">${M.map((r) => `<i style="height:${Math.max(6, (Number(r[c]) || 0) / mx * 100)}%"></i>`).join("")}</span>`; };
 async function vVentes() {
   const L = await app("ventes_mois_liste", {}) || [];
-  const tot = (r) => Number(r.ventes) + Number(r.acomptes), max = Math.max(1, ...L.map(tot));
+  const tot = (r) => Number(r.ventes) + Number(r.acomptes), maxB = Math.max(1, ...L.flatMap((r) => [Number(r.rouiba) || 0, Number(r.lyre) || 0]));
   $("#t-titre").textContent = "Ventes"; $("#t-sous").textContent = "Jour par jour et mois par mois";
   const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   const VT = [["mois", "Mois par mois", "l'évolution", "t-sable"], ["comp", "Comparer", "deux périodes", "t-taupe"], ["meil", "Meilleurs tissus", "ce mois", "t-olive"], ["equipe", "Les vendeuses", "dans Équipe ›", "t-rose"]];
@@ -1504,9 +1504,9 @@ async function vVentes() {
     <div class="carte" data-vs="mois"><div class="tag">Mois par mois</div>${L.map((r) => {
       const p = L.find((x) => x.mois < r.mois); const e = p ? Math.round((tot(r) - tot(p)) / tot(p) * 100) : null;
       return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(nomMois(r.mois))}</b><b>${da(tot(r))}</b></div>
-        <div class="barre duo"><i class="br-r" style="width:${(tot(r) / max * 100 * (Number(r.rouiba) || 0) / Math.max(1, (Number(r.rouiba) || 0) + (Number(r.lyre) || 0))).toFixed(1)}%"></i><i class="br-a" style="width:${(tot(r) / max * 100 * (Number(r.lyre) || 0) / Math.max(1, (Number(r.rouiba) || 0) + (Number(r.lyre) || 0))).toFixed(1)}%"></i></div>
         ${[["rouiba", "Rouiba", "pt-r"], ["lyre", "Alger", "pt-a"]].map(([c, n, pt]) => { const v = Number(r[c]) || 0, w = p && p.mois > "2026-09" ? Number(p[c]) || 0 : 0, x = w && r.mois !== aujourdhui().slice(0, 7) ? Math.round((v - w) / w * 100) : null;
-          return `<div class="s" style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span><span class="pt-b ${pt}"></span>${n} ${da(v)}</span>${x != null ? `<b class="${x >= 0 ? "vert" : "rouge"}">${x >= 0 ? "+" : ""}${x} %</b>` : ""}</div>`; }).join("")}
+          return `<div class="s" style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span><span class="pt-b ${pt}"></span>${n}</span><span style="margin-inline-start:auto">${da(v)}</span>${x != null ? `<b class="${x >= 0 ? "vert" : "rouge"}">${x >= 0 ? "+" : ""}${x} %</b>` : ""}</div>
+          <div class="barre duo" style="margin-bottom:10px"><i class="${c === "rouiba" ? "br-r" : "br-a"}" style="width:${(v / maxB * 100).toFixed(1)}%"></i></div>`; }).join("")}
         ${r.mois === aujourdhui().slice(0, 7) ? `<div class="s">mois en cours</div>` : e != null && p.mois > "2026-09" ? `<div class="s">Les deux ensemble : <b class="${e >= 0 ? "vert" : "rouge"}">${e >= 0 ? "+" : ""}${e} %</b> par rapport à ${esc(nomMois(p.mois).split(" ")[0])}</div>` : r.mois === "2026-09" ? `<div class="s">mois incomplet : Navette a démarré le 29</div>` : ""}</div>`; }).join("")}
     <p class="s">Ventes + acomptes encaissés.</p></div><div id="vt-plus"></div>`;
   document.querySelectorAll("#v-ventes [data-jr]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const [c, d] = b.dataset.jr.split("|"); ACTIONS.journee(c, d || null); });
