@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-30-0310";
+  const ici = "12-30-0330";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -985,6 +985,18 @@ const dateFr = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") 
 let NP = [], NPAR = { parrains: [], liste: [], recompense: 10000 };
 const NPAR_ETAT = { nouveau: "Nouveau", contacte: "Contacté", paye: "A payé", refuse: "Sans suite" };
 const NPAR_LIEN = (code) => "https://direction.maison-selena.com/pro/parrainage.html?p=" + encodeURIComponent(code);
+let NPV = [];
+/* Mises à jour des caisses clients : d'abord la caisse de test, puis tout le monde 24 h après si rien n'a cassé. */
+function npVersionsHTML() {
+  const h = (d) => new Date(d).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return `<h3 style="margin:22px 0 10px">Mises à jour des caisses clients</h3><div class="carte">
+    ${NPV.length ? NPV.map((v, i) => { const pret = v.test_ok ? new Date(new Date(v.test_ok).getTime() + 864e5) : null;
+      return `<div class="ligne"><div class="ligne-g"><b>${esc(v.notes || v.version)}</b><div class="s">${esc(v.version)} · publiée le ${h(v.publie_le)}</div>
+        <div class="s ${v.erreur ? "rouge" : ""}">${v.erreur ? "Bloquée : problème sur une caisse (" + esc(v.erreur) + ")" : pret ? "Caisse de test : tout va bien. Envoi automatique aux clients le " + h(pret) + "." : "En attente : la caisse de test ne l'a pas encore installée (elle doit être allumée et connectée)."}</div></div>
+        <button type="button" class="petit-btn" data-action="npvlib" data-i="${i}">Envoyer à tous</button></div>`; }).join("")
+      : `<p class="s">Aucune mise à jour en attente : tous les clients ont la dernière version validée.</p>`}
+    <p class="s">Chaque nouveauté passe d'abord un jour sur la caisse de test. Sans erreur, elle part seule chez les clients. « Envoyer à tous » sert pour une correction urgente.</p></div>`;
+}
 function npParHTML() {
   const P = NPAR.parrains || [], L = NPAR.liste || [], du = P.reduce((t, x) => t + (x.du || 0), 0);
   return `<h3 style="margin:22px 0 10px">Parrainage</h3>
@@ -1005,6 +1017,7 @@ async function vPro() {
   $("#t-titre").textContent = "Uzel Caisse"; $("#t-sous").textContent = "Clients, abonnements, installations";
   NP = await app("np_liste", {}) || [];
   try { NPAR = await app("np_parrainages", {}) || NPAR; } catch (_) {}
+  try { NPV = await app("np_versions", {}) || []; } catch (_) { NPV = []; }
   const auj = new Date().toISOString().slice(0, 10);
   $("#v-pro").innerHTML = `<div class="duo" style="margin-bottom:12px"><button type="button" class="p" data-action="npnouv">＋ Nouveau client</button></div>
     ${NP.length ? NP.map((c, i) => { const fin = c.etat === "essai" ? c.essai_fin : c.paye_jusqua; const echu = fin && fin < auj;
@@ -1018,7 +1031,7 @@ async function vPro() {
           <button type="button" data-action="npdir" data-i="${i}">Code du gérant</button>
           <button type="button" data-action="npcaisses" data-i="${i}">Caisses</button>
           <button type="button" data-action="npvoix" data-i="${i}" class="${c.voix ? "p" : ""}">🎤 Parler à l'appli : ${c.voix ? "activée" : "désactivée"}</button></div></div>`; }).join("")
-      : `<p class="vide">Aucun client pour l'instant. « Nouveau client » crée son espace, ses codes d'installation et son mois d'essai gratuit.</p>`}${npParHTML()}`;
+      : `<p class="vide">Aucun client pour l'instant. « Nouveau client » crée son espace, ses codes d'installation et son mois d'essai gratuit.</p>`}${npVersionsHTML()}${npParHTML()}`;
 }
 function npCodes(titre, lignes, note) {
   $("#modal").innerHTML = `<div class="modal"><div class="boite"><h2>${esc(titre)}</h2>
@@ -3886,6 +3899,9 @@ Object.assign(ACTIONS, {
     $("#m-x").onclick = () => { $("#modal").innerHTML = ""; };
     document.querySelectorAll("[data-rouvrir]").forEach((k) => k.onclick = async () => { try { await app("alerte_rouvrir", { cle: k.dataset.rouvrir }); $("#modal").innerHTML = ""; await rafraichir(); } catch (e) { dire(e); } });
   } catch (e) { dire(e); } },
+  npvlib: async (b) => { const v = NPV[+b.dataset.i];
+    if (!confirm("Envoyer « " + (v.notes || v.version) + " » à tous les clients maintenant, sans attendre la fin du test ?")) return;
+    try { await app("np_version_liberer", { version: v.version }); await rafraichir(); } catch (e) { dire(e); } },
   parnouv: () => fenetre("Nouveau commercial", `<label>Nom</label><input id="m-nom" required maxlength="60"><label>Téléphone</label><input id="m-tel" inputmode="tel" maxlength="20">
       <p class="s">Il reçoit un code et un lien de parrainage, comme les clients.</p>`,
       async () => { const r = await app("np_parrain_creer", { nom: $("#m-nom").value, telephone: $("#m-tel").value });
