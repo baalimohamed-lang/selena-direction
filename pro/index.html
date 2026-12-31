@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-31-1215"; window.VERSION = ici;
+(function () { var ici = "12-31-2245"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -47,6 +47,14 @@ window.MARQUE = (function () {
 html,body{margin:0;background:var(--creme);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit}
 .cache{display:none!important}
+nav button,#v-plus [data-pl]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.dock-f{position:fixed;left:0;top:0;z-index:60;width:74px;height:74px;border-radius:20px;background:var(--carte);border:1.5px solid var(--teal);box-shadow:0 16px 36px rgba(0,0,0,.38);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--txt);pointer-events:none}
+body.th-v3 .dock-f,body.th-sombre .dock-f{background:#1b1e24;color:#f3eee4}
+.dock-f svg{width:25px;height:25px;color:var(--teal)}.dock-src{opacity:.3}
+body.dock-on nav{border-top:2px solid var(--teal)}nav button.dock-ici{background:rgba(128,128,128,.25);border-radius:14px}
+#dock-m{position:fixed;width:3px;border-radius:2px;background:var(--teal);z-index:59;display:none}
+#dock-aide{position:fixed;left:14px;right:14px;bottom:calc(190px + env(safe-area-inset-bottom));z-index:58;text-align:center;padding:10px 14px;border-radius:14px;background:var(--carte);color:var(--txt);border:1px solid var(--teal);font-size:14px;display:none;pointer-events:none}
+body.th-v3 #dock-aide,body.th-sombre #dock-aide{background:#1b1e24;color:#f3eee4}body.dock-on #dock-aide{display:block}
 .rc{margin:0 0 12px}.rc input{width:100%}
 #rc-r button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:start;min-height:52px;padding:10px 14px;margin-top:6px;border-radius:14px}
 #rc-r button b{font-weight:600;font-size:16px}#rc-r button i{font-style:normal;font-size:13px;opacity:.65;text-align:end}
@@ -364,6 +372,7 @@ body.th-vc #deco i{background:var(--th-accent)}
 </main>
 <nav id="nav"></nav>
 <div id="modal"></div>
+<div id="dock-m"></div><div id="dock-aide" role="status"></div>
 <div id="erreur"></div>
 
 <script src="i18n.js?v=12-30-0500"></script>
@@ -711,14 +720,74 @@ IC.tresor = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 IC.plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 const ONGLETS = [["accueil", "Accueil", "accueil"], ["ventes", "Ventes", "ventes"], ["gestion", "Trésorerie", "tresor"], ["plus", "Plus", "plus"]];
 const VUES = ["accueil", "ventes", "gestion", "plus", "stock", "reglages"], SOUS_PLUS = ["stock", "reglages"];
-$("#nav").innerHTML = ONGLETS.map(([k, t, i]) => `<button type="button" data-v="${k}">${IC[i]}<span>${t}</span></button>`).join("");
-$("#nav").querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { window.scrollTo(0, 0); montrer(b.dataset.v); });
+/* Barre du bas à la carte, comme le Dock d'un Mac ou d'Android : on garde le doigt sur un carré de « Plus » et on le glisse
+   dans la barre ; on glisse un bouton hors de la barre pour le renvoyer dans « Plus » ; on glisse le long de la barre pour
+   changer l'ordre. « Plus » reste toujours à droite. Le choix est gardé sur ce téléphone. */
+const CAT_BARRE = { accueil: ["Accueil", "accueil", "Accueil", "le jour en un coup d'œil"], ventes: ["Ventes", "ventes", "Ventes", "jour par jour, mois par mois"], gestion: ["Trésorerie", "tresor", "Trésorerie", "dépenses, charges, bilan"],
+  stock: ["Stock", "stock"], reglages: ["Réglages", "reglages"], equipe: ["Équipe", "equipe"], categories: ["Catégories"], invest: ["Investiss."], parrainage: ["Parrainage"],
+  commandes: ["Commandes"], carte: ["Carte"], prix: ["Prix"], horaires: ["Horaires"], contacts: ["Téléphone"] };
+const BARRE_DEF = ["accueil", "ventes", "gestion"], BARRE_MAX = 4, VUES_BARRE = ["accueil", "ventes", "gestion", "stock", "reglages"];
+function barreLire() { let L = null; try { L = JSON.parse(lire("np.barre") || "null"); } catch (_) {} if (!Array.isArray(L)) L = BARRE_DEF; return [...new Set(L)].filter((k) => CAT_BARRE[k]).slice(0, BARRE_MAX); }
+const icBarre = (k) => IC[(CAT_BARRE[k] || [])[1]] || `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TIC[TIC_DE[k] || "feuille"] || ""}</svg>`;
+const cleActive = () => (vue === "plus" ? PLUS || "plus" : vue);
+function navActif() { const L = [...$("#nav").querySelectorAll("[data-v]")], c = cleActive(), la = L.some((b) => b.dataset.v === c); L.forEach((b) => b.classList.toggle("on", b.dataset.v === c || (!la && b.dataset.v === "plus"))); }
+function navDessiner() { const L = barreLire(); $("#nav").style.gridTemplateColumns = `repeat(${L.length + 1},1fr)`;
+  $("#nav").innerHTML = L.map((k) => `<button type="button" data-v="${k}">${icBarre(k)}<span>${CAT_BARRE[k][0]}</span></button>`).join("") + `<button type="button" data-v="plus">${IC.plus}<span>Plus</span></button>`; navActif(); }
+function allerCle(k) { window.scrollTo(0, 0); if (k === "plus") { PLUS = null; return montrer("plus"); } if (VUES_BARRE.includes(k)) { if (k === "stock") STOCK.onglet = null; return montrer(k); } PLUS = k; return montrer("plus"); }
+function barreEcrire(L) { ecrire("np.barre", JSON.stringify(L) === JSON.stringify(BARRE_DEF) ? null : JSON.stringify(L)); navDessiner(); if (vue === "plus" && !PLUS) vPlus(); }
+$("#nav").onclick = (e) => { const b = e.target.closest("button[data-v]"); if (b) allerCle(b.dataset.v); };
+const DOCK = { on: false, fin: 0 };
+(() => {
+  let tm = null, src = null, cle = null, deNav = false, x0 = 0, y0 = 0, fant = null, cible = null;
+  const pt = (e) => (e.touches ? e.touches[0] || e.changedTouches[0] : e), nom = (k) => (CAT_BARRE[k][2] || CAT_BARRE[k][0]);
+  const boutons = () => [...document.querySelectorAll("#nav button[data-v]")].filter((b) => b.dataset.v !== "plus");
+  const placer = (x, y) => {
+    fant.style.transform = `translate(${Math.round(x - 37)}px, ${Math.round(y - 96)}px)`;
+    const nav = $("#nav"), r = nav.getBoundingClientRect(), bs = boutons(), m = $("#dock-m"), dedans = y > r.top - 30;
+    bs.forEach((b) => b.classList.remove("dock-ici")); m.style.display = "none"; cible = null;
+    if (!dedans) { $("#dock-aide").textContent = deNav ? "Lâchez ici pour retirer « " + nom(cle) + " » de la barre" : "Glissez « " + nom(cle) + " » dans la barre du bas"; return; }
+    if (!deNav && bs.length >= BARRE_MAX) { const b = bs.find((q) => { const c = q.getBoundingClientRect(); return x >= c.left && x <= c.right; }) || bs[x < r.left + r.width / 2 ? 0 : bs.length - 1];
+      b.classList.add("dock-ici"); cible = { remplace: b.dataset.v }; $("#dock-aide").textContent = "Lâchez : « " + nom(cle) + " » remplace « " + nom(b.dataset.v) + " »"; return; }
+    let i = bs.length; for (let n = 0; n < bs.length; n++) { const c = bs[n].getBoundingClientRect(); if (x < c.left + c.width / 2) { i = n; break; } }
+    const ref = bs[i] ? bs[i].getBoundingClientRect().left : bs.length ? bs[bs.length - 1].getBoundingClientRect().right : r.left + 10;
+    m.style.cssText = `display:block;left:${Math.round(ref - 1)}px;top:${Math.round(r.top + 8)}px;height:40px`;
+    cible = { index: i }; $("#dock-aide").textContent = "Lâchez pour le placer ici";
+  };
+  const lever = () => { tm = null; if (!src || !document.body.contains(src)) return; DOCK.on = true; try { navigator.vibrate && navigator.vibrate(12); } catch (_) {}
+    fant = document.createElement("div"); fant.className = "dock-f"; fant.innerHTML = icBarre(cle) + `<span>${esc(CAT_BARRE[cle][0])}</span>`; document.body.appendChild(fant);
+    document.body.classList.add("dock-on"); src.classList.add("dock-src"); placer(x0, y0); };
+  const debut = (e) => {
+    if (!JETON || DOCK.on || (e.touches && e.touches.length !== 1) || $("#modal").innerHTML.trim()) return;
+    const b = e.target.closest && (e.target.closest("#nav button[data-v]") || e.target.closest("#v-plus [data-pl]")); if (!b) return;
+    const k = b.dataset.v || b.dataset.pl; if (k === "plus" || !CAT_BARRE[k]) return;
+    const p = pt(e); x0 = p.clientX; y0 = p.clientY; src = b; cle = k; deNav = !!b.dataset.v;
+    clearTimeout(tm); tm = setTimeout(lever, 420);
+  };
+  const bouge = (e) => { const p = pt(e);
+    if (tm && Math.hypot(p.clientX - x0, p.clientY - y0) > 10) { clearTimeout(tm); tm = null; }
+    if (DOCK.on) { if (e.cancelable) e.preventDefault(); placer(p.clientX, p.clientY); } };
+  const fin = (e, annule) => { if (tm) { clearTimeout(tm); tm = null; } if (!DOCK.on) return;
+    let L = barreLire();
+    if (!annule) {
+      if (cible && cible.remplace) L = L.map((k) => (k === cible.remplace ? cle : k));
+      else if (cible) { const avant = L.indexOf(cle); let i = cible.index; if (avant >= 0) { L.splice(avant, 1); if (avant < i) i--; } L.splice(i, 0, cle); }
+      else if (deNav) L = L.filter((k) => k !== cle);
+    }
+    DOCK.on = false; DOCK.fin = Date.now(); if (fant) fant.remove(); fant = null; if (src) src.classList.remove("dock-src"); document.body.classList.remove("dock-on"); $("#dock-m").style.display = "none";
+    document.querySelectorAll(".dock-ici").forEach((b) => b.classList.remove("dock-ici"));
+    barreEcrire([...new Set(L)].slice(0, BARRE_MAX));
+    if (e && e.cancelable) e.preventDefault(); };
+  document.addEventListener("touchstart", debut, { passive: true }); document.addEventListener("touchmove", bouge, { passive: false });
+  document.addEventListener("touchend", (e) => fin(e, false)); document.addEventListener("touchcancel", (e) => fin(e, true));
+  document.addEventListener("mousedown", debut); document.addEventListener("mousemove", bouge); document.addEventListener("mouseup", (e) => fin(e, false));
+  document.addEventListener("click", (e) => { if (Date.now() - DOCK.fin < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("contextmenu", (e) => { if (DOCK.on || tm || (e.target.closest && e.target.closest("#nav button, #v-plus [data-pl]"))) e.preventDefault(); });
+})();
 $("#b-maj").onclick = () => montrer(vue);
 async function montrer(v) {
   vue = v;
   VUES.forEach((k) => { $("#v-" + k).classList.toggle("cache", k !== v); });
-  const onglet = SOUS_PLUS.includes(v) ? "plus" : v;
-  $("#nav").querySelectorAll("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === onglet));
+  navActif();
   if (!JETON) return;
   try { await ({ accueil: vAccueil, ventes: vVentes, stock: vStock, gestion: vGestion, reglages: vReglages, plus: vPlus })[v](); }
   catch (e) { if (!/session/i.test(e.message)) { $("#v-" + v).innerHTML = `<div class="bandeau r">${esc(e.message)}</div>`; } }
@@ -958,6 +1027,7 @@ async function vAnalyse(SO) {
 /* ------------------------------------------------------------ plus */
 let PLUS = null, CARTE_L = null;
 async function vPlus() {
+  navActif();
   const O = [["stock", "Stock", "articles, ruptures"], ["equipe", "Équipe", "comptes, messages, gains"], ["categories", "Catégories", "couleurs de la caisse, classement"], ["invest", "Investisseurs", "accès en lecture seule"], ["parrainage", "Parrainage", "recommandez, gagnez 10 000 DA"], ["reglages", "Réglages", "abonnement, code, thème"]];
   if (PLUS === "site") {
     $("#v-plus").innerHTML = boutonRetour("p-ret") + `<div class="carte"><div class="tag"><span>Site internet</span><span>sur option</span></div>
@@ -986,7 +1056,10 @@ async function vPlus() {
   if (CARTE_L && CARTE_L.length) O.splice(1, 0, ["commandes", "Commandes", "site et borne", CMD.L && CMD.L.some((x) => x.etat === "nouv")], ["carte", "Carte et photos", "photos, vidéos et GIF du site"], ["prix", "Prix et ruptures", "prix, suppléments, épuisé"], ["horaires", "Horaires", "ouverture, fermeture, pause"], ["contacts", "Téléphone et WhatsApp", "numéros de chaque boutique"]);
   else if (!O.some((x) => x[0] === "site")) O.splice(O.length - 1, 0, ["site", "Site internet", "sur option"]);
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "Touchez une rubrique";
-  $("#v-plus").innerHTML = tuilesHTML(O, "data-pl");
+  { const barre = barreLire(), base = ["accueil", "ventes", "gestion"].filter((k) => !barre.includes(k)).map((k) => [k, CAT_BARRE[k][2], CAT_BARRE[k][3]]);
+    const reste = O.filter((x) => !barre.includes(x[0])); O.length = 0; O.push(...base, ...reste);
+    $("#v-plus").innerHTML = tuilesHTML(O, "data-pl") + `<div class="carte" style="margin-top:14px"><div class="tag">Barre du bas</div><p class="s" style="margin:0">Gardez le doigt sur un carré et glissez-le dans la barre du bas. Pour l'enlever, glissez-le hors de la barre. ${BARRE_MAX} boutons au plus, « Plus » reste à droite.</p>${JSON.stringify(barre) !== JSON.stringify(BARRE_DEF) ? `<div class="duo"><button type="button" class="btn" id="b-barre0">Remettre la barre d'origine</button></div>` : ""}</div>`;
+    if ($("#b-barre0")) $("#b-barre0").onclick = () => barreEcrire(BARRE_DEF); }
   if (document.body.classList.contains("th-v3")) {
     const clair = document.body.classList.contains("th-vc"), lg = window.LANGUES ? LANGUES.lire() : "fr";
     $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="tag" style="margin:0">Apparence</div><div class="s">${clair ? "Claire" : "Sombre, verre dépoli"}</div></div><button type="button" class="btn" id="b-apparence">${clair ? "Passer en sombre" : "Passer en clair"}</button></div>
@@ -2047,9 +2120,11 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { STO
   document.addEventListener("touchend", (e) => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); x0 = null;
     if (bloque || Math.abs(dx) < 70 || dy > 60 || Date.now() - t0 > 800 || Math.abs(dx) < dy * 1.5) return;
     const d = dedans(); if (d === "modal") return fermer(); if (d) return d.click();
-    const k = ONGLETS.findIndex(([o]) => o === vue), n = ONGLETS[k + (dx < 0 ? 1 : -1)]; if (n) montrer(n[0]);
+    if (DOCK.on || Date.now() - DOCK.fin < 500) return;
+    const T = [...$("#nav").querySelectorAll("[data-v]")].map((b) => b.dataset.v), k = T.indexOf(cleActive()), n = k < 0 ? null : T[k + (dx < 0 ? 1 : -1)]; if (n) allerCle(n);
   }, { passive: true });
 })();
+navDessiner();
 if (JETON) { $("#verrou").classList.add("cache"); HL.reprendre("patron", lire("np.commerce") || ""); discretDemarrer(); montrer("accueil"); envoyerAttente(); } else verrouiller();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
