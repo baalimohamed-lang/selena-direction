@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-31-1200";
+  const ici = "12-31-2230";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -217,6 +217,12 @@ html[dir=rtl] #cloche{right:auto;left:16px}
 .vrt-l{margin-top:8px;font-size:14.5px}.vrt-l>div{display:flex;justify-content:space-between;gap:12px;color:var(--soft)}.vrt-l>div b{color:var(--ink)}
 .vrt-l.oui>span{font-weight:700}.vrt-t{display:flex;justify-content:space-between;margin-top:8px;font-size:15px}
 #vr-z .duo button{flex:1 1 0;min-width:0}
+nav button,#v-plus [data-aller]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.dock-f{position:fixed;left:0;top:0;z-index:60;width:74px;height:74px;border-radius:20px;background:var(--card);border:1.5px solid var(--cu);box-shadow:0 16px 36px rgba(0,0,0,.38);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--ink);pointer-events:none}
+.dock-f .ico{width:25px;height:25px;margin:0;color:var(--cu)}.dock-src{opacity:.3}
+body.dock-on nav{border-top:2px solid var(--cu)}nav button.dock-ici{background:rgba(196,154,82,.22);border-radius:14px}
+#dock-m{position:fixed;width:3px;border-radius:2px;background:var(--cu);z-index:59;display:none}
+#dock-aide{position:fixed;left:14px;right:14px;bottom:calc(190px + env(safe-area-inset-bottom));z-index:58;text-align:center;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--cu);font-size:14px;display:none;pointer-events:none}body.dock-on #dock-aide{display:block}
 .sb-cap{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--soft);margin:6px 0 12px}
 html[dir=rtl] .sb-cap{letter-spacing:0}
 #b-micro.sb-noir{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:84px;border-radius:3px;background:#1C1B19;color:#F7F5F0;border:0;padding:0 24px;margin:0 0 8px;font-size:17px;font-weight:400;letter-spacing:1px}
@@ -405,7 +411,7 @@ div[style*="overflow-x:auto"]>button{flex:none;white-space:nowrap}
   <section class="vue" id="v-site"></section>
   <section class="vue" id="v-salaires"></section>
 </main>
-<nav id="nav"></nav>
+<nav id="nav"></nav><div id="dock-m"></div><div id="dock-aide" role="status"></div>
 <div id="modal"></div>
 <script>
 /* Toutes les fenêtres « panneau » : toucher le fond ferme, et un grand bouton Fermer en bas. */
@@ -834,17 +840,95 @@ function discretDemarrer() {
   marquerMontants();
 }
 let vueActive = null;
+/* Barre du bas à la carte (direction), comme le Dock d'un Mac ou d'Android : on garde le doigt sur un carré de « Plus »
+   et on le glisse dans la barre ; on glisse un bouton hors de la barre pour le renvoyer dans « Plus » ; on glisse
+   le long de la barre pour changer l'ordre. « Plus » reste toujours à droite. Le choix est gardé sur ce téléphone. */
+const CATALOGUE = {
+  accueil: ["Accueil", "home", "Accueil", "le jour en un coup d'œil"], ventes: ["Ventes", "bag", "Ventes", "jour par jour, mois par mois, tickets"],
+  stock: ["Stock", "box", "Stock", "tissus, couleurs, coupons"], tresor: ["Trésorerie", "card", "Trésorerie", "dépenses, charges, avances"],
+  clientes: ["Clientes", "users", "Clientes", "fidèles, couturières, commandes, réseaux"], site: ["Site", "store", "Site Maison Selena", "commandes en ligne, produits, comptes pro"],
+  atelier: ["Atelier", "scissors", "Atelier", "commandes couture, équipe, prix"], soldes: ["Soldes", "tag", "Promotions et soldes", "prix en caisse, listes des vendeuses, offres du site"],
+  equipe: ["Équipe", "users", "Équipe", "pointage, vendeuses, primes, comptes"], salaires: ["Salaires", "cash", "Salaires", "présence, calcul, paiements signés"],
+  formation: ["Formation", "book", "Formation", "fiches et quiz des vendeuses"], fourn: ["Fourniss.", "package", "Fournisseurs", "soldes, réceptions, paiements"],
+  bilan: ["Bilan", "chart", "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], codes: ["Codes", "tag", "Codes d'achat", "tissus sans code"],
+  reglages: ["Réglages", "settings", "Réglages", "notifications, accès, logo"], pro: ["Uzel", "briefcase", "Uzel Caisse", "clients, abonnements, installations"],
+};
+const BARRE_DEF = ["accueil", "ventes", "stock", "tresor"], BARRE_MAX = 4;
+function barreLire() {
+  let L = null; try { L = JSON.parse(localStorage.getItem("selena.barre") || "null"); } catch (_) {}
+  if (!Array.isArray(L)) L = BARRE_DEF;
+  return [...new Set(L)].filter((k) => CATALOGUE[k]).slice(0, BARRE_MAX);
+}
+const ongletsMoi = () => !MOI ? [] : MOI.personne === "direction" ? [...barreLire().map((k) => [k, CATALOGUE[k][0]]), ["plus", "Plus"]]
+  : ONGLETS[MOI.personne] || (/^at\d+$/.test(MOI.personne) ? [["atelier_moi", "Mon atelier"], ["reglages", "Réglages"]] : []);
+function navDessiner() {
+  $("#nav").innerHTML = ongletsMoi().map(([v, t]) => `<button data-v="${v}">${ic(NAV_IC[v] || (CATALOGUE[v] || [])[1] || "dots")}<span>${tr(t)}</span></button>`).join("");
+  const dansNav = !!document.querySelector(`#nav button[data-v="${vueActive}"]`);
+  document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === vueActive || (!dansNav && b.dataset.v === "plus")));
+}
+function barreEcrire(L) {
+  try { if (JSON.stringify(L) === JSON.stringify(BARRE_DEF)) localStorage.removeItem("selena.barre"); else localStorage.setItem("selena.barre", JSON.stringify(L)); } catch (_) {}
+  navDessiner(); if (vueActive === "plus") vPlus();
+}
+const DOCK = { on: false, fin: 0 };
+(() => {
+  let tm = null, src = null, cle = null, deNav = false, x0 = 0, y0 = 0, fant = null, cible = null;
+  const pt = (e) => (e.touches ? e.touches[0] || e.changedTouches[0] : e);
+  const boutons = () => [...document.querySelectorAll("#nav button[data-v]")].filter((b) => b.dataset.v !== "plus");
+  const placer = (x, y) => {
+    fant.style.transform = `translate(${Math.round(x - 37)}px, ${Math.round(y - 96)}px)`;
+    const nav = $("#nav"), r = nav.getBoundingClientRect(), bs = boutons(), m = $("#dock-m"), dedans = y > r.top - 30;
+    bs.forEach((b) => b.classList.remove("dock-ici")); m.style.display = "none"; cible = null;
+    if (!dedans) { $("#dock-aide").textContent = deNav ? "Lâchez ici pour retirer « " + CATALOGUE[cle][2] + " » de la barre" : "Glissez « " + CATALOGUE[cle][2] + " » dans la barre du bas"; return; }
+    const plein = !deNav && bs.length >= BARRE_MAX;
+    if (plein) { const b = bs.find((q) => { const c = q.getBoundingClientRect(); return x >= c.left && x <= c.right; }) || bs[x < r.left + r.width / 2 ? 0 : bs.length - 1];
+      b.classList.add("dock-ici"); cible = { remplace: b.dataset.v }; $("#dock-aide").textContent = "Lâchez : « " + CATALOGUE[cle][2] + " » remplace « " + CATALOGUE[b.dataset.v][2] + " »"; return; }
+    let i = bs.length; for (let n = 0; n < bs.length; n++) { const c = bs[n].getBoundingClientRect(); if (x < c.left + c.width / 2) { i = n; break; } }
+    const ref = bs[i] ? bs[i].getBoundingClientRect().left : bs.length ? bs[bs.length - 1].getBoundingClientRect().right : r.left + 10;
+    m.style.cssText = `display:block;left:${Math.round(ref - 1)}px;top:${Math.round(r.top + 8)}px;height:44px`;
+    cible = { index: i }; $("#dock-aide").textContent = "Lâchez pour le placer ici";
+  };
+  const lever = () => { tm = null; if (!src || !document.body.contains(src)) return; DOCK.on = true; try { navigator.vibrate && navigator.vibrate(12); } catch (_) {}
+    fant = document.createElement("div"); fant.className = "dock-f"; fant.innerHTML = ic(CATALOGUE[cle][1]) + `<span>${esc(tr(CATALOGUE[cle][0]))}</span>`; document.body.appendChild(fant);
+    document.body.classList.add("dock-on"); src.classList.add("dock-src"); placer(x0, y0); };
+  const debut = (e) => {
+    if (!MOI || MOI.personne !== "direction" || DOCK.on || (e.touches && e.touches.length !== 1) || $("#modal").innerHTML.trim()) return;
+    const b = e.target.closest && (e.target.closest("#nav button[data-v]") || e.target.closest("#v-plus [data-aller]")); if (!b) return;
+    const k = b.dataset.v || b.dataset.aller; if (k === "plus" || !CATALOGUE[k]) return;
+    const p = pt(e); x0 = p.clientX; y0 = p.clientY; src = b; cle = k; deNav = !!b.dataset.v;
+    clearTimeout(tm); tm = setTimeout(lever, 420);
+  };
+  const bouge = (e) => { const p = pt(e);
+    if (tm && Math.hypot(p.clientX - x0, p.clientY - y0) > 10) { clearTimeout(tm); tm = null; }
+    if (DOCK.on) { if (e.cancelable) e.preventDefault(); placer(p.clientX, p.clientY); } };
+  const fin = (e, annule) => { if (tm) { clearTimeout(tm); tm = null; } if (!DOCK.on) return;
+    let L = barreLire();
+    if (!annule) {
+      if (cible && cible.remplace) L = L.map((k) => (k === cible.remplace ? cle : k));
+      else if (cible) { const avant = L.indexOf(cle); let i = cible.index; if (avant >= 0) { L.splice(avant, 1); if (avant < i) i--; } L.splice(i, 0, cle); }
+      else if (deNav) L = L.filter((k) => k !== cle);
+    }
+    DOCK.on = false; DOCK.fin = Date.now(); if (fant) fant.remove(); fant = null; if (src) src.classList.remove("dock-src"); document.body.classList.remove("dock-on"); $("#dock-m").style.display = "none";
+    document.querySelectorAll(".dock-ici").forEach((b) => b.classList.remove("dock-ici"));
+    barreEcrire([...new Set(L)].slice(0, BARRE_MAX));
+    if (e && e.cancelable) e.preventDefault(); };
+  document.addEventListener("touchstart", debut, { passive: true }); document.addEventListener("touchmove", bouge, { passive: false });
+  document.addEventListener("touchend", (e) => fin(e, false)); document.addEventListener("touchcancel", (e) => fin(e, true));
+  document.addEventListener("mousedown", debut); document.addEventListener("mousemove", bouge); document.addEventListener("mouseup", (e) => fin(e, false));
+  document.addEventListener("click", (e) => { if (Date.now() - DOCK.fin < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("contextmenu", (e) => { if (DOCK.on || tm || (e.target.closest && e.target.closest("#nav button, #v-plus [data-aller]"))) e.preventDefault(); });
+})();
 function demarrer() {
-  const o = ONGLETS[MOI.personne] || (/^at\d+$/.test(MOI.personne) ? [["atelier_moi", "Mon atelier"], ["reglages", "Réglages"]] : []);
+  const o = ongletsMoi();
   appliquerLangue(); if (window.LANGUES) LANGUES.sens(); discretDemarrer();
-  $("#nav").innerHTML = o.map(([v, t]) => `<button data-v="${v}">${NAV_IC[v] ? ic(NAV_IC[v]) : ""}<span>${tr(t)}</span></button>`).join("");
+  navDessiner();
   if (MOI.personne === "mohammed") majOngletPhotos();
   let der = null; try { der = JSON.parse(localStorage.getItem("selena.onglet") || "null"); } catch (_) {}
   montrer(der && der.qui === MOI.personne && Date.now() - der.t < 12 * 3600e3 && o.some((x) => x[0] === der.v) ? der.v : o[0][0]);
   if (NOTIF_A_OUVRIR) { NOTIF_A_OUVRIR = false; history.replaceState(null, "", location.pathname + location.search); setTimeout(ouvrirNotifs, 400); }
   if (MOI.personne === "direction") { envoyerAttente(); if (location.hash === "#depense") { history.replaceState(null, "", location.pathname + location.search); setTimeout(voixDepense, 300); } }
 }
-$("#nav").onclick = (e) => { const b = e.target.closest("button"); if (b) montrer(b.dataset.v); };
+$("#nav").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.v === "codes") ACTIONS.codes(); else montrer(b.dataset.v); };
 let HISTO_VUES = [];
 function montrer(v, retour) {
   if (!retour && vueActive && vueActive !== v) { HISTO_VUES.push(vueActive); if (HISTO_VUES.length > 20) HISTO_VUES.shift(); }
@@ -891,6 +975,7 @@ function ongletVoisin(sens) {
     x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); bord = t.clientX < 36 ? -1 : t.clientX > w - 36 ? 1 : 0;
   }, { passive: true });
   document.addEventListener("touchend", (e) => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); const b = bord; x0 = null;
+    if (DOCK.on || Date.now() - DOCK.fin < 500) return;
     if (Math.abs(dx) < 70 || dy > 60 || Date.now() - t0 > 800 || Math.abs(dx) < dy * 1.5) return;
     if (bloque && !b) return;
     if (estDedans()) { retourArriere(); return; }
@@ -3518,9 +3603,10 @@ function fenetrePaie(p, type) {
 /* ---------------------------------------------------------------- menu « Plus » */
 async function vPlus() {
   $("#t-titre").textContent = "Plus"; $("#t-sous").textContent = "";
-  const it = [["clientes", ic("users"), "Clientes", "fidèles, couturières, commandes, réseaux"], ["site", ic("store"), "Site Maison Selena", "commandes en ligne, produits, comptes pro"], ["atelier", ic("scissors"), "Atelier", "commandes couture, équipe, prix"], ["soldes", ic("tag"), "Promotions et soldes", "prix en caisse, listes des vendeuses, offres du site"], ["equipe", ic("users"), "Équipe", "pointage, vendeuses, primes, comptes"], ["salaires", ic("cash"), "Salaires", "présence, calcul, paiements signés"], ["formation", ic("book"), "Formation", "fiches et quiz des vendeuses"], ["fourn", ic("package"), "Fournisseurs", "soldes, réceptions, paiements"],
-    ["bilan", ic("chart"), "Bilan", "rentabilité des boutiques, caisses passées, inventaire"], ["codes", ic("tag"), "Codes d'achat", "tissus sans code"], ["reglages", ic("settings"), "Réglages", "notifications, accès, logo"], ["pro", ic("briefcase"), "Uzel Caisse", "clients, abonnements, installations"]];
+  const barre = barreLire(), it = Object.keys(CATALOGUE).filter((k) => !barre.includes(k)).map((k) => [k, ic(CATALOGUE[k][1]), CATALOGUE[k][2], CATALOGUE[k][3]]);
   $("#v-plus").innerHTML = `<div class="choix3 vt-tuiles">${it.map(([v, ic, t, s], k) => `<button type="button" class="${TEINTES[k % TEINTES.length]}" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
+  $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:14px"><div class="tag" style="margin:0 0 6px">Barre du bas</div><p class="s" style="margin:0">Gardez le doigt sur un carré et glissez-le dans la barre du bas. Pour l'enlever, glissez-le hors de la barre. ${BARRE_MAX} boutons au plus, « Plus » reste à droite.</p>${JSON.stringify(barre) !== JSON.stringify(BARRE_DEF) ? `<div class="duo"><button type="button" id="b-barre0">Remettre la barre d'origine</button></div>` : ""}</div>`);
+  if ($("#b-barre0")) $("#b-barre0").onclick = () => barreEcrire(BARRE_DEF);
   $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="tag" style="margin:0">Apparence</div><div class="s">${document.documentElement.classList.contains("sombre") ? "Sombre, verre dépoli" : "Claire"}</div></div><button type="button" id="b-theme">${document.documentElement.classList.contains("sombre") ? "Passer en clair" : "Passer en sombre"}</button></div>`);
   $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:12px"><div class="tag" style="margin:0 0 8px">Langue</div><div style="display:flex;gap:8px" dir="ltr">${[["fr", "Français"], ["ar", "العربية"], ["en", "English"]].map(([k, n]) => `<button type="button" data-langue="${k}" style="flex:1;${(window.LANGUES && LANGUES.lire()) === k ? "border:1.5px solid var(--cu);font-weight:600" : ""}">${n}</button>`).join("")}</div></div>`);
   document.querySelectorAll("#v-plus [data-langue]").forEach((b) => { b.onclick = () => LANGUES.choisir(b.dataset.langue); });
