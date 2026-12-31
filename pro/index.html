@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page). */
-(function () { var ici = "12-30-0500"; window.VERSION = ici;
+(function () { var ici = "12-31-1215"; window.VERSION = ici;
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!t || t === ici || !/^[0-9-]{6,14}$/.test(t)) return;
     var u = new URL(location.href); if (u.searchParams.get("v") === t) return; /* deja essaye : on ne boucle pas */
@@ -47,6 +47,13 @@ window.MARQUE = (function () {
 html,body{margin:0;background:var(--creme);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit}
 .cache{display:none!important}
+.rc{margin:0 0 12px}.rc input{width:100%}
+#rc-r button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:start;min-height:52px;padding:10px 14px;margin-top:6px;border-radius:14px}
+#rc-r button b{font-weight:600;font-size:16px}#rc-r button i{font-style:normal;font-size:13px;opacity:.65;text-align:end}
+.vrt{padding:12px 0;border-bottom:1px solid rgba(128,128,128,.28)}.vrt:last-child{border-bottom:0}
+.vrt-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px}
+.vrt-l{margin-top:8px;font-size:14.5px}.vrt-l>div{display:flex;justify-content:space-between;gap:12px}.vrt-l>div span{opacity:.7}
+.vrt-l.oui>span{font-weight:700}.vrt-t{display:flex;justify-content:space-between;margin-top:8px;font-size:15px}
 body.discret .mt:not(.vu){filter:blur(7px);-webkit-user-select:none;user-select:none;cursor:pointer}
 span.mt{display:inline-block}
 #oeil svg{width:20px;height:20px;display:block;margin:auto}
@@ -744,7 +751,7 @@ async function vAccueil() {
   const ab = A.abonnement || {}, jours = A.jours || [], mx = Math.max(1, ...jours.map((j) => Number(j.ca) || 0));
   const reste = ab.fin ? Math.round((new Date(ab.fin + "T12:00:00") - new Date()) / 864e5) : null;
   const evo = Number(A.mois_prec_meme) > 0 ? Math.round((Number(A.mois) / Number(A.mois_prec_meme) - 1) * 100) : null;
-  $("#v-accueil").innerHTML = (A.voix ? `<button type="button" id="b-voix" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border-radius:18px;background:var(--teal);color:#fff;border:0;font-size:18px;font-weight:700;margin:0 0 12px">🎤 Parler à l'appli</button>` : "") + `
+  $("#v-accueil").innerHTML = `<div class="rc"><input id="rc-q" type="search" placeholder="Rechercher : ventes, bilan, un article, un client…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher dans l'application"><div id="rc-r"></div></div>` + (A.voix ? `<button type="button" id="b-voix" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border-radius:18px;background:var(--teal);color:#fff;border:0;font-size:18px;font-weight:700;margin:0 0 12px">🎤 Parler à l'appli</button>` : "") + `
     ${ab.echu ? `<div class="bandeau r">Votre abonnement est arrivé à échéance le ${esc(dateFr(ab.fin, { day: "numeric", month: "long" }))}. Pensez à le renouveler pour ne pas bloquer les caisses.</div>`
       : reste != null && reste <= 7 ? `<div class="bandeau">${ab.etat === "essai" ? "Votre essai gratuit" : "Votre abonnement"} se termine ${reste <= 0 ? "aujourd'hui" : "dans " + reste + " jour" + (reste > 1 ? "s" : "")}.</div>` : ""}
     <div id="a-grille"><div class="bq-duo">${BQ.map((b) => { const c = b.caisse || {}; const ouv = ((b.caisses && b.caisses.length) ? b.caisses : [c]).some((k) => k.ouverte);
@@ -771,14 +778,14 @@ async function vAccueil() {
     document.querySelectorAll("#v-accueil [data-asec]").forEach((el) => { el.style.display = el.dataset.asec === k ? "" : "none"; }); };
   document.querySelectorAll("#v-accueil [data-at]").forEach((b) => b.onclick = () => b.dataset.at === "ventes" ? (VSEC = "jour", montrer("ventes")) : ouvrirA(b.dataset.at));
   document.querySelectorAll("#v-accueil [data-abq]").forEach((b) => b.onclick = () => { FILTRE_V = b.dataset.abq; JOUR = ajd(); VSEC = "jour"; montrer("ventes"); });
-  $("#a-ret").onclick = () => ouvrirA(null);
+  $("#a-ret").onclick = () => ouvrirA(null); rechBrancher();
   ouvrirA(document.querySelector(`#v-accueil [data-asec="${ACC_SEC}"]`) ? ACC_SEC : null);
   document.querySelectorAll("[data-allerbas]").forEach((b) => b.onclick = () => { STOCK.onglet = "rupture"; montrer("stock"); });
   document.querySelectorAll("[data-pcnouveau]").forEach((b) => b.onclick = async () => {
     if (!confirm("Ce nouvel ordinateur devient celui de la boutique ? L'ancien ne pourra plus vendre. Si vous ne connaissez pas ce PC, ne confirmez pas : c'est peut-être une copie.")) return;
     try { await app("poste_liberer", { boutique: b.dataset.pcnouveau }); montrer("accueil"); } catch (e) { dire(e); } });
 }
-setInterval(() => { if (JETON && vue === "accueil" && !document.hidden && !$("#modal").innerHTML) montrer("accueil").catch(() => {}); }, 60000);
+setInterval(() => { if (JETON && vue === "accueil" && !document.hidden && !$("#modal").innerHTML && !RC.q) montrer("accueil").catch(() => {}); }, 60000);
 
 /* ------------------------------------------------------------ ventes */
 let JOUR = ajd(), FILTRE_V = null;
@@ -787,16 +794,99 @@ const moisFr = (m, l = "long") => new Date(m + "-15T12:00:00").toLocaleDateStrin
 const fleche = (a, b) => { if (!b) return ""; const p = Math.round((a - b) / b * 100); return `<b class="${p >= 0 ? "vert" : "rouge"}">${p >= 0 ? "▲" : "▼"} ${Math.abs(p)} %</b>`; };
 const barres6 = (vals, mx, labels) => `<div style="display:flex;align-items:flex-end;gap:5px;height:74px;margin-top:8px">${vals.map((v, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
   <div style="width:100%;border-radius:5px 5px 0 0;background:${i === vals.length - 1 ? "var(--teal)" : "var(--teal2)"};height:${Math.max(2, v / mx * 100).toFixed(0)}%"></div><span class="s" style="font-size:10.5px">${esc(labels[i])}</span></div>`).join("")}</div>`;
+/* Recherche de l'accueil, comme sur iPhone : on tape « bilan », « ventes », « réglages »… et on arrive dans la rubrique.
+   Un article ou un client : l'appli propose aussi « voir ses ventes », qui ouvre les tickets bruts dans Ventes. */
+const RC = { q: "", t: null, noms: null, pour: "" }, VR = { q: "", b: "", R: null };
+const versV = (k) => { VSEC = k; montrer("ventes"); }, versG = (k) => { GEST = k; montrer("gestion"); }, versP = (k) => { PLUS = k; montrer("plus"); };
+const RUBRIQUES = [
+  ["Ventes", "toutes les rubriques", "vente chiffre recette", () => versV(null)],
+  ["Jour par jour", "Ventes · tickets et clôtures", "jour journee ticket cloture caisse aujourd'hui", () => versV("jour")],
+  ["Mois par mois", "Ventes", "mois evolution mensuel", () => versV("mois")],
+  ["Ventes par vendeur", "Ventes", "vendeur vendeuse equipe classement", () => versV("equipe")],
+  ["Meilleurs produits", "Ventes", "meilleur top produit article", () => versV("produits")],
+  ["Chercher un ticket", "Ventes", "ticket recherche decalage enquete", () => versV("tickets")],
+  ["Trésorerie", "toutes les rubriques", "tresorerie argent", () => versG(null)],
+  ["Dépenses", "Trésorerie", "depense frais", () => versG("depenses")],
+  ["Charges fixes", "Trésorerie", "charge loyer casnos facture", () => versG("charges")],
+  ["Fournisseurs", "Trésorerie", "fournisseur achat paiement solde", () => versG("fournisseurs")],
+  ["Bilan de l'année", "Trésorerie", "bilan annee resultat benefice", () => versG("bilan")],
+  ["Fin d'année · zakat", "Trésorerie", "zakat inventaire fin annee", () => versG("finannee")],
+  ["Stock", "articles, ruptures", "stock article rupture inventaire prix", () => montrer("stock")],
+  ["Équipe", "comptes des vendeurs", "equipe compte vendeur vendeuse code", () => versP("equipe")],
+  ["Messages et gains", "Équipe", "message direction lu gain surprise", () => versP("equipe")],
+  ["Catégories", "couleurs de la caisse", "categorie couleur classement famille", () => versP("categories")],
+  ["Investisseurs", "accès en lecture seule", "investisseur associe", () => versP("invest")],
+  ["Parrainage", "recommandez", "parrainage recommander", () => versP("parrainage")],
+  ["Réglages", "abonnement, code, thème", "reglage parametre abonnement code theme notification", () => montrer("reglages")],
+  ["Notifications", "Réglages", "notification alerte", () => montrer("reglages")],
+];
+const ouvrirTickets = (q) => { VR.q = q; VR.b = ""; VR.R = null; RC.q = ""; versV("tickets"); };
+function rechAccueil() {
+  const Z = $("#rc-r"); if (!Z) return;
+  const q = RC.q.trim(), n = sansAcc(q);
+  if (n.length < 2) { Z.innerHTML = ""; return; }
+  const mots = n.split(/\s+/);
+  const R = RUBRIQUES.map((r, i) => [r, i]).filter(([r]) => { const h = sansAcc(r[0] + " " + r[2]).split(/[\s,'·]+/); return mots.every((m) => h.some((w) => w.startsWith(m))); }).slice(0, 6);
+  const N = RC.pour === n && RC.noms ? RC.noms : {}, vus = new Set();
+  const uniq = (L) => (L || []).map((x) => String(x).trim()).filter((x) => { const k = sansAcc(x); if (!k || vus.has(k)) return false; vus.add(k); return true; });
+  const arts = uniq(N.articles).slice(0, 4), cls = uniq(N.clientes).slice(0, 4);
+  Z.innerHTML = R.map(([r, i]) => `<button type="button" class="btn" data-rc="${i}"><b>${esc(r[0])}</b><i>${esc(r[1])} ›</i></button>`).join("")
+    + arts.map((a) => `<button type="button" class="btn" data-rt="${esc(a)}"><b>${esc(a)}</b><i>article · voir ses ventes ›</i></button>`).join("")
+    + cls.map((c) => `<button type="button" class="btn" data-rt="${esc(c)}"><b>${esc(c)}</b><i>client · voir ses ventes ›</i></button>`).join("")
+    + `<button type="button" class="btn" data-rt="${esc(q)}"><b>« ${esc(q)} »</b><i>chercher dans tous les tickets ›</i></button>`;
+  Z.querySelectorAll("[data-rc]").forEach((b) => b.onclick = () => { RC.q = ""; RUBRIQUES[Number(b.dataset.rc)][3](); });
+  Z.querySelectorAll("[data-rt]").forEach((b) => b.onclick = () => ouvrirTickets(b.dataset.rt));
+}
+function rechBrancher() {
+  const i = $("#rc-q"); if (!i) return;
+  if (RC.q) { i.value = RC.q; rechAccueil(); }
+  i.oninput = () => { RC.q = i.value; rechAccueil(); clearTimeout(RC.t);
+    const n = sansAcc(RC.q.trim()); if (n.length < 3 || HL.hors) return;
+    RC.t = setTimeout(async () => { try { const r = await rpc("np_recherche", { j: JETON, fn: "noms", a: { q: RC.q } }); RC.noms = r; RC.pour = n; if (sansAcc(RC.q.trim()) === n) rechAccueil(); } catch (_) {} }, 350); };
+  i.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const b = document.querySelector("#rc-r button"); if (b) b.click(); } };
+}
+/* Tickets bruts : chaque ticket trouvé, tel qu'il a été encaissé, sans résumé — pour enquêter sur un décalage. */
+async function vTickets() {
+  $("#t-titre").textContent = "Ventes"; $("#t-sous").textContent = "Chercher un ticket";
+  $("#v-ventes").innerHTML = boutonRetour("v-ret") + `<div class="carte"><div class="tag">Tickets bruts</div>
+    <form id="vr-f" style="display:flex;gap:8px"><input id="vr-q" type="search" value="${esc(VR.q)}" placeholder="Article, N° de ticket, vendeur, client" autocomplete="off" enterkeyhint="search" style="flex:1;min-width:0" aria-label="Chercher un ticket"><button class="p" style="flex:none;width:auto;padding:0 16px">Chercher</button></form><div id="vr-z"></div></div>`;
+  $("#v-ret").onclick = () => { VSEC = null; vVentes(); };
+  $("#vr-f").onsubmit = (e) => { e.preventDefault(); VR.q = $("#vr-q").value; VR.R = null; $("#vr-q").blur(); ticketsChercher(); };
+  if (!VR.q) setTimeout(() => { const i = $("#vr-q"); if (i) i.focus(); }, 80);
+  return ticketsChercher();
+}
+async function ticketsChercher() {
+  const Z = $("#vr-z"); if (!Z) return;
+  const q = VR.q.trim();
+  if (q.length < 2) { Z.innerHTML = `<p class="s">Tapez un article, un N° de ticket, un vendeur ou un client.</p>`; return; }
+  if (!VR.R || VR.R.q !== q || VR.R.b !== VR.b) {
+    Z.innerHTML = `<p class="s">Recherche…</p>`;
+    try { const r = await rpc("np_recherche", { j: JETON, fn: "tickets", a: { q, boutique: VR.b } }); VR.R = { q, b: VR.b, n: r.n, limite: r.limite, L: r.tickets || [] }; }
+    catch (e) { if ($("#vr-z")) $("#vr-z").innerHTML = `<p class="rouge">${esc(/fetch|Hors ligne/i.test(e.message) ? "La recherche demande Internet." : e.message)}</p>`; return; }
+    if (!$("#vr-z") || VR.q.trim() !== q) return;
+  }
+  const R = VR.R, jour = (d) => { const x = new Date(d); return x.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }) + " · " + x.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
+  $("#vr-z").innerHTML = `${BQ.length > 1 ? `<div class="puces" style="margin-top:10px"><button type="button" data-vrb="" class="${!VR.b ? "on" : ""}">Toutes</button>${BQ.map((b) => `<button type="button" data-vrb="${esc(b.code)}" class="${VR.b === b.code ? "on" : ""}">${esc(b.nom)}</button>`).join("")}</div>` : ""}
+    <p class="s" style="margin-top:10px">${R.n ? `${R.n} ticket${R.n > 1 ? "s" : ""}, du plus récent au plus ancien${R.n > R.L.length ? ` · les ${R.L.length} plus récents affichés` : ""}. Les lignes en gras sont celles qui correspondent.` : "Aucun ticket trouvé. Les acomptes sur commande ne sont pas des tickets de vente."}</p>
+    ${R.L.map((t) => `<div class="vrt"><div class="vrt-h"><b>${esc(jour(t.date))}</b><span class="s">${BQ.length > 1 ? esc(nomBq(t.boutique)) + " · " : ""}ticket ${esc(t.no)}</span></div>
+      <div class="s">${esc(t.vendeur || "?")}${t.saisi_par ? " (saisi par " + esc(t.saisi_par) + ")" : ""} · ${esc(t.mode || "")}${t.cliente ? " · client : " + esc(t.cliente) : ""}</div>
+      ${(t.lignes || []).map((l) => `<div class="vrt-l${l.trouve ? " oui" : ""}"><span>${esc(l.des || "?")}${l.coul ? " · " + esc(l.coul) : ""}${l.detail ? " · " + esc(l.detail) : ""}</span><div><span>${esc(qte(l.qte, l.unite))} × ${da(l.pu)}${l.pu_normal != null && Number(l.pu_normal) !== Number(l.pu) ? ` (prix normal ${da(l.pu_normal)})` : ""}</span><b>${da(Math.round(Number(l.qte) * Number(l.pu)))}</b></div></div>`).join("")}
+      ${Number(t.remise) > 0 ? `<div class="vrt-t s"><span>Remise sur le total${t.autorise_par ? " · autorisée par " + esc(t.autorise_par) : ""}</span><span>− ${da(t.remise)}</span></div>` : ""}
+      ${Number(t.avoir) > 0 ? `<div class="vrt-t s"><span>Avoir utilisé</span><span>− ${da(t.avoir)}</span></div>` : ""}
+      <div class="vrt-t"><span>Total du ticket</span><b>${da(t.total)}</b></div>${t.note ? `<div class="s">Note : ${esc(t.note)}</div>` : ""}</div>`).join("")}`;
+  document.querySelectorAll("#vr-z [data-vrb]").forEach((b) => b.onclick = () => { VR.b = b.dataset.vrb; ticketsChercher(); });
+}
 async function vVentes() {
   if (!BQ.length) { try { BQ = (await app("compte_liste")).boutiques || []; } catch (_) {} }
   const SO = [["jour", "Jour par jour", "tickets et clôtures"], ["mois", "Mois par mois", "les 12 derniers mois"], ...(BQ.length > 1 ? [["etab", "Établissements", "comparer"]] : []),
     ["equipe", "Équipe", "ventes par vendeur"], ["produits", "Meilleurs produits", "ce mois"]];
   if (!VSEC) {
     $("#t-titre").textContent = "Ventes"; $("#t-sous").textContent = "Touchez une rubrique";
-    $("#v-ventes").innerHTML = tuilesHTML(SO, "data-vso");
+    $("#v-ventes").innerHTML = tuilesHTML([...SO, ["tickets", "Chercher un ticket", "article, N° de ticket, client"]], "data-vso");
     document.querySelectorAll("[data-vso]").forEach((b) => b.onclick = () => { VSEC = b.dataset.vso; vVentes(); });
     return;
   }
+  if (VSEC === "tickets") return vTickets();
   if (VSEC !== "jour") return vAnalyse(SO);
   const R = await app("ventes", { jour: JOUR, boutique: FILTRE_V });
   const V = R.ventes || [], tot = V.reduce((s, v) => s + Number(v.total || 0), 0);
