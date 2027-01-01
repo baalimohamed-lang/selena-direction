@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "12-31-2230";
+  const ici = "01-01-2200";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -5015,7 +5015,7 @@ async function repondreVentes(t) {
   const s = somme(L.flatMap((v) => v.boutiques || []));
   const cl = L.map((v) => [v.nom, somme(v.boutiques || []).c]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
   return { titre: `Ventes · ${nomP}${ou}`, chiffre: da(s.c), texte: `${bq ? (bq === "rouiba" ? "Rouiba" : "Alger") : "Les deux boutiques"} : ${da(s.c)} ${nomP}, dont ${da(s.ac)} d'acomptes, en ${s.tk} tickets.`,
-    detail: cl.map(([n, c], i) => `${i + 1}. ${n} : ${da(c)}`).join("<br>") };
+    detail: cl.map(([n, c], i) => `${i + 1}. ${esc(n)} : ${da(c)}`).join("<br>") };
 }
 /* Parler à l'appli : on touche le bouton, on parle, ça s'arrête tout seul au silence.
    La voix est transformée en texte par le serveur (fonction « voix »), puis l'appli ouvre directement
