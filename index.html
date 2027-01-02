@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "01-02-1310";
+  const ici = "01-02-1500";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -223,6 +223,8 @@ nav button,#v-plus [data-aller]{-webkit-touch-callout:none;-webkit-user-select:n
 body.dock-on nav{border-top:2px solid var(--cu)}nav button.dock-ici{background:rgba(196,154,82,.22);border-radius:14px}
 #dock-m{position:fixed;width:3px;border-radius:2px;background:var(--cu);z-index:59;display:none}
 #dock-aide{position:fixed;left:14px;right:14px;bottom:calc(190px + env(safe-area-inset-bottom));z-index:58;text-align:center;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--cu);font-size:14px;display:none;pointer-events:none}body.dock-on #dock-aide{display:block}
+#demo-p{display:none;position:fixed;bottom:calc(env(safe-area-inset-bottom) + 74px);left:50%;transform:translateX(-50%);z-index:45;padding:3px 12px;border-radius:99px;font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--cu);border:1px solid var(--cu);background:var(--bg);pointer-events:none}
+body.demo #demo-p{display:block}
 .sb-cap{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--soft);margin:6px 0 12px}
 html[dir=rtl] .sb-cap{letter-spacing:0}
 #b-micro.sb-noir{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:84px;border-radius:3px;background:#1C1B19;color:#F7F5F0;border:0;padding:0 24px;margin:0 0 8px;font-size:17px;font-weight:400;letter-spacing:1px}
@@ -385,7 +387,7 @@ div[style*="overflow-x:auto"]>button{flex:none;white-space:nowrap}
   <div class="pw-uzel" style="margin-top:12px" translate="no" dir="ltr">Powered by <svg viewBox="0 0 90.7 108" aria-hidden="true"><path fill="#46AEEB" d="M0 0L28.2 21L28.2 58.5L0 37.5Z"/><path fill="#6CC6F5" d="M90.7 0L62.5 21L62.5 58.5L90.7 37.5Z"/><path fill="#1C67B5" d="M0 45.5L41.7 76.5L24.7 89.5L0 72Z"/><path fill="#2F8BDB" d="M90.7 45.5L90.7 73.5L45.4 108L26.7 94Z"/></svg><b>UZEL</b></div>
 </form></div>
 
-<header class="tete"><button type="button" id="oeil" class="cache" aria-label="Afficher ou masquer les montants"></button><span class="logo-s" aria-hidden="true"><svg viewBox="158 262 376 432"><path d="M143 680 C204 644 285 633 366 642 C399 646 437 648 461 645 C472 644 475 640 466 626 C440 586 375 540 331 492 C295 453 273 408 276 366 C279 317 314 273 366 275 C421 276 472 328 492 402 C498 426 489 443 479 431 C470 422 464 389 447 362 C428 327 400 299 365 299 C327 299 302 328 300 365 C296 434 367 494 411 534 C455 574 493 607 490 640 C488 660 474 669 444 669 C400 669 334 657 268 659 C219 660 177 669 145 681Z" fill="#D9BC82"/></svg></span><button type="button" id="cloche" class="cache" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
+<div id="demo-p">Démonstration</div><header class="tete"><button type="button" id="oeil" class="cache" aria-label="Afficher ou masquer les montants"></button><span class="logo-s" aria-hidden="true"><svg viewBox="158 262 376 432"><path d="M143 680 C204 644 285 633 366 642 C399 646 437 648 461 645 C472 644 475 640 466 626 C440 586 375 540 331 492 C295 453 273 408 276 366 C279 317 314 273 366 275 C421 276 472 328 492 402 C498 426 489 443 479 431 C470 422 464 389 447 362 C428 327 400 299 365 299 C327 299 302 328 300 365 C296 434 367 494 411 534 C455 574 493 607 490 640 C488 660 474 669 444 669 C400 669 334 657 268 659 C219 660 177 669 145 681Z" fill="#D9BC82"/></svg></span><button type="button" id="cloche" class="cache" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="cloche-n" class="cache"></span></button><div class="s" id="t-date">Selena</div><h1 id="t-titre">…</h1><div class="s" id="t-sous"></div></header>
 <main>
   <div id="erreur"></div>
   <section class="vue" id="v-accueil"></section>
@@ -489,7 +491,22 @@ const jourFr = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { da
 const nomMois = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 const nombre = (v) => parseFloat(String(v || "").replace(/\s/g, "").replace(",", "."));
 
+/* Boutique de démonstration : une petite boutique de tissus inventée, dans une organisation à part sur le serveur.
+   Rien n'y vient des vraies boutiques. On y entre depuis une session de la direction (deux touches sur le S, ou Plus),
+   on en sort par le code : la démonstration ne peut pas ramener vers les vrais chiffres sans lui. */
+const DEMO_J = (() => { try { return localStorage.getItem("selena.demo") || ""; } catch (_) { return ""; } })(), DEMO = DEMO_J.length === 64;
 let JETON = null, MOI = null, cacheDepuis = 0, PERSONNES = [];
+async function entrerDemo() {
+  if (DEMO || !JETON || !MOI || MOI.personne !== "direction") return;
+  if (HL.hors) return dire(new Error("La démonstration demande Internet."));
+  try { const r = await rpc("app_demo", { j: JETON }); if (!r || !r.jeton) throw new Error("Démonstration indisponible.");
+    localStorage.setItem("selena.demo", r.jeton); rpc("app_deconnexion", { j: JETON }).catch(() => {}); setTimeout(() => location.reload(), 200); }
+  catch (e) { dire(e); }
+}
+async function quitterDemo() {
+  try { await Promise.race([rpc("app_deconnexion", { j: JETON }), new Promise((r) => setTimeout(r, 1200))]); } catch (_) {}
+  try { localStorage.removeItem("selena.demo"); } catch (_) {} location.reload();
+}
 
 /* ------------------------------------------------------------ appels a la base */
 const COUPURE = "Connexion coupée. Vérifiez la liste avant de recommencer.";
@@ -512,6 +529,7 @@ async function rpc(nom, corps) {
   return typeof d === "string" ? JSON.parse(d) : d;
 }
 async function app(fn, a = {}) {
+  if (DEMO) return rpc("app", { j: JETON, fn, a }); // jamais la copie hors ligne des vraies boutiques
   if (HL.hors) return HL.lire(fn, a);
   /* Accès temporaire « photos du site » : ces demandes passent par une porte à part, sans prix ni suppression. */
   if (MOI && MOI.personne === "mohammed" && fn.startsWith("site_")) return rpc("app_photos", { j: JETON, fn, a });
@@ -763,6 +781,7 @@ $("#f-code").onsubmit = async (e) => {
 $("#v-code").addEventListener("input", () => { const v = $("#v-code").value.replace(/\D/g, "");
   if (!modeActiv && v.length === 6 && !$("#v-ok").disabled) { const f = $("#f-code"); f.requestSubmit ? f.requestSubmit() : $("#v-ok").click(); } });
 function verrouiller(texte) {
+  if (DEMO) { try { localStorage.removeItem("selena.demo"); } catch (_) {} location.reload(); return; }
   document.body.classList.remove("discret"); { const o = document.getElementById("oeil"); if (o) o.classList.add("cache"); }
   if (JETON && !HL.hors) rpc("app_deconnexion", { j: JETON }).catch(() => {});
   HL.fermer(); bandeau(false);
@@ -775,7 +794,7 @@ function verrouiller(texte) {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) cacheDepuis = Date.now();
-  else if (JETON && cacheDepuis && Date.now() - cacheDepuis > 3 * 60e3) verrouiller();
+  else if (JETON && !DEMO && cacheDepuis && Date.now() - cacheDepuis > 3 * 60e3) verrouiller();
   else if (JETON && !document.hidden && vueActive !== "fiche") rafraichir();
 });
 
@@ -926,7 +945,7 @@ function demarrer() {
   let der = null; try { der = JSON.parse(localStorage.getItem("selena.onglet") || "null"); } catch (_) {}
   montrer(der && der.qui === MOI.personne && Date.now() - der.t < 12 * 3600e3 && o.some((x) => x[0] === der.v) ? der.v : o[0][0]);
   if (NOTIF_A_OUVRIR) { NOTIF_A_OUVRIR = false; history.replaceState(null, "", location.pathname + location.search); setTimeout(ouvrirNotifs, 400); }
-  if (MOI.personne === "direction") { envoyerAttente(); if (location.hash === "#depense") { history.replaceState(null, "", location.pathname + location.search); setTimeout(voixDepense, 300); } }
+  if (MOI.personne === "direction" && !DEMO) { envoyerAttente(); if (location.hash === "#depense") { history.replaceState(null, "", location.pathname + location.search); setTimeout(voixDepense, 300); } }
 }
 $("#nav").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.v === "codes") ACTIONS.codes(); else montrer(b.dataset.v); };
 let HISTO_VUES = [];
@@ -2748,7 +2767,7 @@ function rechAccueil() {
   const q = RC.q.trim(), n = sansAcc(q);
   if (n.length < 2) { Z.innerHTML = ""; return; }
   const mots = n.split(/\s+/);
-  const R = RUBRIQUES.map((r, i) => [r, i]).filter(([r]) => { const h = sansAcc(r[0] + " " + r[2]).split(/[\s,']+/); return mots.every((m) => h.some((w) => w.startsWith(m))); }).slice(0, 6);
+  const R = RUBRIQUES.map((r, i) => [r, i]).filter(([r]) => { if (DEMO && r[0] === "Uzel Caisse") return false; const h = sansAcc(r[0] + " " + r[2]).split(/[\s,']+/); return mots.every((m) => h.some((w) => w.startsWith(m))); }).slice(0, 6);
   const N = RC.pour === n && RC.noms ? RC.noms : {}, vus = new Set();
   const uniq = (L, f) => (L || []).map(f).filter((x) => { const k = sansAcc(x); if (!k || vus.has(k)) return false; vus.add(k); return true; });
   const arts = uniq(N.articles, (a) => String(a).replace(/\s*-\s*N°.*$/i, "").trim()).slice(0, 4), cls = uniq(N.clientes, (c) => String(c).trim()).slice(0, 4);
@@ -2912,7 +2931,7 @@ async function vStock() {
   let stTour = 0, stMinuteur = 0, stR = [];
   let stMax = 150;
   const stChercher = async () => {
-    const t = $("#st-q").value.trim().toLowerCase(); try { localStorage.setItem("selena.stock.q", t); } catch (_) {}
+    const t = $("#st-q").value.trim().toLowerCase(); try { localStorage.setItem(DEMO ? "selena.demo.stock.q" : "selena.stock.q", t); } catch (_) {}
     if (ST_B === "toutes" && t.length < 2) { $("#st-res").innerHTML = ""; return; }
     const tour = ++stTour; if (!$("#st-res").innerHTML) $("#st-res").innerHTML = `<p class="s">${ST_B === "toutes" ? "Recherche…" : "Chargement de " + esc(nb(ST_B)) + "…"}</p>`;
     try { let R;
@@ -2965,7 +2984,7 @@ async function vStock() {
   if (ST_B !== "toutes") { ST_L = {}; setTimeout(stChercher, 0); }
   $("#st-f").onsubmit = (e) => { e.preventDefault(); clearTimeout(stMinuteur); stChercher(); $("#st-q").blur(); };
   $("#st-q").oninput = () => { clearTimeout(stMinuteur); stMax = 150; stMinuteur = setTimeout(stChercher, ST_B === "toutes" ? 300 : 120); };
-  try { const q0 = localStorage.getItem("selena.stock.q") || ""; if (q0) { $("#st-q").value = q0; stChercher(); } } catch (_) {}
+  try { const q0 = localStorage.getItem(DEMO ? "selena.demo.stock.q" : "selena.stock.q") || ""; if (q0) { $("#st-q").value = q0; stChercher(); } } catch (_) {}
   document.querySelectorAll("[data-promostop]").forEach((b) => b.onclick = async () => { if (!confirm("Arrêter cette promotion ?")) return;
     try { await app("promo_arreter", { id: b.dataset.promostop }); rafraichir(); } catch (e) { dire(e); } });
 }
@@ -3607,6 +3626,10 @@ async function vPlus() {
   $("#v-plus").innerHTML = `<div class="choix3 vt-tuiles">${it.map(([v, ic, t, s], k) => `<button type="button" class="${TEINTES[k % TEINTES.length]}" data-aller="${v}"><span>${ic}</span><b>${t}</b><i>${s}</i></button>`).join("")}</div>`;
   $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:14px"><div class="tag" style="margin:0 0 6px">Barre du bas</div><p class="s" style="margin:0">Gardez le doigt sur un carré et glissez-le dans la barre du bas. Pour l'enlever, glissez-le hors de la barre. ${BARRE_MAX} boutons au plus, « Plus » reste à droite.</p>${JSON.stringify(barre) !== JSON.stringify(BARRE_DEF) ? `<div class="duo"><button type="button" id="b-barre0">Remettre la barre d'origine</button></div>` : ""}</div>`);
   if ($("#b-barre0")) $("#b-barre0").onclick = () => barreEcrire(BARRE_DEF);
+  $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:14px"><div class="tag" style="margin:0 0 6px">Boutique de démonstration</div>${DEMO
+    ? `<p class="s" style="margin:0">Vous êtes dans la boutique de démonstration : tissus, vendeuses et montants inventés. Pour revenir à vos vrais chiffres, il faudra votre code.</p><div class="duo"><button type="button" id="b-demo">Quitter la démonstration</button></div>`
+    : `<p class="s" style="margin:0">Une petite boutique de tissus inventée, qui vit toute seule, pour montrer l'application sans montrer vos chiffres. Raccourci : deux touches rapides sur le S en haut de l'écran.</p><div class="duo"><button type="button" id="b-demo">Ouvrir la démonstration</button></div>`}</div>`);
+  $("#b-demo").onclick = () => (DEMO ? quitterDemo() : entrerDemo());
   $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="tag" style="margin:0">Apparence</div><div class="s">${document.documentElement.classList.contains("sombre") ? "Sombre, verre dépoli" : "Claire"}</div></div><button type="button" id="b-theme">${document.documentElement.classList.contains("sombre") ? "Passer en clair" : "Passer en sombre"}</button></div>`);
   $("#v-plus").insertAdjacentHTML("beforeend", `<div class="carte" style="margin-top:12px"><div class="tag" style="margin:0 0 8px">Langue</div><div style="display:flex;gap:8px" dir="ltr">${[["fr", "Français"], ["ar", "العربية"], ["en", "English"]].map(([k, n]) => `<button type="button" data-langue="${k}" style="flex:1;${(window.LANGUES && LANGUES.lire()) === k ? "border:1.5px solid var(--cu);font-weight:600" : ""}">${n}</button>`).join("")}</div></div>`);
   document.querySelectorAll("#v-plus [data-langue]").forEach((b) => { b.onclick = () => LANGUES.choisir(b.dataset.langue); });
@@ -3620,7 +3643,7 @@ async function vPlus() {
    Les fiches viennent des caisses Navette. Les numéros de téléphone ne sont jamais envoyés en ligne.
    Réseaux sociaux, atelier et carte de visite sont ajoutés ici (surtout pour les couturières pros). */
 const CL = { q: "", type: "", tri: "nom" };
-try { Object.assign(CL, JSON.parse(localStorage.getItem("selena.clientes") || "{}")); } catch (_) {}
+try { Object.assign(CL, JSON.parse(localStorage.getItem(DEMO ? "selena.demo.clientes" : "selena.clientes") || "{}")); } catch (_) {}
 const lienReseau = (v, base) => { if (!v) return ""; const t = String(v).trim(); return /^https?:\/\//i.test(t) ? t : base + t.replace(/^@/, ""); };
 async function vClientes() {
   $("#t-titre").textContent = "Clientes"; $("#t-sous").textContent = "Les deux boutiques";
@@ -3632,7 +3655,7 @@ async function vClientes() {
     <div id="cl-res"><p class="s">Chargement…</p></div>`;
   let tour = 0, mn = 0;
   const charger = async () => {
-    try { localStorage.setItem("selena.clientes", JSON.stringify(CL)); } catch (_) {}
+    try { localStorage.setItem(DEMO ? "selena.demo.clientes" : "selena.clientes", JSON.stringify(CL)); } catch (_) {}
     const t = ++tour; const L = await app("clientes_liste", { q: CL.q, type: CL.type, tri: CL.tri }) || []; if (t !== tour || !$("#cl-res")) return;
     const jours = (d) => d ? Math.floor((Date.now() - new Date(d)) / 864e5) : null;
     $("#cl-res").innerHTML = `<p class="s" style="margin:0 4px 8px">${L.length} cliente${L.length > 1 ? "s" : ""}</p>` + (L.length ? `<div class="carte">${L.map((c) => { const j = jours(c.derniere);
@@ -4893,6 +4916,7 @@ ACTIONS.activer = async (b) => {
     const reg = await navigator.serviceWorker.ready;
     const { cle } = await (await fetch(`${URL_BASE}/functions/v1/notifier`)).json();
     const k = Uint8Array.from(atob(cle.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((cle.length + 3) % 4)), (c) => c.charCodeAt(0));
+    if (DEMO) throw new Error("Pas de notifications dans la démonstration.");
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
     const j = sub.toJSON();
     await app("push_abonner", { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
@@ -5117,7 +5141,11 @@ async function envoyerAttente() {
 }
 window.addEventListener("online", () => envoyerAttente());
 
-preparerVerrou();
+if (DEMO) { JETON = DEMO_J; MOI = { personne: "direction", nom: "Direction" }; document.body.classList.add("demo"); delete CATALOGUE.pro; $("#verrou").classList.add("cache"); demarrer(); }
+else preparerVerrou();
+/* Deux touches rapides sur le S du haut : entrer dans la démonstration, ou en sortir (retour au code). */
+{ let t0 = 0; const lg = document.querySelector(".tete .logo-s");
+  if (lg) lg.addEventListener("click", () => { const t = Date.now(); if (t - t0 < 450) { t0 = 0; if (DEMO) quitterDemo(); else entrerDemo(); } else t0 = t; }); }
 </script>
 <script>
 /* Le reflet prend la forme exacte du S : on se sert du dessin déjà dans la page comme masque. */
