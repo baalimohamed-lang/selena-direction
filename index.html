@@ -10,7 +10,7 @@
 <script>
 /* Mise a jour : si une version plus recente est en ligne, on recharge tout de suite (le telephone garde parfois l'ancienne page en memoire). */
 (function () {
-  const ici = "01-01-2200";
+  const ici = "01-02-1310";
   window.VERSION = ici;
   /* Le numero affiche sous le code est celui-ci, pour savoir quelle version tourne vraiment. */
   document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("ver"); if (v) v.textContent = "version " + ici; });
@@ -333,7 +333,7 @@ html:has(#verrou:not(.cache)),html:has(#verrou:not(.cache)) body{background:#0F1
 /* Reflet doré discret qui glisse sur le S, toutes les 7 secondes. */
 .logo-s::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,rgba(255,244,214,.95) 50%,transparent 60%) 100% 0/260% 100% no-repeat;
   -webkit-mask:var(--m) center/var(--ms,27px) var(--ms,27px) no-repeat;mask:var(--m) center/var(--ms,27px) var(--ms,27px) no-repeat;animation:reflet-s 7s ease-in-out infinite}
-.ecran .logo-s{position:relative!important}
+.ecran .logo-s{position:relative!important;left:auto!important;right:auto!important;top:auto!important}
 @keyframes reflet-s{0%,82%{background-position:100% 0}100%{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){.logo-s::after{animation:none;opacity:0}}
 .ecran .logo-s{position:static;margin:0 auto 12px;width:64px;height:64px;border-radius:18px;background:#0C1016;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.ecran .logo-s svg{width:40px;height:40px}
